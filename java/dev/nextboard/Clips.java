@@ -310,7 +310,7 @@ final class Clips {
     private boolean android() { return "1".equals(Settings.read(deck.ime).get("paste")); }
     private void text(InputConnection to, String text) {
         boolean android = android() && text.length() <= MOST;
-        deck.post(() -> { if (android) paste(to, ClipData.newPlainText(OURS, text)); else piece(to, text, 0); });
+        deck.post(() -> { if (android && !Terminal.moonlight(to, deck.ime.getCurrentInputEditorInfo())) paste(to, ClipData.newPlainText(OURS, text)); else piece(to, text, 0); });
     }
     private void picture(InputConnection to, String name) {
         boolean android = android();
@@ -360,7 +360,9 @@ final class Clips {
         if (from >= text.length() || to != deck.keys.app()) return;
         int end = Math.min(text.length(), from + PIECE);
         if (end < text.length() && Character.isHighSurrogate(text.charAt(end - 1))) end--; // an emoji is two characters
-        to.commitText(text.substring(from, end), 1);
+        String part = text.substring(from, end);
+        if (Terminal.moonlight(to, deck.ime.getCurrentInputEditorInfo()) && !(to instanceof Terminal.Line)) Terminal.writeText(to, part, false);
+        else to.commitText(part, 1);
         int next = end;
         deck.postDelayed(() -> piece(to, text, next), 40);
     }

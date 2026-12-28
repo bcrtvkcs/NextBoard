@@ -94,6 +94,7 @@ final class Keys {
 
     boolean all() { return all != null; }
     private boolean terminal(InputConnection c) { return c instanceof Terminal.Line || Terminal.is(ime.getCurrentInputEditorInfo()); }
+    private boolean moonlight(InputConnection c) { return Terminal.moonlight(c, ime.getCurrentInputEditorInfo()); }
     private void selectAll(InputConnection c) {
         once = stay = 0;
         line = c instanceof Terminal.Line ? ((Terminal.Line) c).take() : null;
@@ -245,8 +246,8 @@ final class Keys {
         int[] codes = { KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_ALT_LEFT, KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_META_LEFT };
         for (int i = 0; i < codes.length; i++) if ((meta & MODIFIERS[i]) != 0) c.sendKeyEvent(event(action, codes[i], action == KeyEvent.ACTION_DOWN ? meta : 0));
     }
-    /** Ctrl and A, where the user wants that to select all. */
-    private boolean whole(InputConnection c, KeyEvent e) { return e.getKeyCode() == KeyEvent.KEYCODE_A && meta() == CTRL && terminal(c) && "1".equals(Settings.read(ime).get("ctrla")); }
+    /** Ctrl and A, where the user wants that to select all. Moonlight handles Ctrl+A natively on the remote host. */
+    private boolean whole(InputConnection c, KeyEvent e) { return e.getKeyCode() == KeyEvent.KEYCODE_A && meta() == CTRL && terminal(c) && !moonlight(c) && "1".equals(Settings.read(ime).get("ctrla")); }
     /** A character's own key, with the modifiers that are on. */
     private void chord(InputConnection c, KeyEvent[] keys) {
         for (KeyEvent e : keys) if (whole(c, e)) { selectAll(c); return; }
@@ -267,6 +268,16 @@ final class Keys {
     void action(int id) {
         InputConnection c = app();
         if (c == null) return;
+        if (moonlight(c)) {
+            int code = id == android.R.id.selectAll ? KeyEvent.KEYCODE_A
+                : id == android.R.id.cut ? KeyEvent.KEYCODE_X
+                : id == android.R.id.copy ? KeyEvent.KEYCODE_C
+                : id == android.R.id.paste ? KeyEvent.KEYCODE_V
+                : id == android.R.id.undo ? KeyEvent.KEYCODE_Z
+                : id == android.R.id.redo ? KeyEvent.KEYCODE_Y : 0;
+            if (code != 0) send(code, CTRL);
+            return;
+        }
         if (!terminal(c)) c.performContextMenuAction(id);
         else if (id == android.R.id.selectAll) { if (all == null) selectAll(c); else nothing(); }
         else if (id == android.R.id.cut || id == android.R.id.copy) copy(id == android.R.id.cut);
@@ -312,7 +323,7 @@ final class Keys {
     /** Select: moving selects from here on. In a terminal it can be Enter, a terminal has nothing to select. */
     private void choose() {
         InputConnection c = app();
-        if (c == null || !terminal(c) || !"1".equals(Settings.read(ime).get("enter"))) { select(!selecting); return; }
+        if (c == null || (!terminal(c) && !moonlight(c)) || !"1".equals(Settings.read(ime).get("enter"))) { select(!selecting); return; }
         select(false);
         send(KeyEvent.KEYCODE_ENTER, 0);
     }

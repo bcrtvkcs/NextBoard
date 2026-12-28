@@ -1,5 +1,7 @@
 package dev.nextboard;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.inputmethodservice.InputMethodService;
 import android.text.Editable;
 import android.text.InputType;
@@ -18,11 +20,14 @@ import java.lang.reflect.Proxy;
 import java.util.Map;
 import java.util.Set;
 
-/** Suggestions in Termux. It says that it is no text field, so Gboard only passes on letters there. When the user wants more (Settings, "term": 1 suggestions, 2 also correction),
- *  Gboard hears of a text field instead. Its text is the line typed since the last Enter, and what changes in it goes to the terminal as letters and backspaces. */
+/** Suggestions in Termux and Moonlight. They say that they are no text field, so Gboard only passes on letters there. When the user wants more (Settings, "term": 1 suggestions, 2 also correction),
+ *  Gboard hears of a text field instead. Its text is the line typed since the last Enter, and what changes in it goes to the app as letters and backspaces. */
 final class Terminal {
-    /** Not every field without a type: in games and remote desktops the other side changes what is typed. The second one is ours, for the tests. */
+    /** Not every field without a type: in games and other remote desktops the other side changes what is typed. The second one is ours, for the tests. */
     private static final Set<String> APPS = Set.of("com.termux", "dev.nextboard.test");
+    /** Moonlight and its forks (Artemis, Noir, Zenith, root builds, etc.). */
+    private static final String MOONLIGHT = "com.limelight";
+    private static final int SMART_IME = EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN;
     /** To the end of the line, then away with what stands before the cursor: shells, Python, Claude Code and password prompts all know it. Two for each line where there can be several, more do no harm. */
     static final String WIPE = "\u0005" + "\u0015".repeat(20);
     private final Deck deck;
@@ -61,10 +66,47 @@ final class Terminal {
         if (now != null && Keys.unwrap(now) == now && !(now instanceof Line) && is(e)) deck.post(() -> start(now, e));
     }
 
-    static boolean is(EditorInfo e) { return e != null && (e.inputType & InputType.TYPE_MASK_CLASS) == 0 && APPS.contains(String.valueOf(e.packageName)); }
+    private static boolean isMoonlightPackage(EditorInfo e) { return e != null && e.packageName != null && e.packageName.startsWith(MOONLIGHT); }
+    static boolean isMoonlight(EditorInfo e) { return isMoonlightPackage(e) && (e.inputType & InputType.TYPE_MASK_CLASS) == 0; }
+    /** A Moonlight fork stream view that already provides its own text InputConnection (e.g. Zenith smart keyboard): do not double-wrap in Line, but still treat as a remote stream for Edit/Clips. */
+    static boolean isMoonlightSmart(EditorInfo e) {
+        return isMoonlightPackage(e)
+            && (e.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT
+            && (e.inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
+            && (e.imeOptions & SMART_IME) == SMART_IME
+            && (e.imeOptions & EditorInfo.IME_MASK_ACTION) == EditorInfo.IME_ACTION_NONE;
+    }
+    static boolean is(EditorInfo e) { return e != null && (e.inputType & InputType.TYPE_MASK_CLASS) == 0 && (APPS.contains(String.valueOf(e.packageName)) || isMoonlightPackage(e)); }
+    static boolean moonlight(InputConnection c, EditorInfo e) { InputConnection u = Keys.unwrap(c); return u instanceof Line ? ((Line) u).moonlight : (isMoonlight(e) || isMoonlightSmart(e)); }
     /** Android's "paste" does nothing in Termux, Ctrl+Alt+V is its own. It comes as one paste, so lines do not run one by one. */
     static void paste(InputConnection to) {
         for (int action : new int[] { KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP }) to.sendKeyEvent(Keys.event(action, KeyEvent.KEYCODE_V, Keys.CTRL | Keys.ALT));
+    }
+    /** Moonlight turns multi-character text into UTF-8 input, where newlines do not press Enter on Windows. Send Enter as its own key. */
+    static boolean writeText(InputConnection to, String s, boolean pressed) {
+        if (s.isEmpty()) return pressed;
+        String norm = s.indexOf('\r') >= 0 ? s.replace("\r\n", "\n").replace('\r', '\n') : s;
+        if (norm.indexOf('\n') < 0) {
+            if (pressed) { to.getCursorCapsMode(0); to.getCursorCapsMode(0); }
+            to.commitText(norm, 1);
+            return false;
+        }
+        int from = 0;
+        for (int nl; (nl = norm.indexOf('\n', from)) >= 0; from = nl + 1) {
+            if (nl > from) {
+                if (pressed) { pressed = false; to.getCursorCapsMode(0); to.getCursorCapsMode(0); }
+                to.commitText(norm.substring(from, nl), 1);
+            }
+            to.sendKeyEvent(Keys.event(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER, 0));
+            to.sendKeyEvent(Keys.event(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER, 0));
+            pressed = true;
+        }
+        if (from < norm.length()) {
+            if (pressed) { to.getCursorCapsMode(0); to.getCursorCapsMode(0); }
+            to.commitText(norm.substring(from), 1);
+            pressed = false;
+        }
+        return pressed;
     }
 
     private void start(InputConnection now, EditorInfo was) {
@@ -81,12 +123,12 @@ final class Terminal {
         EditorInfo e = Emoji.copy(was);
         // a web page's field that does not ask for it is where Gboard suggests and never corrects by itself
         e.inputType = InputType.TYPE_CLASS_TEXT | (how.equals("2") ? InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT : InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT);
-        // Enter is the key and not "done"
-        e.imeOptions |= EditorInfo.IME_FLAG_NO_ENTER_ACTION;
+        // Enter is the key and not "done", and never open a fullscreen extract box over Moonlight in landscape
+        e.imeOptions |= EditorInfo.IME_FLAG_NO_ENTER_ACTION | EditorInfo.IME_FLAG_NO_FULLSCREEN | EditorInfo.IME_FLAG_NO_EXTRACT_UI;
         // a password for sudo or ssh must not become a word Gboard knows; it has no microphone then, so the user may choose
         if (!"1".equals(set.get("mic"))) e.imeOptions |= EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING;
         e.initialSelStart = e.initialSelEnd = a = b = 0;
-        line = new Line(deck, now, this::told);
+        line = new Line(deck, now, this::told, isMoonlight(was));
         // a tap in the terminal, also on its own keys like Tab: from then on nobody knows what stands before the cursor
         ime.getWindow().getWindow().addFlags(WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH);
         return e;
@@ -113,6 +155,8 @@ final class Terminal {
     static final class Line extends BaseInputConnection {
         private static final int MOST = 2000;
         final InputConnection real;
+        final boolean moonlight;
+        private final View view;
         private final Runnable told;
         /** What the terminal has. */
         private String sent = "";
@@ -122,7 +166,8 @@ final class Terminal {
         /** A key is on its way to the terminal. */
         private boolean pressed;
 
-        Line(View v, InputConnection real, Runnable told) { super(v, true); this.real = real; this.told = told; }
+        Line(View v, InputConnection real, Runnable told) { this(v, real, told, false); }
+        Line(View v, InputConnection real, Runnable told, boolean moonlight) { super(v, true); this.view = v; this.real = real; this.told = told; this.moonlight = moonlight; }
 
         // everything the keyboard does is between these two, often several things at once
         @Override public synchronized boolean beginBatchEdit() { depth++; return true; }
@@ -144,13 +189,18 @@ final class Terminal {
                 // what stands between the change and the cursor is written again, that needs no arrows
                 if (at > old) { fresh += at - old; old = at; }
                 move(sent, at, old);
-                write(rubOut(sent.codePointCount(from, old)) + now.substring(from, fresh));
+                int gone = sent.codePointCount(from, old);
+                String added = now.substring(from, fresh);
+                if (moonlight) {
+                    erase(gone);
+                    write(added);
+                } else write(rubOut(gone) + added);
                 at = fresh;
             }
             move(now, at, to);
             sent = now;
             at = to;
-            if (now.indexOf('\n') >= 0 || now.length() > MOST) { forget(); if (now.endsWith("\n") && !now.endsWith("\\\n")) older = ""; } else told.run();
+            if (now.indexOf('\n') >= 0 || now.indexOf('\r') >= 0 || now.length() > MOST) { forget(); if (now.endsWith("\n") && !now.endsWith("\\\n")) older = ""; } else told.run();
         }
         private void move(String s, int from, int to) {
             int n = s.codePointCount(Math.min(from, to), Math.max(from, to));
@@ -160,11 +210,14 @@ final class Terminal {
             press(Keys.event(KeyEvent.ACTION_DOWN, code, 0));
             press(Keys.event(KeyEvent.ACTION_UP, code, 0));
         }
+        private void erase(int n) { for (int i = 0; i < n; i++) key(KeyEvent.KEYCODE_DEL); }
         /** Termux writes text at once, but a key goes through Android's queue first, and so do the backspaces it makes of deleteSurroundingText: the text after them would be faster.
          *  So a backspace is sent as the letter it is for a terminal, in one piece with the text. */
         private static String rubOut(int n) { return "\u007f".repeat(n); }
         private boolean press(KeyEvent e) { pressed = true; return real.sendKeyEvent(e); }
         private void write(String s) {
+            if (s.isEmpty()) return;
+            if (moonlight) { pressed = writeText(real, s, pressed); return; }
             // after the first answer the key is in the queue, after the second one it is through
             if (pressed) { pressed = false; real.getCursorCapsMode(0); real.getCursorCapsMode(0); }
             real.commitText(s, 1);
@@ -203,7 +256,20 @@ final class Terminal {
             int more = before - Math.max(0, Selection.getSelectionStart(getEditable()));
             beginBatchEdit(); super.deleteSurroundingText(before, after); endBatchEdit();
             // what was there before us
-            if (more > 0) { write(rubOut(more)); if (!"".equals(older)) older = null; }
+            if (more > 0) {
+                if (moonlight) erase(more); else write(rubOut(more));
+                if (!"".equals(older)) older = null;
+            }
+            return true;
+        }
+        @Override public synchronized boolean deleteSurroundingTextInCodePoints(int before, int after) {
+            Editable t = getEditable();
+            int more = before - t.toString().codePointCount(0, Math.max(0, Selection.getSelectionStart(t)));
+            beginBatchEdit(); super.deleteSurroundingTextInCodePoints(before, after); endBatchEdit();
+            if (more > 0) {
+                if (moonlight) erase(more); else write(rubOut(more));
+                if (!"".equals(older)) older = null;
+            }
             return true;
         }
         @Override public synchronized boolean sendKeyEvent(KeyEvent e) {
@@ -223,8 +289,30 @@ final class Terminal {
         @Override public synchronized boolean performContextMenuAction(int id) {
             forget();
             if (id != android.R.id.paste && id != android.R.id.pasteAsPlainText) return real.performContextMenuAction(id);
+            if (moonlight) return pasteClipboard();
             paste(real);
             return pressed = true;
+        }
+        private boolean pasteClipboard() {
+            try {
+                ClipboardManager cm = view.getContext().getSystemService(ClipboardManager.class);
+                ClipData clip = cm == null ? null : cm.getPrimaryClip();
+                if (clip == null || clip.getItemCount() == 0) return false;
+                StringBuilder all = new StringBuilder();
+                for (int i = 0; i < clip.getItemCount(); i++) {
+                    CharSequence t = clip.getItemAt(i).getText();
+                    if (t != null && t.length() > 0) all.append(all.length() > 0 ? "\n" : "").append(t);
+                }
+                if (all.length() == 0) return false;
+                String s = all.toString();
+                for (int from = 0; from < s.length(); ) {
+                    int end = Math.min(s.length(), from + 50_000);
+                    if (end < s.length() && Character.isHighSurrogate(s.charAt(end - 1))) end--;
+                    write(s.substring(from, end));
+                    from = end;
+                }
+                return true;
+            } catch (Throwable x) { Log.e(Start.TAG, "paste", x); return false; }
         }
     }
 }

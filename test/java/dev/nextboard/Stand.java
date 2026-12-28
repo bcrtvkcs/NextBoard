@@ -527,10 +527,138 @@ public class Stand extends Activity {
             deck.work.submit(() -> { try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) { db.execSQL("DELETE FROM clips WHERE text='ls -la'"); } }).get();
         }
 
+        /** Moonlight and its forks (com.limelight*): suggestions via KEYCODE_DEL and KEYCODE_ENTER, native PC Edit shortcuts, and Android clipboard chip paste. */
+        private void moonlight(Deck deck) throws Exception {
+            File conf = new File(getTargetContext().getFilesDir(), "nextboard.conf");
+            EditorInfo ml = new EditorInfo(), fork = new EditorInfo(), smart = new EditorInfo(), field = new EditorInfo(), tx = new EditorInfo();
+            ml.packageName = "com.limelight";
+            fork.packageName = "com.limelight.noir";
+            smart.packageName = "com.limelight.zenith";
+            smart.inputType = android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE;
+            smart.imeOptions = EditorInfo.IME_ACTION_NONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN;
+            field.packageName = "com.limelight.zenith";
+            field.inputType = android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI;
+            tx.packageName = "com.termux";
+            check("moonlight package matching",
+                Terminal.is(ml) && Terminal.isMoonlight(ml)
+                && Terminal.is(fork) && Terminal.isMoonlight(fork)
+                && !Terminal.is(smart) && !Terminal.isMoonlight(smart) && Terminal.isMoonlightSmart(smart)
+                && !Terminal.is(field) && !Terminal.isMoonlight(field) && !Terminal.isMoonlightSmart(field)
+                && Terminal.is(tx) && !Terminal.isMoonlight(tx));
+
+            StringBuilder text = new StringBuilder();
+            StringBuilder events = new StringBuilder();
+            int[] at = { 0 };
+            boolean[] badCtrl = { false };
+            InputConnection fake = new BaseInputConnection(deck, false) {
+                @Override public boolean commitText(CharSequence s, int n) {
+                    String str = s.toString();
+                    for (int i = 0; i < str.length(); i++) {
+                        char ch = str.charAt(i);
+                        if (ch == 127 || ch == 5 || ch == 21 || ch == '\n' || ch == '\r') badCtrl[0] = true;
+                        text.insert(at[0]++, ch);
+                    }
+                    return true;
+                }
+                @Override public boolean sendKeyEvent(android.view.KeyEvent e) {
+                    if (e.getAction() != android.view.KeyEvent.ACTION_DOWN || android.view.KeyEvent.isModifierKey(e.getKeyCode())) return true;
+                    if (e.isCtrlPressed()) {
+                        events.append("Ctrl+").append(android.view.KeyEvent.keyCodeToString(e.getKeyCode())).append(' ');
+                        return true;
+                    }
+                    switch (e.getKeyCode()) {
+                        case android.view.KeyEvent.KEYCODE_DEL:
+                            if (at[0] > 0) { int d = at[0] - text.offsetByCodePoints(at[0], -1); text.delete(at[0] - d, at[0]); at[0] -= d; }
+                            events.append("DEL ");
+                            break;
+                        case android.view.KeyEvent.KEYCODE_ENTER:
+                            text.insert(at[0]++, '\n');
+                            events.append("ENTER ");
+                            break;
+                        case android.view.KeyEvent.KEYCODE_DPAD_LEFT:
+                            if (at[0] > 0) at[0] = text.offsetByCodePoints(at[0], -1);
+                            break;
+                        case android.view.KeyEvent.KEYCODE_DPAD_RIGHT:
+                            if (at[0] < text.length()) at[0] = text.offsetByCodePoints(at[0], 1);
+                            break;
+                    }
+                    return true;
+                }
+            };
+
+            java.nio.file.Files.write(conf.toPath(), "term=1\n".getBytes());
+            String firstInfo = on(() -> {
+                Terminal.Line was = deck.terminal.line;
+                Object[] a = { fake, fork, false, null };
+                java.lang.reflect.Field last = Reflect.field(Deck.class, "last");
+                last.set(null, deck);
+                Terminal.first(me.ime, a);
+                last.set(null, null);
+                deck.terminal.line = was;
+                EditorInfo out = (EditorInfo) a[1];
+                int need = EditorInfo.IME_FLAG_NO_ENTER_ACTION | EditorInfo.IME_FLAG_NO_FULLSCREEN | EditorInfo.IME_FLAG_NO_EXTRACT_UI;
+                return (a[0] instanceof Terminal.Line && ((Terminal.Line) a[0]).moonlight) + " " + ((out.imeOptions & need) == need);
+            });
+            conf.delete();
+            check("moonlight Terminal.first sets moonlight line and no-fullscreen flags: " + firstInfo, firstInfo.equals("true true"));
+
+            Terminal.Line l = on(() -> new Terminal.Line(deck, fake, () -> { }, true));
+            for (String s : new String[] { "h", "he", "hel" }) l.setComposingText(s, 1);
+            l.commitText("hello ", 1);
+            l.setComposingText("teh", 1); l.beginBatchEdit(); l.commitText("the", 1); l.commitText(" ", 1); l.endBatchEdit();
+            String fixed = text.toString();
+            l.beginBatchEdit(); l.deleteSurroundingText(4, 0); l.commitText("teh ", 1); l.endBatchEdit();
+            String undone = text.toString();
+            l.commitText("a\r\nb\nc", 1);
+            String lines = text.toString();
+            l.deleteSurroundingText(1, 0);
+            l.deleteSurroundingTextInCodePoints(1, 0);
+            String afterDel = text.toString();
+            android.content.ClipboardManager board = me.getSystemService(android.content.ClipboardManager.class);
+            on(() -> { board.setPrimaryClip(android.content.ClipData.newPlainText("NextBoard", "one\ntwo")); return 0; });
+            l.performContextMenuAction(android.R.id.paste);
+            String afterPaste = text.toString();
+            check("moonlight typing, correction, newlines, delete, and chip paste: " + fixed + " | " + undone + " | " + afterPaste + " | bad=" + badCtrl[0],
+                !badCtrl[0] && fixed.equals("hello the ") && undone.equals("hello teh ") && lines.equals("hello teh a\nb\nc") && afterDel.equals("hello teh a\nb") && afterPaste.equals("hello teh a\nbone\ntwo"));
+
+            // Edit page native PC shortcuts, Select=Enter, and Ctrl+A passthrough in Moonlight
+            EditorInfo mlText = Emoji.copy(fork);
+            mlText.inputType = android.text.InputType.TYPE_CLASS_TEXT;
+            events.setLength(0);
+            java.nio.file.Files.write(conf.toPath(), "ctrla=1\nenter=1\n".getBytes());
+            on(() -> { Keys.start(me.ime, l, mlText, false); deck.show(1); return 0; });
+            for (String b : new String[] { "Select all", "Cut", "Copy", "Paste", "Undo", "Redo", "Select" }) tap(b);
+            boolean noFakeAll = !on(() -> deck.keys.all());
+            on(() -> { deck.show(2); return 0; });
+            tap("Ctrl");
+            on(() -> { me.ime.getCurrentInputConnection().commitText("a", 1); return 0; });
+            SystemClock.sleep(150);
+            conf.delete();
+            on(() -> { deck.show(-1); l.forget(); return 0; });
+            String ev = events.toString().trim();
+            check("moonlight edit shortcuts, select=enter, and native ctrl+a: " + ev,
+                noFakeAll && ev.equals("Ctrl+KEYCODE_A Ctrl+KEYCODE_X Ctrl+KEYCODE_C Ctrl+KEYCODE_V Ctrl+KEYCODE_Z Ctrl+KEYCODE_Y ENTER Ctrl+KEYCODE_A"));
+
+            // Zenith smartKeyboard mode: no Terminal.Line wrapping, but Edit shortcuts, Select=Enter, and paste=1 clipboard typing still work
+            events.setLength(0);
+            text.setLength(0);
+            at[0] = 0;
+            java.nio.file.Files.write(conf.toPath(), "paste=1\nenter=1\n".getBytes());
+            on(() -> { Keys.start(me.ime, fake, smart, false); deck.show(1); return 0; });
+            for (String b : new String[] { "Select all", "Copy", "Paste", "Select" }) tap(b);
+            on(() -> { deck.clips.write("clip\nline"); return 0; });
+            SystemClock.sleep(150);
+            conf.delete();
+            on(() -> { deck.show(-1); return 0; });
+            check("moonlight smart keyboard edit shortcuts, select=enter, and paste=1 clip: " + events.toString().trim() + " | " + text,
+                !badCtrl[0] && events.toString().trim().equals("Ctrl+KEYCODE_A Ctrl+KEYCODE_C Ctrl+KEYCODE_V ENTER ENTER") && text.toString().equals("\nclip\nline"));
+        }
+
         private void all() throws Exception {
             Context c = getTargetContext();
             Deck deck = open();
             terminal(deck);
+            moonlight(deck);
             EditText app = on(() -> new EditText(me));
             on(() -> { Keys.start(me.ime, app.onCreateInputConnection(new EditorInfo()), new EditorInfo(), false); return 0; });
             main.post(() -> { last = SystemClock.uptimeMillis(); beat.run(); });

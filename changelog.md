@@ -1,5 +1,9 @@
 # NextBoard changelog
 
+## v1.0.6
+### New
+* Word suggestions, correction, microphone, clipboard pasting, Edit page shortcuts and Select as Enter work in Moonlight and its forks too
+
 ## v1.0.5
 ### Fixed
 * On some phones NextBoard was gone from Gboard after the update to 1.0.4. It is back, with everything you saved

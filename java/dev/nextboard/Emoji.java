@@ -43,6 +43,7 @@ final class Emoji {
         EditorInfo was = ime.getCurrentInputEditorInfo();
         EditorInfo e = copy(was);
         e.inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+        if ((was.inputType & InputType.TYPE_MASK_CLASS) == 0) e.imeOptions |= EditorInfo.IME_FLAG_NO_FULLSCREEN | EditorInfo.IME_FLAG_NO_EXTRACT_UI;
         if (e.privateImeOptions != null) e.privateImeOptions = e.privateImeOptions.replace(NEVER, "");
         if (tell(e)) real = was;
     }

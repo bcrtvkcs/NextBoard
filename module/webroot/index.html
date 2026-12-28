@@ -80,7 +80,7 @@ const words = {
   t6: ['What else goes into it', 'چه چیز دیگری در آن برود'],
   t5: ['When you tap a clip', 'وقتی روی یک کلیپ می‌زنید'],
   t8: ['Menu of NextBoard', 'منوی نکست‌بورد'],
-  t7: ['Typing in Termux', 'تایپ در ترموکس'],
+  t7: ['Typing in Termux and Moonlight', 'تایپ در ترموکس و Moonlight'],
   t2: ['Letters of the keyboard', 'فونت کیبورد'],
   t3: ['Emoji of the keyboard', 'ایموجی کیبورد'],
   n3: ['Put a .ttf or .otf file into Download, and it is listed here. It changes the keyboard, other apps show what you send in their own look. The keyboard starts anew with each choice.',
@@ -117,7 +117,7 @@ side.append(make('span', 'where', say('The way back to the letters, for the left
 const hand = pick('row', 'switch', side, make('span', 'switch'));
 hand.onclick = () => { left = 1 - left; save(); };
 $('left').append(hand);
-const voice = make('span', 'words', say('Microphone in Termux', 'میکروفون در ترموکس'));
+const voice = make('span', 'words', say('Microphone in Termux and Moonlight', 'میکروفون در ترموکس و Moonlight'));
 voice.append(make('span', 'where', say('Gboard then also learns the words you type there, and that can be a password', 'آن‌وقت جی‌بورد کلمه‌هایی را که آنجا تایپ می‌کنید هم یاد می‌گیرد، و شاید رمزی هم میانشان باشد')));
 const talk = pick('row', 'switch', voice, make('span', 'switch'));
 talk.onclick = () => { mic = 1 - mic; save(); };
@@ -139,7 +139,7 @@ grab.onclick = () => { if (ctrla) { ctrla = 0; save(); } else { ask.hidden = !as
 yes.onclick = () => { ctrla = 1; ask.hidden = true; save(); };
 no.onclick = () => { ask.hidden = true; };
 $('ctrla').append(grab, ask);
-const okay = make('span', 'words', say('Select is Enter in Termux', '«انتخاب» در ترموکس Enter باشد'));
+const okay = make('span', 'words', say('Select is Enter in Termux and Moonlight', '«انتخاب» در ترموکس و Moonlight کلید Enter باشد'));
 okay.append(make('span', 'where', say('For games and menus there, with the arrows of the Edit page. In a shell it runs the line you typed', 'برای بازی‌ها و منوهای آنجا، همراه با فلش‌های صفحهٔ ویرایش. در شل خطی را که نوشته‌اید اجرا می‌کند')));
 const press = pick('row', 'switch', okay, make('span', 'switch'));
 press.onclick = () => { enter = 1 - enter; save(); };
