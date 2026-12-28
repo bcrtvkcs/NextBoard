@@ -27,7 +27,14 @@ final class KeysButton extends View {
         setContentDescription(on.isEmpty() ? Deck.say("Computer keys", "کلیدهای کامپیوتر") : on);
         invalidate();
     }
-    int width() { return on.isEmpty() ? deck.dp(48) : Math.max(deck.dp(48), Math.round(p.measureText(on)) + deck.dp(32)); }
+    int width(int height) {
+        int min = Math.min(deck.dp(48), Math.max(deck.dp(24), height));
+        p.setTextSize(textSize(height));
+        return on.isEmpty() ? min : Math.max(min, Math.round(p.measureText(on)) + Math.max(deck.dp(12), Math.round(min * 0.5f)));
+    }
+    private float textSize(int height) {
+        return Math.min(deck.dp(14), Math.max(deck.dp(10), height * 0.4f));
+    }
 
     void place(int x, int y, int w, int h) {
         FrameLayout.LayoutParams l = (FrameLayout.LayoutParams) getLayoutParams();
@@ -37,12 +44,13 @@ final class KeysButton extends View {
     }
 
     @Override protected void onDraw(Canvas c) {
-        float x = getWidth() / 2f, y = getHeight() / 2f, u = deck.dp(1);
+        float x = getWidth() / 2f, y = getHeight() / 2f, u = Math.min(deck.dp(1), Math.min(getWidth(), getHeight()) / 36f);
         p.setStyle(Paint.Style.FILL);
         if (!on.isEmpty()) {
-            float w = p.measureText(on) / 2 + 12 * u;
+            p.setTextSize(textSize(getHeight()));
+            float w = p.measureText(on) / 2 + 10 * u, h = Math.min(16 * u, y - 2 * u);
             p.setColor(deck.accent);
-            c.drawRoundRect(x - w, y - 16 * u, x + w, y + 16 * u, 14 * u, 14 * u, p);
+            c.drawRoundRect(x - w, y - h, x + w, y + h, Math.min(14 * u, h), Math.min(14 * u, h), p);
             p.setColor(deck.onAccent);
             c.drawText(on, x - p.measureText(on) / 2, y - (p.ascent() + p.descent()) / 2, p);
             return;

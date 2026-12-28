@@ -71,15 +71,17 @@ final class Deck extends FrameLayout {
     static String say(String en, String fa) { return Locale.getDefault().getLanguage().equals("fa") ? fa : en; }
 
     private static Deck last;
-    static void attach(InputMethodService ime) {
+    static boolean attach(InputMethodService ime) {
         try {
+            if (ime.getWindow() == null || ime.getWindow().getWindow() == null) return false;
             // Android makes the keyboard anew now and then: the one before must not save what is copied a second time
             if (last != null) { last.clips.end(); last.work.shutdown(); }
             Deck d = last = new Deck(ime);
             d.add();
             d.watchTouches();
             Log.i(Start.TAG, "in, build " + Build.ID);
-        } catch (Throwable e) { Log.e(Start.TAG, "attach", e); }
+            return true;
+        } catch (Throwable e) { Log.e(Start.TAG, "attach", e); return false; }
     }
 
     static Deck of(InputMethodService ime) { return last != null && last.ime == ime ? last : null; }
@@ -110,6 +112,7 @@ final class Deck extends FrameLayout {
         if (getParent() instanceof ViewGroup) ((ViewGroup) getParent()).removeView(this);
         setTranslationZ(dp(32));
         w.addContentView(this, new LayoutParams(-1, -1));
+        watchTouches();
     }
 
     private final ViewTreeObserver.OnPreDrawListener follow = () -> {
@@ -126,7 +129,9 @@ final class Deck extends FrameLayout {
         getViewTreeObserver().removeOnPreDrawListener(follow);
         editor.detach();
         super.onDetachedFromWindow();
-        View decor = ime.getWindow().getWindow().getDecorView();
+        Window w = ime.getWindow() == null ? null : ime.getWindow().getWindow();
+        if (w == null) return;
+        View decor = w.getDecorView();
         decor.post(() -> { if (decor.isAttachedToWindow()) add(); });
     }
 
@@ -145,6 +150,9 @@ final class Deck extends FrameLayout {
 
     /** Before every picture: stay where the keyboard is, also small, floating or turned. False: something moved, no picture before it is in its new place. */
     private boolean follow() {
+        // Re-chain touch callback if another module replaced Window.Callback after us
+        Window win = ime.getWindow() == null ? null : ime.getWindow().getWindow();
+        if (win != null && win.getCallback() != touchProxy) watchTouches();
         // Stay above Gboard's floating keyboard container (which has elevation and may be added after us)
         if (getParent() instanceof ViewGroup) {
             ViewGroup p = (ViewGroup) getParent();
@@ -224,13 +232,24 @@ final class Deck extends FrameLayout {
             return true;
         }
         LinearLayout strip = raw;
-        if (strip.getTag(HAD) == null) strip.setTag(HAD, strip.getPaddingEnd());
-        int wide = button.width();
+        Integer had = (Integer) strip.getTag(HAD);
+        if (had == null) strip.setTag(HAD, had = strip.getPaddingEnd());
         Rect r = Gboard.at(strip);
         boolean mirrored = strip.getLayoutDirection() == LAYOUT_DIRECTION_RTL;
-        button.place(mirrored ? r.left - me[0] : r.right - me[0] - wide, r.top - me[1], wide, r.height());
-        if (strip.getPaddingEnd() == wide) return true;
-        strip.setPaddingRelative(strip.getPaddingStart(), strip.getPaddingTop(), wide, strip.getPaddingBottom());
+        View mic = gboard.named("key_pos_header_power_key");
+        if (mic != null && mic != strip) {
+            Rect m = Gboard.at(mic);
+            if (!mirrored && m.left > r.left && m.left < r.right) r.right = m.left;
+            else if (mirrored && m.right < r.right && m.right > r.left) r.left = m.right;
+        }
+        float sx = Gboard.scaleX(strip);
+        int hadPx = Math.round(had * sx);
+        int avail = Math.max(0, r.width() - hadPx);
+        int wide = Math.min(button.width(r.height()), Math.max(dp(20), avail / 2));
+        button.place(mirrored ? r.left - me[0] + hadPx : r.right - me[0] - hadPx - wide, r.top - me[1], wide, r.height());
+        int pad = Math.min(had + Math.round(wide / sx), strip.getWidth() / 2);
+        if (Math.abs(strip.getPaddingEnd() - pad) <= 1) return true;
+        strip.setPaddingRelative(strip.getPaddingStart(), strip.getPaddingTop(), pad, strip.getPaddingBottom());
         return false;
     }
 
@@ -242,18 +261,24 @@ final class Deck extends FrameLayout {
         MarginLayoutParams p = (MarginLayoutParams) tabs.getLayoutParams();
         Rect r = Gboard.at(tabs);
         View dot = gboard.numbersOpen() ? Gboard.after(tabs) : null;
-        int wide = dot == null ? dp(58) : dot.getWidth();
+        float sx = Gboard.scaleX(tabs);
+        int wide = dot == null ? Math.round(dp(58) * sx) : Gboard.at(dot).width();
+        int localWide = Math.round(wide / sx);
         Integer had = (Integer) tabs.getTag(HAD);
         if (had == null) tabs.setTag(HAD, had = p.rightMargin);
-        if (Math.abs(p.rightMargin - had - wide) > dp(2)) { // the keys share the row, so each change moves their width a little too
-            p.rightMargin = had + wide;
+        if (Math.abs(p.rightMargin - had - localWide) > dp(2)) { // the keys share the row, so each change moves their width a little too
+            p.rightMargin = had + localWide;
             tabs.setLayoutParams(p);
             return false;
         }
         LayoutParams l = (LayoutParams) more.getLayoutParams();
-        int x = r.right - me[0] + dp(5), y = r.top - me[1], w = wide - dp(8), h = r.height();
+        int x = r.right - me[0] + Math.round(dp(5) * sx), y = r.top - me[1], w = Math.max(dp(20), wide - Math.round(dp(8) * sx)), h = r.height();
         // a key is drawn smaller than it is, by its padding
-        if (dot != null) { x += dot.getPaddingLeft() - dp(5); y += dot.getPaddingTop(); w = wide - dot.getPaddingLeft() - dot.getPaddingRight(); h -= dot.getPaddingTop() + dot.getPaddingBottom(); }
+        if (dot != null) {
+            float sy = Gboard.scaleY(dot);
+            int pl = Math.round(dot.getPaddingLeft() * sx), pr = Math.round(dot.getPaddingRight() * sx), pt = Math.round(dot.getPaddingTop() * sy), pb = Math.round(dot.getPaddingBottom() * sy);
+            x += pl - Math.round(dp(5) * sx); y += pt; w = Math.max(dp(20), wide - pl - pr); h = Math.max(dp(20), h - pt - pb);
+        }
         if (l.leftMargin == x && l.topMargin == y && l.width == w && l.height == h) return true;
         l.leftMargin = x; l.topMargin = y; l.width = w; l.height = h;
         more.setLayoutParams(l);
@@ -263,14 +288,17 @@ final class Deck extends FrameLayout {
 
     // ---- Gboard's own buttons
 
+    private Window.Callback touchProxy;
     /** Every touch in the keyboard's window goes by here before anyone gets it. */
     private void watchTouches() {
         Window w = ime.getWindow().getWindow();
         Window.Callback real = w.getCallback();
-        w.setCallback((Window.Callback) Proxy.newProxyInstance(Deck.class.getClassLoader(), new Class<?>[] { Window.Callback.class }, (me, m, a) -> {
+        if (real == touchProxy && touchProxy != null) return;
+        touchProxy = (Window.Callback) Proxy.newProxyInstance(Deck.class.getClassLoader(), new Class<?>[] { Window.Callback.class }, (me, m, a) -> {
             if (m.getName().equals("dispatchTouchEvent")) try { a = new Object[] { touched((MotionEvent) a[0]) }; } catch (Throwable e) { Log.e(Start.TAG, "touch", e); }
             try { return m.invoke(real, a); } catch (InvocationTargetException e) { throw e.getCause(); }
-        }));
+        });
+        w.setCallback(touchProxy);
     }
     private Runnable tapped;
     private float downX, downY;

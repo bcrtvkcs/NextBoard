@@ -3,7 +3,9 @@ package dev.nextboard;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.graphics.Matrix;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.MotionEvent;
@@ -77,10 +79,30 @@ final class Gboard {
         View v = named("keyboard_holder");
         return v == null || v.getWidth() == 0 || v.getHeight() == 0 ? null : at(v);
     }
+    static float scaleX(View v) {
+        Matrix m = new Matrix();
+        v.transformMatrixToGlobal(m);
+        float[] pts = { 0f, 0f, 1f, 0f };
+        m.mapPoints(pts);
+        float s = (float) Math.hypot(pts[2] - pts[0], pts[3] - pts[1]);
+        return s > 0.05f ? s : 1f;
+    }
+    static float scaleY(View v) {
+        Matrix m = new Matrix();
+        v.transformMatrixToGlobal(m);
+        float[] pts = { 0f, 0f, 0f, 1f };
+        m.mapPoints(pts);
+        float s = (float) Math.hypot(pts[2] - pts[0], pts[3] - pts[1]);
+        return s > 0.05f ? s : 1f;
+    }
     static Rect at(View v) {
         int[] p = new int[2];
         v.getLocationInWindow(p);
-        return new Rect(p[0], p[1], p[0] + Math.round(v.getWidth() * v.getScaleX()), p[1] + v.getHeight());
+        Matrix m = new Matrix();
+        v.transformMatrixToGlobal(m);
+        RectF r = new RectF(0f, 0f, v.getWidth(), v.getHeight());
+        m.mapRect(r);
+        return new Rect(p[0], p[1], p[0] + Math.round(r.width()), p[1] + Math.round(r.height()));
     }
 
     /** Its own clipboard. */
@@ -160,9 +182,10 @@ final class Gboard {
         View all = named("keyboard_holder");
         if (all == null) return;
         Rect a = at(all), b = at(m);
+        float x = (b.centerX() - a.left) / scaleX(all), y = (b.centerY() - a.top) / scaleY(all);
         long t = SystemClock.uptimeMillis();
         for (int action : new int[] { MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP }) {
-            MotionEvent e = MotionEvent.obtain(t, t + 20 * action, action, b.centerX() - a.left, b.centerY() - a.top, 0);
+            MotionEvent e = MotionEvent.obtain(t, t + 20 * action, action, x, y, 0);
             e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
             all.dispatchTouchEvent(e);
             e.recycle();

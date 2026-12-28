@@ -695,10 +695,17 @@ public class Stand extends Activity {
                 root.layout(100, 100, 600, 500);
                 floating.layout(0, 0, 500, 400);
                 View found = new Gboard(me, root).named("keyboard_holder");
+                root.setScaleX(0.75f);
+                root.setScaleY(0.8f);
+                Rect scaled = Gboard.at(floating);
+                boolean scaleOk = Math.abs(Gboard.scaleX(floating) - 0.75f) < 0.02f
+                    && Math.abs(Gboard.scaleY(floating) - 0.8f) < 0.02f
+                    && Math.abs(scaled.width() - 375) <= 2
+                    && Math.abs(scaled.height() - 320) <= 2;
                 parent.removeView(root);
-                return found == floating;
+                return found == floating && scaleOk;
             });
-            check("floating keyboard finds visible keyboard_holder past hidden docked one", floatingFound);
+            check("floating keyboard finds visible keyboard_holder and accounts for ancestor scaling", floatingFound);
         }
 
         private void all() throws Exception {

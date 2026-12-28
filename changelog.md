@@ -1,5 +1,10 @@
 # NextBoard changelog
 
+## v1.0.10
+### Fixed
+* The Keys button and panel now scale and stay aligned beside the microphone across keyboard sizes and resized floating keyboards
+* NextBoard now waits until the phone is unlocked and other keyboard changes finish at startup, so Gboard no longer needs a force stop after reboot
+
 ## v1.0.9
 ### Fixed
 * NextBoard now works in Gboard's floating keyboard mode too (both portrait and landscape, including Moonlight)
