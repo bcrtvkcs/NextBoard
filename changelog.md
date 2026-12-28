@@ -1,5 +1,10 @@
 # NextBoard changelog
 
+## v1.0.14
+### New
+* Endless hold-to-move cursor control on Gboard's spacebar: slide and hold left or right in terminals and remote apps (including Moonlight with or without smart keyboard) to move past buffer edges with distance-based speed, single-step fine control, and active modifier support (such as Ctrl for words and Shift for selection)
+* Added a Spacebar cursor control option on the settings page (Off, Terminals and remote apps by default, or All apps)
+
 ## v1.0.13
 ### Fixed
 * Held modifier keys are now released safely across threads and when the keyboard hides or switches fields

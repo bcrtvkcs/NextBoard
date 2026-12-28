@@ -723,6 +723,100 @@ public class Stand extends Activity {
                 return found == floating && scaleOk;
             });
             check("floating keyboard finds visible keyboard_holder and accounts for ancestor scaling", floatingFound);
+
+            // SpaceCursor: short tap & vertical drag pass through, horizontal drag cancels Gboard and streams DPAD keys with active modifiers
+            StringBuilder scLog = new StringBuilder();
+            int[] scMods = { 0 };
+            InputConnection scFake = new BaseInputConnection(deck, false) {
+                @Override public boolean sendKeyEvent(android.view.KeyEvent e) {
+                    int code = e.getKeyCode();
+                    if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                        if (code == android.view.KeyEvent.KEYCODE_CTRL_LEFT) { scMods[0]++; scLog.append("CTRL_DN "); }
+                        else if (code == android.view.KeyEvent.KEYCODE_DPAD_LEFT) scLog.append(e.isCtrlPressed() ? "C_L " : "L ");
+                        else if (code == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) scLog.append(e.isCtrlPressed() ? "C_R " : "R ");
+                    } else if (e.getAction() == android.view.KeyEvent.ACTION_UP && code == android.view.KeyEvent.KEYCODE_CTRL_LEFT) {
+                        scMods[0]--; scLog.append("CTRL_UP ");
+                    }
+                    return true;
+                }
+            };
+            boolean[] scPass = { false };
+            int[] scCenter = new int[2];
+            boolean passThroughOk = on(() -> {
+                ViewGroup parent = (ViewGroup) deck.getParent();
+                int spaceId = me.getResources().getIdentifier("key_pos_space", "id", me.getPackageName());
+                View space = new View(me);
+                space.setId(spaceId);
+                parent.addView(space, new FrameLayout.LayoutParams(600, 120));
+                space.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(120, View.MeasureSpec.EXACTLY));
+                space.layout(200, 1000, 800, 1120);
+                Rect box = Gboard.at(space);
+                scCenter[0] = box.centerX();
+                scCenter[1] = box.centerY();
+                Gboard gb = new Gboard(me, parent);
+                Keys.start(me.ime, scFake, smart, false);
+                long t = SystemClock.uptimeMillis();
+                // 1) Short tap passes through untouched
+                MotionEvent d1 = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, scCenter[0], scCenter[1], 0);
+                MotionEvent u1 = MotionEvent.obtain(t, t + 40, MotionEvent.ACTION_UP, scCenter[0] + 2, scCenter[1], 0);
+                boolean tapOk = deck.spaceCursor.onTouch(d1, gb, true) == d1 && deck.spaceCursor.onTouch(u1, gb, true) == u1;
+                d1.recycle(); u1.recycle();
+                // 2) Vertical swipe passes through untouched
+                MotionEvent d2 = MotionEvent.obtain(t + 60, t + 60, MotionEvent.ACTION_DOWN, scCenter[0], scCenter[1], 0);
+                MotionEvent m2 = MotionEvent.obtain(t + 60, t + 90, MotionEvent.ACTION_MOVE, scCenter[0], scCenter[1] - deck.dp(24), 0);
+                MotionEvent u2 = MotionEvent.obtain(t + 60, t + 110, MotionEvent.ACTION_UP, scCenter[0], scCenter[1] - deck.dp(30), 0);
+                boolean vertOk = deck.spaceCursor.onTouch(d2, gb, true) == d2 && deck.spaceCursor.onTouch(m2, gb, true) == m2 && deck.spaceCursor.onTouch(u2, gb, true) == u2;
+                d2.recycle(); m2.recycle(); u2.recycle();
+                // 3) Horizontal drag with Ctrl cancels Gboard and starts streaming
+                deck.show(2);
+                return tapOk && vertOk;
+            });
+            tap("Ctrl");
+            on(() -> { deck.show(-1); return 0; });
+            boolean dragCanceled = on(() -> {
+                ViewGroup parent = (ViewGroup) deck.getParent();
+                Gboard gb = new Gboard(me, parent);
+                long t = SystemClock.uptimeMillis();
+                MotionEvent d = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, scCenter[0], scCenter[1], 0);
+                MotionEvent m = MotionEvent.obtain(t, t + 20, MotionEvent.ACTION_MOVE, scCenter[0] - deck.dp(40), scCenter[1], 0);
+                boolean ok1 = deck.spaceCursor.onTouch(d, gb, true) == d;
+                MotionEvent out = deck.spaceCursor.onTouch(m, gb, true);
+                boolean ok2 = out != null && out != m && out.getActionMasked() == MotionEvent.ACTION_CANCEL;
+                if (out != null && out != m) out.recycle();
+                d.recycle(); m.recycle();
+                return ok1 && ok2;
+            });
+            SystemClock.sleep(450);
+            int beforeCenter = scLog.length();
+            // Return to center dead zone -> stops streaming
+            on(() -> {
+                ViewGroup parent = (ViewGroup) deck.getParent();
+                Gboard gb = new Gboard(me, parent);
+                long t = SystemClock.uptimeMillis();
+                MotionEvent m = MotionEvent.obtain(t, t, MotionEvent.ACTION_MOVE, scCenter[0], scCenter[1], 0);
+                MotionEvent out = deck.spaceCursor.onTouch(m, gb, true);
+                m.recycle();
+                return out == null;
+            });
+            SystemClock.sleep(260);
+            boolean stoppedAtCenter = scLog.length() == beforeCenter;
+            // Release finger -> releases Ctrl once
+            on(() -> {
+                ViewGroup parent = (ViewGroup) deck.getParent();
+                Gboard gb = new Gboard(me, parent);
+                long t = SystemClock.uptimeMillis();
+                MotionEvent u = MotionEvent.obtain(t, t, MotionEvent.ACTION_UP, scCenter[0], scCenter[1], 0);
+                MotionEvent out = deck.spaceCursor.onTouch(u, gb, true);
+                u.recycle();
+                View space = parent.findViewById(me.getResources().getIdentifier("key_pos_space", "id", me.getPackageName()));
+                if (space != null) parent.removeView(space);
+                scPass[0] = out == null;
+                return 0;
+            });
+            String scOut = scLog.toString().trim();
+            check("spacebar cursor cancels Gboard, streams with Ctrl, stops at center, and releases Ctrl: " + scOut,
+                passThroughOk && dragCanceled && stoppedAtCenter && scPass[0] && scMods[0] == 0
+                && scOut.startsWith("CTRL_DN C_L C_L") && scOut.endsWith("CTRL_UP"));
         }
 
         private void all() throws Exception {

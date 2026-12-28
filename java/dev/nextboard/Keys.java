@@ -283,6 +283,27 @@ final class Keys {
         c.sendKeyEvent(event(KeyEvent.ACTION_UP, code, meta));
         hold(c, KeyEvent.ACTION_UP, meta);
     }
+    /** Hold any active modifier once for a continuous cursor drag (SpaceCursor), releasing it cleanly in endCursorDrag. */
+    InputConnection startCursorDrag(int[] metaOut) {
+        InputConnection c = app();
+        if (c == null) return null;
+        nothing();
+        c.finishComposingText();
+        int m = meta();
+        metaOut[0] = m;
+        if (m != 0) hold(c, KeyEvent.ACTION_DOWN, m);
+        return c;
+    }
+    boolean stepCursorDrag(InputConnection c, int code, int meta) {
+        if (c == null || c != app()) return false;
+        c.sendKeyEvent(event(KeyEvent.ACTION_DOWN, code, meta));
+        c.sendKeyEvent(event(KeyEvent.ACTION_UP, code, meta));
+        return true;
+    }
+    void endCursorDrag(InputConnection c, int meta) {
+        if (c != null && meta != 0) hold(c, KeyEvent.ACTION_UP, meta);
+        if (meta != 0) used();
+    }
     /** The modifiers as keys of their own: Android's text fields select only while the Shift key itself is down. */
     private static void hold(InputConnection c, int action, int meta) {
         int[] codes = { KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_ALT_LEFT, KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_META_LEFT };

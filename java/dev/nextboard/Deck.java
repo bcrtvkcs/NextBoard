@@ -56,6 +56,7 @@ final class Deck extends FrameLayout {
     final Scan scan;
     private final Emoji emoji;
     final Terminal terminal;
+    final SpaceCursor spaceCursor;
     private final Back back;
     private Gboard gboard;
     private LinearLayout page, tabs;
@@ -103,6 +104,7 @@ final class Deck extends FrameLayout {
         scan = new Scan(this);
         emoji = new Emoji(ime);
         terminal = new Terminal(this);
+        spaceCursor = new SpaceCursor(this);
         back = new Back(ime, this::goBack);
         boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         colors(ime.getColor(night ? android.R.color.system_neutral1_900 : android.R.color.system_neutral1_50));
@@ -140,6 +142,7 @@ final class Deck extends FrameLayout {
     /** When the phone is turned or its look changes, Android builds the keyboard's window anew, without us. */
     @Override protected void onDetachedFromWindow() {
         getViewTreeObserver().removeOnPreDrawListener(follow);
+        spaceCursor.stop();
         editor.detach();
         super.onDetachedFromWindow();
         Window w = ime.getWindow() == null ? null : ime.getWindow().getWindow();
@@ -153,7 +156,7 @@ final class Deck extends FrameLayout {
         keysSeen = null;
         keysPkg = null;
         if (v == VISIBLE) { postDelayed(this::matchColor, 300); postDelayed(this::again, 250); }
-        else { busy = false; cover.setVisibility(GONE); show(-1); editor.detach(); keys.release(); emoji.back(); }
+        else { busy = false; cover.setVisibility(GONE); spaceCursor.stop(); show(-1); editor.detach(); keys.release(); emoji.back(); }
     }
 
     /** The keyboard went away in the middle of an edit: nothing is lost. */
@@ -308,15 +311,25 @@ final class Deck extends FrameLayout {
         Window.Callback real = w.getCallback();
         if (real == touchProxy && touchProxy != null) return;
         touchProxy = (Window.Callback) Proxy.newProxyInstance(Deck.class.getClassLoader(), new Class<?>[] { Window.Callback.class }, (me, m, a) -> {
-            if (m.getName().equals("dispatchTouchEvent")) try { a = new Object[] { touched((MotionEvent) a[0]) }; } catch (Throwable e) { Log.e(Start.TAG, "touch", e); }
+            MotionEvent synth = null;
+            if (m.getName().equals("dispatchTouchEvent")) try {
+                MotionEvent orig = (MotionEvent) a[0];
+                MotionEvent out = touched(orig);
+                if (out == null) return true;
+                if (out != orig) synth = out;
+                a = new Object[] { out };
+            } catch (Throwable e) { Log.e(Start.TAG, "touch", e); }
             try { return m.invoke(real, a); } catch (InvocationTargetException e) { throw e.getCause(); }
+            finally { if (synth != null) synth.recycle(); }
         });
         w.setCallback(touchProxy);
     }
     private Runnable tapped;
     private float downX, downY;
     /** A short tap on one of the buttons we take over ends for Gboard as no tap. A long one, to move the button, stays Gboard's. */
-    private MotionEvent touched(MotionEvent e) {
+    MotionEvent touched(MotionEvent e) {
+        MotionEvent sc = spaceCursor.onTouch(e, gboard, open < 0 && !busy && !editor.shown());
+        if (sc != e) { tapped = null; return sc; }
         int x = (int) e.getX(), y = (int) e.getY();
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_OUTSIDE: terminal.outside(); keys.nothing(); break;
@@ -476,6 +489,7 @@ final class Deck extends FrameLayout {
     /** Open a page, -1 for the keyboard itself. */
     void show(int n) {
         if (n == open) return;
+        if (n >= 0) spaceCursor.stop();
         Log.i(Start.TAG, "page " + n);
         open = n;
         if (page.getChildCount() > 1) page.removeViewAt(1);

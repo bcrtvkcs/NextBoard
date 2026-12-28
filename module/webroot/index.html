@@ -74,6 +74,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 <h2 id="t5"></h2><div class="card" id="paste" role="radiogroup"></div>
 <h2 id="t8"></h2><div class="card" id="left"></div>
 <h2 id="t7"></h2><div class="card" id="term" role="radiogroup"></div><div class="card more" id="mic"></div><div class="card more" id="ctrla"></div><div class="card more" id="enter"></div><div class="card more" id="typing_apps"></div>
+<h2 id="t10"></h2><div class="card" id="space_cursor" role="radiogroup"></div>
 <h2 id="t9"></h2><div class="card" id="keys_opts"></div><div class="card more" id="keys_list"></div>
 <h2 id="t2"></h2><div class="card long" id="font" role="radiogroup"></div>
 <h2 id="t3"></h2><div class="card long" id="emoji" role="radiogroup"></div><p class="note" id="n3"></p>
@@ -94,6 +95,7 @@ const words = {
   t5: ['When you tap a clip', 'وقتی روی یک کلیپ می‌زنید'],
   t8: ['Menu of NextBoard', 'منوی نکست‌بورد'],
   t7: ['Typing in terminals and remote apps', 'تایپ در ترمینال و برنامه‌های ریموت'],
+  t10: ['Spacebar cursor control', 'جابه‌جایی مکان‌نما با کلید فاصله'],
   t9: ['PC keys interface per app', 'کلیدهای کامپیوتر برای هر برنامه'],
   t2: ['Letters of the keyboard', 'فونت کیبورد'],
   t3: ['Emoji of the keyboard', 'ایموجی کیبورد'],
@@ -122,7 +124,7 @@ const mark = (b, on) => b.setAttribute('aria-checked', on);
 let clips = 0, shots = 0, mic = 0, left = 0, ctrla = 0, enter = 0, keysOnly = 0, keysAuto = 0;
 let termApps = [], remoteApps = [], keysApps = [], installed = [];
 const labels = {};
-const way = { paste: 0, term: 0 };
+const way = { paste: 0, term: 0, space_cursor: 1 };
 const cleanPkg = s => (s || '').trim().replace(/[^a-zA-Z0-9._*]/g, '');
 const parseList = s => [...new Set((s || '').split(',').map(cleanPkg).filter(Boolean))];
 const photo = make('span', 'words', say('Screenshots', 'اسکرین‌شات‌ها'));
@@ -363,6 +365,10 @@ const dots = { paste: ways('paste', [
   [say('Only letters', 'فقط حروف'), say('As Gboard does it by itself', 'همان‌طور که خود جی‌بورد هست')],
   [say('With suggestions', 'با پیشنهاد کلمه'), say('Tap a word to write it. Nothing changes by itself', 'روی کلمه بزنید تا نوشته شود. هیچ چیز خودبه‌خود عوض نمی‌شود')],
   [say('With suggestions and correction', 'با پیشنهاد و تصحیح'), say('Typing mistakes are corrected after a space, sometimes in commands too', 'غلط‌های تایپی بعد از فاصله درست می‌شوند، گاهی در دستورها هم')],
+]), space_cursor: ways('space_cursor', [
+  [say('Off', 'خاموش'), say('Use Gboard\'s own spacebar cursor', 'از جابه‌جایی مکان‌نمای خود جی‌بورد استفاده شود')],
+  [say('In terminals and remote apps', 'در ترمینال و برنامه‌های ریموت'), say('Slide and hold on Space to move the cursor endlessly past what you just typed', 'با کشیدن و نگه داشتن روی کلید فاصله، مکان‌نما بدون محدودیت حرکت می‌کند')],
+  [say('In all apps', 'در همهٔ برنامه‌ها'), say('Use continuous hold-to-move spacebar cursor in every app', 'جابه‌جایی پیوسته با کلید فاصله در همهٔ برنامه‌ها فعال باشد')],
 ]) };
 for (const g of GROUPS) {
   const w = make('span', 'words'), s = make('span', 'some', g.some.join('  '));
@@ -377,7 +383,7 @@ let last = Promise.resolve();
 function save() {
   show();
   // one after the other, else the older one may win
-  last = last.then(() => run('set clips=' + clips + ' paste=' + way.paste + ' term=' + way.term + ' mic=' + mic + ' ctrla=' + ctrla + ' enter=' + enter + ' left=' + left + ' shots=' + shots + ' keys_only=' + keysOnly + ' keys_auto=' + keysAuto + ' term_apps=' + quote(termApps.join(',')) + ' remote_apps=' + quote(remoteApps.join(',')) + ' keys_apps=' + quote(keysApps.join(',')) + ' ' + GROUPS.map(g => g.id + '=' + (on[g.id] ? 1 : 0)).join(' '))).then(() => fail(''), lost);
+  last = last.then(() => run('set clips=' + clips + ' paste=' + way.paste + ' term=' + way.term + ' space_cursor=' + way.space_cursor + ' mic=' + mic + ' ctrla=' + ctrla + ' enter=' + enter + ' left=' + left + ' shots=' + shots + ' keys_only=' + keysOnly + ' keys_auto=' + keysAuto + ' term_apps=' + quote(termApps.join(',')) + ' remote_apps=' + quote(remoteApps.join(',')) + ' keys_apps=' + quote(keysApps.join(',')) + ' ' + GROUPS.map(g => g.id + '=' + (on[g.id] ? 1 : 0)).join(' '))).then(() => fail(''), lost);
 }
 const every = v => () => { for (const g of GROUPS) on[g.id] = v; save(); };
 $('all').onclick = every(true);

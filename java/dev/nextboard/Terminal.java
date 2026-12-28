@@ -116,6 +116,10 @@ final class Terminal {
         InputConnection u = Keys.unwrap(c);
         return u instanceof Line ? ((Line) u).moonlight : (isMoonlight(ctx, e) || isMoonlightSmart(ctx, e));
     }
+    /** True in Termux, Moonlight/forks (both raw and smart keyboard), and custom term_apps/remote_apps sessions. */
+    static boolean isTerminalOrRemote(Context ctx, InputConnection c, EditorInfo e) {
+        return Keys.unwrap(c) instanceof Line || is(ctx, e) || isMoonlightSmart(ctx, e);
+    }
     /** Android's "paste" does nothing in Termux, Ctrl+Alt+V is its own. It comes as one paste, so lines do not run one by one. */
     static void paste(InputConnection to) {
         for (int action : new int[] { KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP }) to.sendKeyEvent(Keys.event(action, KeyEvent.KEYCODE_V, Keys.CTRL | Keys.ALT));
