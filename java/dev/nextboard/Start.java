@@ -88,12 +88,13 @@ public final class Start {
             Thread.sleep(50);
             app = (Application) at.getDeclaredMethod("currentApplication").invoke(null);
         }
-        waitForUnlock(app);
+        final Application host = app;
+        waitForUnlock(host);
         Handler main = new Handler(Looper.getMainLooper());
         waitForMainIdle(main);
         // Let other Zygisk/Xposed modules (KeyFlux, GlassLayer, NexFusion, etc.) finish setup first.
         Thread.sleep(1500);
-        note(app, "unlocked");
+        note(host, "unlocked");
 
         File tries = null;
         int n = 0;
@@ -105,7 +106,7 @@ public final class Start {
             n = was.length == 2 && was[0].equals(Build.ID) ? Integer.parseInt(was[1]) : 0;
             if (n >= TRIES) {
                 Log.e(TAG, "stays off, the keyboard ended " + n + " times right after its start");
-                note(app, "disabled tries=" + n);
+                note(host, "disabled tries=" + n);
                 return;
             }
             Files.write(tries.toPath(), (Build.ID + " " + (n + 1)).getBytes());
@@ -141,16 +142,16 @@ public final class Start {
                         if (Deck.attach(ime)) {
                             SEEN.add(ime);
                             d = Deck.of(ime);
-                            note(app, "attached services=" + count);
+                            note(host, "attached services=" + count);
                         }
                     } else {
                         d.ensureAttached();
                     }
                     if (d != null && d.isAttachedToWindow()) hasAttached = true;
                 }
-                if (count == 0 && !ready[0]) note(app, "waiting services=0");
+                if (count == 0 && !ready[0]) note(host, "waiting services=0");
                 ready[0] = hasAttached;
-            } catch (Throwable e) { Log.e(TAG, "services", e); note(app, "services-err=" + e.getClass().getSimpleName()); }
+            } catch (Throwable e) { Log.e(TAG, "services", e); note(host, "services-err=" + e.getClass().getSimpleName()); }
         };
         Object android = Reflect.get(at, "mH", thread);
         int create = msg(android.getClass(), "CREATE_SERVICE");
@@ -174,7 +175,7 @@ public final class Start {
                     return before != null && before.handleMessage(m);
                 };
                 listener.set(android, ours[0]);
-            } catch (Throwable e) { Log.e(TAG, "handler", e); note(app, "handler-err=" + e.getClass().getSimpleName()); }
+            } catch (Throwable e) { Log.e(TAG, "handler", e); note(host, "handler-err=" + e.getClass().getSimpleName()); }
         };
         int[] ticks = { 0 };
         Runnable watch = new Runnable() {
