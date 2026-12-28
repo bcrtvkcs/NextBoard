@@ -360,12 +360,13 @@ final class Clips {
     private void piece(InputConnection to, String text, int from) {
         if (from >= text.length() || to != deck.keys.app()) return;
         EditorInfo info = deck.ime.getCurrentInputEditorInfo();
+        boolean isMoonlight = Terminal.moonlight(deck.ime, to, info);
         boolean isSmart = Terminal.isMoonlightSmart(deck.ime, info);
-        int chunkSize = isSmart ? 8_000 : PIECE;
+        int chunkSize = isMoonlight ? 8_000 : PIECE;
         int end = Math.min(text.length(), from + chunkSize);
         if (end < text.length() && Character.isHighSurrogate(text.charAt(end - 1)) && end > from + 1) end--; // an emoji is two characters
         String part = text.substring(from, end);
-        if (Terminal.moonlight(deck.ime, to, info) && !(to instanceof Terminal.Line) && !isSmart) Terminal.writeText(to, part, false);
+        if (isMoonlight && !(to instanceof Terminal.Line) && !isSmart) Terminal.writeText(to, part, false);
         else to.commitText(part, 1);
         int next = end;
         if (next < text.length()) deck.postDelayed(() -> piece(to, text, next), 40);

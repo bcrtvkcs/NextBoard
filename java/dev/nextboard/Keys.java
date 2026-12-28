@@ -17,6 +17,7 @@ import android.view.inputmethod.TextAttribute;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** Computer keys, the edit page, and Ctrl, Alt, Shift and Win that also count for the keyboard's own letters. */
 final class Keys {
@@ -37,6 +38,7 @@ final class Keys {
     private String line;
     /** The keyboard may send the text of a key twice; until then what it says about the last one is dropped. */
     private long quiet;
+    private Between activeBetween;
 
     Keys(Deck d) { deck = d; ime = d.ime; }
 
@@ -52,7 +54,11 @@ final class Keys {
         changed();
     }
     void drop(int m) { once &= ~m; stay &= ~m; changed(); }
-    void release() { if (meta() != 0 || all != null) { once = stay = 0; all = null; changed(); } }
+    void release() {
+        Between b = activeBetween;
+        if (b != null) { activeBetween = null; b.releaseHeld(); }
+        if (meta() != 0 || all != null) { once = stay = 0; all = null; changed(); }
+    }
     private void used() { if (once != 0) { once = 0; changed(); } }
 
     private void changed() {
@@ -72,14 +78,19 @@ final class Keys {
             if (meta() != 0 || all != null) {
                 if (now != null && !(now instanceof Between)) {
                     now.finishComposingText();
-                    to(ime, new Between(now));
+                    activeBetween = new Between(now);
+                    to(ime, activeBetween);
                     anew();
                 }
                 deck.postDelayed(watch, 300);
             } else if (now instanceof Between) {
                 ((Between) now).releaseHeld();
+                if (activeBetween == now) activeBetween = null;
                 to(ime, ((Between) now).real);
                 deck.postDelayed(this::anew, 60);
+            } else if (activeBetween != null) {
+                activeBetween.releaseHeld();
+                activeBetween = null;
             }
         } catch (Throwable e) { Log.e(Start.TAG, "letters", e); }
     }
@@ -159,15 +170,12 @@ final class Keys {
 
     private final class Between extends InputConnectionWrapper {
         final InputConnection real;
-        private int heldMeta;
+        private final AtomicInteger heldMeta = new AtomicInteger(0);
         Between(InputConnection real) { super(real, true); this.real = real; }
 
         void releaseHeld() {
-            int drop = heldMeta;
-            if (drop != 0) {
-                heldMeta = 0;
-                hold(real, KeyEvent.ACTION_UP, drop);
-            }
+            int drop = heldMeta.getAndSet(0);
+            if (drop != 0) hold(real, KeyEvent.ACTION_UP, drop);
         }
 
         /** The first letter after Select all. The keyboard builds a word on it, so we step out without the new start that would end that word. */
@@ -206,24 +214,19 @@ final class Keys {
                 if (erases(e.getKeyCode())) return first();
                 if (e.getUnicodeChar() >= ' ') first(); else nothing();
             }
-            boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
-            int active = down ? meta() : (heldMeta != 0 ? heldMeta : meta());
+            boolean down = e.getAction() == KeyEvent.ACTION_DOWN, up = e.getAction() == KeyEvent.ACTION_UP;
+            int held = heldMeta.get();
+            int active = down ? meta() : (held != 0 ? held : meta());
             if (active == 0) return real.sendKeyEvent(e);
             // English letters come as keys where nothing is suggested
             if (down && whole(real, e)) { selectAll(real); return true; }
-            if (down && e.getRepeatCount() == 0 && heldMeta == 0) {
-                heldMeta = active;
+            if (down && e.getRepeatCount() == 0 && heldMeta.compareAndSet(0, active)) {
                 hold(real, KeyEvent.ACTION_DOWN, active);
             }
             boolean ok = real.sendKeyEvent(event(e.getAction(), e.getKeyCode(), e.getMetaState() | active));
-            if (!down) {
-                if (heldMeta != 0) {
-                    int drop = heldMeta;
-                    heldMeta = 0;
-                    hold(real, KeyEvent.ACTION_UP, drop);
-                } else {
-                    hold(real, KeyEvent.ACTION_UP, active);
-                }
+            if (up) {
+                int drop = heldMeta.getAndSet(0);
+                hold(real, KeyEvent.ACTION_UP, drop != 0 ? drop : active);
                 deck.post(Keys.this::used);
             }
             return ok;

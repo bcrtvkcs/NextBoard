@@ -149,7 +149,7 @@ final class Terminal {
 
     private void start(InputConnection now, EditorInfo was) {
         try {
-            EditorInfo e = ime.getCurrentInputConnection() == now ? open(now, was) : null;
+            EditorInfo e = Keys.unwrap(ime.getCurrentInputConnection()) == now ? open(now, was) : null;
             if (e != null) Keys.start(ime, line, e, true);
         } catch (Throwable x) { Log.e(Start.TAG, "terminal", x); }
     }
@@ -196,6 +196,7 @@ final class Terminal {
         final boolean moonlight;
         private final View view;
         private final Runnable told;
+        private volatile boolean closed;
         /** What the terminal has. */
         private String sent = "";
         private int at, depth;
@@ -362,11 +363,19 @@ final class Terminal {
                 return true;
             } catch (Throwable x) { Log.e(Start.TAG, "paste", x); return false; }
         }
+        @Override public void closeConnection() {
+            closed = true;
+            super.closeConnection();
+        }
         private void pastePiece(String s, int from) {
-            if (from >= s.length()) return;
+            if (from >= s.length() || closed) return;
+            if (from > 0 && view instanceof Deck && ((Deck) view).keys.app() != this) return;
             int end = Math.min(s.length(), from + 8_000);
             if (end < s.length() && Character.isHighSurrogate(s.charAt(end - 1)) && end > from + 1) end--;
-            synchronized (this) { write(s.substring(from, end)); }
+            synchronized (this) {
+                if (closed) return;
+                write(s.substring(from, end));
+            }
             if (end < s.length()) {
                 int next = end;
                 view.postDelayed(() -> pastePiece(s, next), 40);

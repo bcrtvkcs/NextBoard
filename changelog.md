@@ -1,5 +1,11 @@
 # NextBoard changelog
 
+## v1.0.13
+### Fixed
+* Held modifier keys are now released safely across threads and when the keyboard hides or switches fields
+* Long clipboard pastes in terminals and Moonlight now stop immediately if you switch to another field, and all Moonlight modes use smooth chunked pasting
+* Settings changes saved quickly in a row are always picked up immediately, and the `Select is Enter` label in settings now matches its terminal-only behavior
+
 ## v1.0.12
 ### Fixed
 * `Ctrl+Space`, `Alt+Space`, `Win+Space`, and `Shift+Space` shortcuts now work from the keyboard instead of typing a plain space

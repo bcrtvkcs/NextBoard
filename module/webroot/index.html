@@ -157,8 +157,8 @@ grab.onclick = () => { if (ctrla) { ctrla = 0; save(); } else { ask.hidden = !as
 yes.onclick = () => { ctrla = 1; ask.hidden = true; save(); };
 no.onclick = () => { ask.hidden = true; };
 $('ctrla').append(grab, ask);
-const okay = make('span', 'words', say('Select is Enter in terminals and remote apps', '«انتخاب» در ترمینال و برنامه‌های ریموت کلید Enter باشد'));
-okay.append(make('span', 'where', say('For games and menus there, with the arrows of the Edit page. In a shell it runs the line you typed', 'برای بازی‌ها و منوهای آنجا، همراه با فلش‌های صفحهٔ ویرایش. در شل خطی را که نوشته‌اید اجرا می‌کند')));
+const okay = make('span', 'words', say('Select is Enter in terminals', '«انتخاب» در ترمینال کلید Enter باشد'));
+okay.append(make('span', 'where', say('For games and menus in terminals, with the arrows of the Edit page. In remote desktops Select keeps selecting text', 'برای بازی‌ها و منوهای ترمینال همراه با فلش‌های صفحهٔ ویرایش. در برنامه‌های ریموت «انتخاب» همچنان متن را انتخاب می‌کند')));
 const press = pick('row', 'switch', okay, make('span', 'switch'));
 press.onclick = () => { enter = 1 - enter; save(); };
 $('enter').append(press);

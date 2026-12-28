@@ -79,8 +79,8 @@ final class Gboard {
     View named(String id) {
         Integer cached = idCache.get(id);
         int n = cached != null ? cached : app.getResources().getIdentifier(id, "id", app.getPackageName());
-        if (n == 0) return null;
         if (cached == null) idCache.put(id, n);
+        if (n == 0) return null;
         View v = window.findViewById(n);
         if (v != null && v.isShown() && v.getWidth() > 0 && v.getHeight() > 0) return v;
         // In floating keyboard mode, Gboard keeps a hidden/empty docked view with the same id before the visible floating one

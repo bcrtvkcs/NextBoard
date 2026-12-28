@@ -36,8 +36,8 @@ updates from Google, and puts the missing pages right into it.
 
 This fork of [AlirezaParsi/NextBoard](https://github.com/AlirezaParsi/NextBoard) extends terminal and PC key support for Moonlight, remote desktops, and per-app control:
 
-* **Moonlight and forks (`com.limelight*`):** Word suggestions, auto-correction, microphone, Gboard clipboard chip pasting, NextBoard clipboard pasting, standard PC shortcuts on the Edit page (`Ctrl+A`, `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Ctrl+Z`, `Ctrl+Y`), and `Select` as `Enter` all work on the streaming screen without opening a fullscreen text box in landscape.
-* **Moonlight Zenith smart keyboard compatibility:** When a Moonlight fork already supplies its own smart keyboard text session, NextBoard avoids double-handling while still enabling Edit shortcuts, `Select` as `Enter`, and direct clipboard pasting.
+* **Moonlight and forks (`com.limelight*`):** Word suggestions, auto-correction, microphone, Gboard clipboard chip pasting, NextBoard clipboard pasting, and standard PC shortcuts on the Edit page (`Ctrl+A`, `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Ctrl+Z`, `Ctrl+Y`) all work on the streaming screen without opening a fullscreen text box in landscape.
+* **Moonlight Zenith smart keyboard compatibility:** When a Moonlight fork already supplies its own smart keyboard text session, NextBoard avoids double-handling while still enabling Edit shortcuts and direct clipboard pasting.
 * **Custom apps in the Web UI (typing mode):** Add any installed app or package prefix (`com.example*`) in the settings page to enable either **Remote / PC** mode or **Terminal** mode, alongside the built-in `com.termux` and `com.limelight*` rules.
 * **Per-app PC keys interface in the Web UI:** Pick installed apps or enter package patterns (`com.limelight*`, `com.termux`, etc.) to show the Keys toolbar button only in selected apps and/or automatically open the PC Keys page when the keyboard appears there.
 * **Fork updates:** Module update checks (`updateJson`) point to this fork (`bcrtvkcs/NextBoard`).

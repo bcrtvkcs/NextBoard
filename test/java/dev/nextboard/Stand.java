@@ -621,37 +621,54 @@ public class Stand extends Activity {
             check("moonlight typing, correction, newlines, delete, and chip paste: " + fixed + " | " + undone + " | " + afterPaste + " | bad=" + badCtrl[0],
                 !badCtrl[0] && fixed.equals("hello the ") && undone.equals("hello teh ") && lines.equals("hello teh a\nb\nc") && afterDel.equals("hello teh a\nb") && afterPaste.equals("hello teh a\nbone\ntwo"));
 
-            // Edit page native PC shortcuts, Select=Enter, and Ctrl+A passthrough in Moonlight
+            // Edit page native PC shortcuts, Select stays selection mode (even with enter=1), and Ctrl+A passthrough in Moonlight
             EditorInfo mlText = Emoji.copy(fork);
             mlText.inputType = android.text.InputType.TYPE_CLASS_TEXT;
             events.setLength(0);
             java.nio.file.Files.write(conf.toPath(), "ctrla=1\nenter=1\n".getBytes());
             on(() -> { Keys.start(me.ime, l, mlText, false); deck.show(1); return 0; });
             for (String b : new String[] { "Select all", "Cut", "Copy", "Paste", "Undo", "Redo", "Select" }) tap(b);
+            boolean mlSelectLit = on(() -> find(deck, "Select").isSelected());
             boolean noFakeAll = !on(() -> deck.keys.all());
             on(() -> { deck.show(2); return 0; });
             tap("Ctrl");
             on(() -> { me.ime.getCurrentInputConnection().commitText("a", 1); return 0; });
             SystemClock.sleep(150);
+            // Ctrl+Space and Turkish letters map to matching computer keys
+            tap("Ctrl");
+            on(() -> { me.ime.getCurrentInputConnection().commitText(" ", 1); return 0; });
+            SystemClock.sleep(150);
+            boolean turkishOk = Keys.onComputer('ı') == 'i' && Keys.onComputer('İ') == 'I'
+                && Keys.onComputer('ğ') == '[' && Keys.onComputer('ü') == ']'
+                && Keys.onComputer('ş') == ';' && Keys.onComputer('ö') == ',' && Keys.onComputer('ç') == '.';
             conf.delete();
             on(() -> { deck.show(-1); l.forget(); return 0; });
             String ev = events.toString().trim();
-            check("moonlight edit shortcuts, select=enter, and native ctrl+a: " + ev,
-                noFakeAll && ev.equals("Ctrl+KEYCODE_A Ctrl+KEYCODE_X Ctrl+KEYCODE_C Ctrl+KEYCODE_V Ctrl+KEYCODE_Z Ctrl+KEYCODE_Y ENTER Ctrl+KEYCODE_A"));
+            check("moonlight edit shortcuts, select stays selection, native ctrl+a, ctrl+space, and turkish map: " + ev,
+                noFakeAll && mlSelectLit && turkishOk && ev.equals("Ctrl+KEYCODE_A Ctrl+KEYCODE_X Ctrl+KEYCODE_C Ctrl+KEYCODE_V Ctrl+KEYCODE_Z Ctrl+KEYCODE_Y Ctrl+KEYCODE_A Ctrl+KEYCODE_SPACE"));
 
-            // Zenith smartKeyboard mode: no Terminal.Line wrapping, but Edit shortcuts, Select=Enter, and paste=1 clipboard typing still work
+            // Zenith smartKeyboard mode: no Terminal.Line wrapping, Edit shortcuts work, Select stays selection, and paste=1 commits text directly (including newlines)
             events.setLength(0);
-            text.setLength(0);
-            at[0] = 0;
+            StringBuilder smartText = new StringBuilder();
+            InputConnection smartFake = new BaseInputConnection(deck, false) {
+                @Override public boolean commitText(CharSequence s, int n) { smartText.append(s); return true; }
+                @Override public boolean sendKeyEvent(android.view.KeyEvent e) {
+                    if (e.getAction() != android.view.KeyEvent.ACTION_DOWN || android.view.KeyEvent.isModifierKey(e.getKeyCode())) return true;
+                    if (e.isCtrlPressed()) events.append("Ctrl+").append(android.view.KeyEvent.keyCodeToString(e.getKeyCode())).append(' ');
+                    else if (e.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER) events.append("ENTER ");
+                    return true;
+                }
+            };
             java.nio.file.Files.write(conf.toPath(), "paste=1\nenter=1\n".getBytes());
-            on(() -> { Keys.start(me.ime, fake, smart, false); deck.show(1); return 0; });
+            on(() -> { Keys.start(me.ime, smartFake, smart, false); deck.show(1); return 0; });
             for (String b : new String[] { "Select all", "Copy", "Paste", "Select" }) tap(b);
+            boolean smartSelectLit = on(() -> find(deck, "Select").isSelected());
             on(() -> { deck.clips.write("clip\nline"); return 0; });
             SystemClock.sleep(150);
             conf.delete();
             on(() -> { deck.show(-1); return 0; });
-            check("moonlight smart keyboard edit shortcuts, select=enter, and paste=1 clip: " + events.toString().trim() + " | " + text,
-                !badCtrl[0] && events.toString().trim().equals("Ctrl+KEYCODE_A Ctrl+KEYCODE_C Ctrl+KEYCODE_V ENTER ENTER") && text.toString().equals("\nclip\nline"));
+            check("moonlight smart keyboard edit shortcuts, select stays selection, and paste=1 direct commit: " + events.toString().trim() + " | " + smartText,
+                smartSelectLit && events.toString().trim().equals("Ctrl+KEYCODE_A Ctrl+KEYCODE_C Ctrl+KEYCODE_V") && smartText.toString().equals("clip\nline"));
 
             // Custom package lists from Web UI: term_apps, remote_apps, keys_apps, keys_only, keys_auto
             EditorInfo customTerm = new EditorInfo(), customRemote = new EditorInfo(), other = new EditorInfo();
