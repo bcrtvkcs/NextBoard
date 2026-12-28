@@ -17,6 +17,7 @@ import android.view.MotionEvent;
 import android.view.PixelCopy;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -106,7 +107,9 @@ final class Deck extends FrameLayout {
 
     private void add() {
         Window w = ime.getWindow().getWindow();
-        if (getParent() == null) w.addContentView(this, new LayoutParams(-1, -1));
+        if (getParent() instanceof ViewGroup) ((ViewGroup) getParent()).removeView(this);
+        setTranslationZ(dp(32));
+        w.addContentView(this, new LayoutParams(-1, -1));
     }
 
     private final ViewTreeObserver.OnPreDrawListener follow = () -> {
@@ -142,6 +145,11 @@ final class Deck extends FrameLayout {
 
     /** Before every picture: stay where the keyboard is, also small, floating or turned. False: something moved, no picture before it is in its new place. */
     private boolean follow() {
+        // Stay above Gboard's floating keyboard container (which has elevation and may be added after us)
+        if (getParent() instanceof ViewGroup) {
+            ViewGroup p = (ViewGroup) getParent();
+            if (p.getChildAt(p.getChildCount() - 1) != this) bringToFront();
+        }
         Rect now = gboard.place();
         if (now == null) { if (open >= 0) show(-1); button.setVisibility(GONE); return true; }
         editor.place(now);

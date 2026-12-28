@@ -1,5 +1,9 @@
 # NextBoard changelog
 
+## v1.0.9
+### Fixed
+* NextBoard now works in Gboard's floating keyboard mode too (both portrait and landscape, including Moonlight)
+
 ## v1.0.8
 ### Changed
 * Updated module author metadata to `AlirezaParsi x bcrtvkcs`

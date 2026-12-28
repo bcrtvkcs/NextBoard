@@ -66,8 +66,11 @@ final class Gboard {
 
     View named(String id) {
         int n = app.getResources().getIdentifier(id, "id", app.getPackageName());
-        View v = n == 0 ? null : window.findViewById(n);
-        return v != null && v.isShown() ? v : null;
+        if (n == 0) return null;
+        View v = window.findViewById(n);
+        if (v != null && v.isShown() && v.getWidth() > 0 && v.getHeight() > 0) return v;
+        // In floating keyboard mode, Gboard keeps a hidden/empty docked view with the same id before the visible floating one
+        return find(window, x -> x.getId() == n && x.isShown() && x.getWidth() > 0 && x.getHeight() > 0);
     }
     /** The whole keyboard with its toolbar, in the window. Null: not there now. */
     Rect place() {

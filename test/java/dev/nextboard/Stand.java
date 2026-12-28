@@ -678,6 +678,27 @@ public class Stand extends Activity {
             conf.delete();
             on(() -> { deck.show(-1); Keys.start(me.ime, fake, other, false); deck.watchApp(); return 0; });
             check("custom term_apps, remote_apps, and per-app PC keys interface", customMatch && keysPerApp && autoOpened);
+
+            // Floating keyboard: a hidden docked keyboard_holder before a visible floating one with the same id
+            boolean floatingFound = on(() -> {
+                int id = me.getResources().getIdentifier("keyboard_holder", "id", me.getPackageName());
+                FrameLayout root = new FrameLayout(me);
+                View docked = new View(me); docked.setId(id); docked.setVisibility(View.GONE);
+                View floating = new View(me); floating.setId(id);
+                root.addView(docked); root.addView(floating);
+                root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+                root.layout(0, 0, 1080, 1000);
+                // attach temporarily so isShown() is true
+                ViewGroup parent = (ViewGroup) deck.getParent();
+                parent.addView(root, new FrameLayout.LayoutParams(500, 400));
+                root.measure(View.MeasureSpec.makeMeasureSpec(500, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY));
+                root.layout(100, 100, 600, 500);
+                floating.layout(0, 0, 500, 400);
+                View found = new Gboard(me, root).named("keyboard_holder");
+                parent.removeView(root);
+                return found == floating;
+            });
+            check("floating keyboard finds visible keyboard_holder past hidden docked one", floatingFound);
         }
 
         private void all() throws Exception {
