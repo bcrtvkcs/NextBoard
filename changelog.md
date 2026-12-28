@@ -1,5 +1,11 @@
 # NextBoard changelog
 
+## v1.0.7
+### New
+* Settings page now lets you pick installed apps or enter package prefixes (`com.example*`) to enable Terminal or Remote / PC typing mode for any app
+* Settings page now lets you configure the PC keys interface per app: show the Keys button only in selected apps and/or open the Keys page automatically when the keyboard appears there
+* Module update metadata now points to the `bcrtvkcs/NextBoard` fork, and README documents all fork additions
+
 ## v1.0.6
 ### New
 * Word suggestions, correction, microphone, clipboard pasting, Edit page shortcuts and Select as Enter work in Moonlight and its forks too

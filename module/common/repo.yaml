@@ -1,5 +1,5 @@
-homepage: https://github.com/AlirezaParsi/NextBoard
-support: https://github.com/AlirezaParsi/NextBoard/issues
+homepage: https://github.com/bcrtvkcs/NextBoard
+support: https://github.com/bcrtvkcs/NextBoard/issues
 categories:
   - Keyboard
   - Tools
@@ -7,12 +7,12 @@ categories:
   - Zygisk
 license: Apache-2.0
 minApi: 31
-cover: https://raw.githubusercontent.com/AlirezaParsi/NextBoard/main/art/banner.png
-icon: https://raw.githubusercontent.com/AlirezaParsi/NextBoard/main/art/logo.png
+cover: https://raw.githubusercontent.com/bcrtvkcs/NextBoard/main/art/banner.png
+icon: https://raw.githubusercontent.com/bcrtvkcs/NextBoard/main/art/logo.png
 screenshots:
-  - https://raw.githubusercontent.com/AlirezaParsi/NextBoard/main/art/show/clipboard.png
-  - https://raw.githubusercontent.com/AlirezaParsi/NextBoard/main/art/show/keys.png
-  - https://raw.githubusercontent.com/AlirezaParsi/NextBoard/main/art/show/scan.png
-  - https://raw.githubusercontent.com/AlirezaParsi/NextBoard/main/art/show/fonts.png
-  - https://raw.githubusercontent.com/AlirezaParsi/NextBoard/main/art/show/symbols.png
-readme: https://raw.githubusercontent.com/AlirezaParsi/NextBoard/main/README.md
+  - https://raw.githubusercontent.com/bcrtvkcs/NextBoard/main/art/show/clipboard.png
+  - https://raw.githubusercontent.com/bcrtvkcs/NextBoard/main/art/show/keys.png
+  - https://raw.githubusercontent.com/bcrtvkcs/NextBoard/main/art/show/scan.png
+  - https://raw.githubusercontent.com/bcrtvkcs/NextBoard/main/art/show/fonts.png
+  - https://raw.githubusercontent.com/bcrtvkcs/NextBoard/main/art/show/symbols.png
+readme: https://raw.githubusercontent.com/bcrtvkcs/NextBoard/main/README.md

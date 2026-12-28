@@ -652,6 +652,32 @@ public class Stand extends Activity {
             on(() -> { deck.show(-1); return 0; });
             check("moonlight smart keyboard edit shortcuts, select=enter, and paste=1 clip: " + events.toString().trim() + " | " + text,
                 !badCtrl[0] && events.toString().trim().equals("Ctrl+KEYCODE_A Ctrl+KEYCODE_C Ctrl+KEYCODE_V ENTER ENTER") && text.toString().equals("\nclip\nline"));
+
+            // Custom package lists from Web UI: term_apps, remote_apps, keys_apps, keys_only, keys_auto
+            EditorInfo customTerm = new EditorInfo(), customRemote = new EditorInfo(), other = new EditorInfo();
+            customTerm.packageName = "org.connectbot";
+            customRemote.packageName = "com.realvnc.viewer.android";
+            other.packageName = "com.example.chat";
+            java.nio.file.Files.write(conf.toPath(), "term_apps=org.connectbot\nremote_apps=com.realvnc.*\nkeys_apps=com.realvnc.*,com.limelight*\nkeys_only=1\nkeys_auto=1\n".getBytes());
+            boolean customMatch = Terminal.matches("com.realvnc.viewer.android", "com.realvnc.*, com.limelight*")
+                && !Terminal.matches("com.example.chat", "com.realvnc.*, com.limelight*")
+                && Terminal.is(me.ime, customTerm) && !Terminal.isMoonlight(me.ime, customTerm)
+                && Terminal.is(me.ime, customRemote) && Terminal.isMoonlight(me.ime, customRemote)
+                && !Terminal.is(me.ime, other) && !Terminal.isMoonlight(me.ime, other);
+            boolean keysPerApp = on(() -> {
+                Keys.start(me.ime, fake, other, false);
+                deck.watchApp();
+                boolean hiddenOther = !deck.keysShown() && !deck.isOpen(2);
+                Keys.start(me.ime, new BaseInputConnection(deck, false), customRemote, false);
+                deck.watchApp();
+                boolean shownRemote = deck.keysShown();
+                return hiddenOther && shownRemote;
+            });
+            SystemClock.sleep(100);
+            boolean autoOpened = on(() -> deck.isOpen(2));
+            conf.delete();
+            on(() -> { deck.show(-1); Keys.start(me.ime, fake, other, false); deck.watchApp(); return 0; });
+            check("custom term_apps, remote_apps, and per-app PC keys interface", customMatch && keysPerApp && autoOpened);
         }
 
         private void all() throws Exception {

@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/AlirezaParsi/NextBoard?style=flat-square&color=4FD8A8&label=release" alt="Release"></a>
-  <a href="../../releases"><img src="https://img.shields.io/github/downloads/AlirezaParsi/NextBoard/total?style=flat-square&color=15181B&label=downloads" alt="Downloads"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/bcrtvkcs/NextBoard?style=flat-square&color=4FD8A8&label=release" alt="Release"></a>
+  <a href="../../releases"><img src="https://img.shields.io/github/downloads/bcrtvkcs/NextBoard/total?style=flat-square&color=15181B&label=downloads" alt="Downloads"></a>
   <img src="https://img.shields.io/badge/Zygisk-module-4FD8A8?style=flat-square" alt="Zygisk module">
   <img src="https://img.shields.io/badge/KernelSU%20%7C%20APatch%20%7C%20Magisk-supported-15181B?style=flat-square" alt="KernelSU, APatch and Magisk">
   <img src="https://img.shields.io/badge/Android-12%2B%20arm64-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 12+ arm64">
@@ -31,6 +31,16 @@ You like how Gboard types. But it forgets what you copied an hour ago, it has no
 
 So you try another keyboard, and miss Gboard after a day. NextBoard keeps the Gboard you have, with your languages, your theme and its
 updates from Google, and puts the missing pages right into it.
+
+## Changes in this fork
+
+This fork of [AlirezaParsi/NextBoard](https://github.com/AlirezaParsi/NextBoard) extends terminal and PC key support for Moonlight, remote desktops, and per-app control:
+
+* **Moonlight and forks (`com.limelight*`):** Word suggestions, auto-correction, microphone, Gboard clipboard chip pasting, NextBoard clipboard pasting, standard PC shortcuts on the Edit page (`Ctrl+A`, `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Ctrl+Z`, `Ctrl+Y`), and `Select` as `Enter` all work on the streaming screen without opening a fullscreen text box in landscape.
+* **Moonlight Zenith smart keyboard compatibility:** When a Moonlight fork already supplies its own smart keyboard text session, NextBoard avoids double-handling while still enabling Edit shortcuts, `Select` as `Enter`, and direct clipboard pasting.
+* **Custom apps in the Web UI (typing mode):** Add any installed app or package prefix (`com.example*`) in the settings page to enable either **Remote / PC** mode or **Terminal** mode, alongside the built-in `com.termux` and `com.limelight*` rules.
+* **Per-app PC keys interface in the Web UI:** Pick installed apps or enter package patterns (`com.limelight*`, `com.termux`, etc.) to show the Keys toolbar button only in selected apps and/or automatically open the PC Keys page when the keyboard appears there.
+* **Fork updates:** Module update checks (`updateJson`) point to this fork (`bcrtvkcs/NextBoard`).
 
 <br>
 
@@ -54,14 +64,16 @@ pictures work as well.
 Esc, Tab, Ctrl, Alt, Shift, Win, Home, End, PgUp, PgDn, arrows and F1 to F12. Tap Ctrl, go back to the letters, press C, and it is Ctrl+C. For
 Termux, remote desktops, code editors and everything else that was made for a real keyboard.
 
-In Termux, Select all on the Edit page takes the whole line you are typing. Delete it, or type or paste over it.
+In Termux, Select all on the Edit page takes the whole line you are typing. Delete it, or type or paste over it. In Moonlight and other
+remote desktop apps, the Edit page sends standard PC shortcuts (`Ctrl+A`, `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Ctrl+Z`, `Ctrl+Y`).
 
 <br>
 
 <img src="art/show/termux.png" alt="Gboard finishes your words in Termux. Suggestions above the keys while a command is typed">
 
-In Termux Gboard only gives you letters. With NextBoard you can have its word suggestions there, with or without correction. It is off until you
-want it.
+In Termux, Moonlight and its forks (`com.limelight*`), or any extra terminal and remote app you choose on the settings page, Gboard normally
+only gives you letters. With NextBoard you can have its word suggestions there, with or without correction, and you can also limit or
+auto-open the PC keys page for specific apps. It is off until you want it.
 
 <br>
 
@@ -93,7 +105,8 @@ Take any font file from your storage and the whole keyboard wears it. Your own e
 | Several clips pasted in one go | No | Yes |
 | Ctrl, Alt, Esc, Tab, F1 to F12 | No | One tap away |
 | QR codes and barcodes | No | From the camera, a picture or the screen |
-| Word suggestions in Termux | No | Yes, if you like |
+| Word suggestions in Termux, Moonlight and custom apps | No | Yes, if you like |
+| Per-app PC keys button and auto-open | No | Yes |
 | Symbols | The common ones | All your phone can draw, with search |
 | Emoji where an app refuses them | No | Yes |
 | Your own font and emoji set | No | Yes |

@@ -4,8 +4,8 @@ name: NextBoard
 summary: "More keyboard for your Gboard. A clipboard without a limit for texts and pictures, PC keys, 58 text fonts, every symbol, your own keyboard font and emoji, and a scanner that reads QR codes, barcodes and text from the camera, a picture or the screen."
 description: README.md
 license: Apache-2.0
-homepage: https://github.com/AlirezaParsi/NextBoard
-support: https://github.com/AlirezaParsi/NextBoard/issues
+homepage: https://github.com/bcrtvkcs/NextBoard
+support: https://github.com/bcrtvkcs/NextBoard/issues
 icon: art/logo.png
 tags:
   - gboard

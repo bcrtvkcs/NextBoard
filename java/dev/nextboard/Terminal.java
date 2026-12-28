@@ -2,6 +2,7 @@ package dev.nextboard;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Context;
 import android.inputmethodservice.InputMethodService;
 import android.text.Editable;
 import android.text.InputType;
@@ -51,7 +52,7 @@ final class Terminal {
         Deck d = Deck.of(ime);
         if (d == null || a[0] == null) return;
         Field in = a[1] instanceof EditorInfo ? null : Reflect.field(a[1].getClass(), "editorInfo");
-        EditorInfo was = (EditorInfo) (in == null ? a[1] : in.get(a[1])), e = is(was) ? d.terminal.open((InputConnection) a[0], was) : null;
+        EditorInfo was = (EditorInfo) (in == null ? a[1] : in.get(a[1])), e = is(ime, was) ? d.terminal.open((InputConnection) a[0], was) : null;
         if (e == null) return;
         if (in == null) a[1] = e; else in.set(a[1], e);
         a[0] = d.terminal.line;
@@ -63,21 +64,57 @@ final class Terminal {
         if (now == seen) return;
         seen = now;
         EditorInfo e = ime.getCurrentInputEditorInfo();
-        if (now != null && Keys.unwrap(now) == now && !(now instanceof Line) && is(e)) deck.post(() -> start(now, e));
+        if (now != null && Keys.unwrap(now) == now && !(now instanceof Line) && is(ime, e)) deck.post(() -> start(now, e));
     }
 
-    private static boolean isMoonlightPackage(EditorInfo e) { return e != null && e.packageName != null && e.packageName.startsWith(MOONLIGHT); }
-    static boolean isMoonlight(EditorInfo e) { return isMoonlightPackage(e) && (e.inputType & InputType.TYPE_MASK_CLASS) == 0; }
-    /** A Moonlight fork stream view that already provides its own text InputConnection (e.g. Zenith smart keyboard): do not double-wrap in Line, but still treat as a remote stream for Edit/Clips. */
-    static boolean isMoonlightSmart(EditorInfo e) {
-        return isMoonlightPackage(e)
-            && (e.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT
-            && (e.inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
-            && (e.imeOptions & SMART_IME) == SMART_IME
-            && (e.imeOptions & EditorInfo.IME_MASK_ACTION) == EditorInfo.IME_ACTION_NONE;
+    /** Comma-separated package names or prefix* patterns (e.g. "com.limelight*,com.realvnc.*"). */
+    static boolean matches(String pkg, String list) {
+        if (pkg == null || pkg.isEmpty() || list == null || list.isEmpty()) return false;
+        for (int from = 0; from < list.length(); ) {
+            int end = list.indexOf(',', from);
+            if (end < 0) end = list.length();
+            String p = list.substring(from, end).trim();
+            from = end + 1;
+            if (p.isEmpty()) continue;
+            if (p.endsWith("*")) {
+                if (pkg.startsWith(p.substring(0, p.length() - 1))) return true;
+            } else if (pkg.equals(p)) return true;
+        }
+        return false;
     }
-    static boolean is(EditorInfo e) { return e != null && (e.inputType & InputType.TYPE_MASK_CLASS) == 0 && (APPS.contains(String.valueOf(e.packageName)) || isMoonlightPackage(e)); }
-    static boolean moonlight(InputConnection c, EditorInfo e) { InputConnection u = Keys.unwrap(c); return u instanceof Line ? ((Line) u).moonlight : (isMoonlight(e) || isMoonlightSmart(e)); }
+    private static boolean isTermPackage(Map<String, String> set, EditorInfo e) {
+        return e != null && e.packageName != null && (APPS.contains(e.packageName) || set != null && matches(e.packageName, set.get("term_apps")));
+    }
+    private static boolean isRemotePackage(Map<String, String> set, EditorInfo e) {
+        return e != null && e.packageName != null && (e.packageName.startsWith(MOONLIGHT) || set != null && matches(e.packageName, set.get("remote_apps")));
+    }
+    static boolean isMoonlight(EditorInfo e) { return isMoonlight(null, e); }
+    static boolean isMoonlight(Context c, EditorInfo e) {
+        if (e == null || (e.inputType & InputType.TYPE_MASK_CLASS) != 0) return false;
+        Map<String, String> set = c == null ? null : Settings.read(c);
+        return !isTermPackage(set, e) && isRemotePackage(set, e);
+    }
+    /** A Moonlight/remote stream view that already provides its own text InputConnection (e.g. Zenith smart keyboard): do not double-wrap in Line, but still treat as a remote stream for Edit/Clips. */
+    static boolean isMoonlightSmart(EditorInfo e) { return isMoonlightSmart(null, e); }
+    static boolean isMoonlightSmart(Context c, EditorInfo e) {
+        if (e == null || (e.inputType & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT
+            || (e.inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) == 0
+            || (e.imeOptions & SMART_IME) != SMART_IME
+            || (e.imeOptions & EditorInfo.IME_MASK_ACTION) != EditorInfo.IME_ACTION_NONE) return false;
+        Map<String, String> set = c == null ? null : Settings.read(c);
+        return !isTermPackage(set, e) && isRemotePackage(set, e);
+    }
+    static boolean is(EditorInfo e) { return is(null, e); }
+    static boolean is(Context c, EditorInfo e) {
+        if (e == null || (e.inputType & InputType.TYPE_MASK_CLASS) != 0) return false;
+        Map<String, String> set = c == null ? null : Settings.read(c);
+        return isTermPackage(set, e) || isRemotePackage(set, e);
+    }
+    static boolean moonlight(InputConnection c, EditorInfo e) { return moonlight(null, c, e); }
+    static boolean moonlight(Context ctx, InputConnection c, EditorInfo e) {
+        InputConnection u = Keys.unwrap(c);
+        return u instanceof Line ? ((Line) u).moonlight : (isMoonlight(ctx, e) || isMoonlightSmart(ctx, e));
+    }
     /** Android's "paste" does nothing in Termux, Ctrl+Alt+V is its own. It comes as one paste, so lines do not run one by one. */
     static void paste(InputConnection to) {
         for (int action : new int[] { KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP }) to.sendKeyEvent(Keys.event(action, KeyEvent.KEYCODE_V, Keys.CTRL | Keys.ALT));
@@ -128,7 +165,7 @@ final class Terminal {
         // a password for sudo or ssh must not become a word Gboard knows; it has no microphone then, so the user may choose
         if (!"1".equals(set.get("mic"))) e.imeOptions |= EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING;
         e.initialSelStart = e.initialSelEnd = a = b = 0;
-        line = new Line(deck, now, this::told, isMoonlight(was));
+        line = new Line(deck, now, this::told, !isTermPackage(set, was) && isRemotePackage(set, was));
         // a tap in the terminal, also on its own keys like Tab: from then on nobody knows what stands before the cursor
         ime.getWindow().getWindow().addFlags(WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH);
         return e;

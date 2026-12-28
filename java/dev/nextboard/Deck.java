@@ -20,6 +20,8 @@ import android.view.ViewConfiguration;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsets;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
@@ -28,6 +30,8 @@ import android.widget.TextView;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -125,6 +129,8 @@ final class Deck extends FrameLayout {
 
     @Override protected void onWindowVisibilityChanged(int v) {
         super.onWindowVisibilityChanged(v);
+        keysSeen = null;
+        keysPkg = null;
         if (v == VISIBLE) { postDelayed(this::matchColor, 300); postDelayed(this::again, 250); }
         else { busy = false; cover.setVisibility(GONE); show(-1); editor.detach(); keys.release(); emoji.back(); }
     }
@@ -140,6 +146,7 @@ final class Deck extends FrameLayout {
         if (now == null) { if (open >= 0) show(-1); button.setVisibility(GONE); return true; }
         editor.place(now);
         terminal.look();
+        watchApp();
         boolean was = theirs;
         theirs = gboard.clipboardOpen();
         if (theirs && !was && open < 0 && !busy) { show(0); post(gboard::leaveClipboard); return false; }
@@ -169,11 +176,47 @@ final class Deck extends FrameLayout {
     private final Runnable emojiDone = this::emojiDone;
     private void emojiDone() { waiting = false; if (!busy && !gboard.menuOpen() && !gboard.emojiOpen()) emoji.back(); }
 
+    private InputConnection keysSeen;
+    private String keysPkg;
+    private boolean keysShow = true;
+    boolean keysShown() { return keysShow; }
+
+    /** Check per-app PC keys visibility and auto-open once per input session. */
+    void watchApp() {
+        InputConnection now = Keys.unwrap(ime.getCurrentInputConnection());
+        InputConnection raw = now instanceof Terminal.Line ? ((Terminal.Line) now).real : now;
+        EditorInfo info = ime.getCurrentInputEditorInfo();
+        String pkg = info == null ? null : info.packageName;
+        if (raw == keysSeen && Objects.equals(pkg, keysPkg)) return;
+        keysSeen = raw;
+        keysPkg = pkg;
+        Map<String, String> set = Settings.read(ime);
+        String list = set.get("keys_apps");
+        boolean has = list != null && !list.trim().isEmpty();
+        boolean hit = has && Terminal.matches(pkg, list);
+        keysShow = !"1".equals(set.get("keys_only")) || !has || hit;
+        if (raw != null && "1".equals(set.get("keys_auto")) && hit && open < 0 && !editor.shown()) {
+            post(() -> { if (isShown() && open < 0 && !editor.shown()) show(2); });
+        }
+    }
+
     /** Our button at the end of Gboard's, which move together for it. Also beside suggestions, so that nothing jumps while the user types. */
     private boolean toolbar(int[] me) {
-        LinearLayout strip = open >= 0 ? null : gboard.strip();
-        button.setVisibility(strip == null ? GONE : VISIBLE);
-        if (strip == null) return true;
+        LinearLayout raw = open >= 0 ? null : gboard.strip();
+        boolean show = raw != null && (keysShow || keys.meta() != 0 || keys.all());
+        button.setVisibility(show ? VISIBLE : GONE);
+        if (!show) {
+            if (raw != null) {
+                Integer had = (Integer) raw.getTag(HAD);
+                if (had != null && raw.getPaddingEnd() != had) {
+                    raw.setPaddingRelative(raw.getPaddingStart(), raw.getPaddingTop(), had, raw.getPaddingBottom());
+                    return false;
+                }
+            }
+            return true;
+        }
+        LinearLayout strip = raw;
+        if (strip.getTag(HAD) == null) strip.setTag(HAD, strip.getPaddingEnd());
         int wide = button.width();
         Rect r = Gboard.at(strip);
         boolean mirrored = strip.getLayoutDirection() == LAYOUT_DIRECTION_RTL;
