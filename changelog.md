@@ -1,5 +1,9 @@
 # NextBoard changelog
 
+## v1.0.8
+### Changed
+* Updated module author metadata to `AlirezaParsi x bcrtvkcs`
+
 ## v1.0.7
 ### New
 * Settings page now lets you pick installed apps or enter package prefixes (`com.example*`) to enable Terminal or Remote / PC typing mode for any app
