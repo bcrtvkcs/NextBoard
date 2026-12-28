@@ -9,6 +9,7 @@ import android.inputmethodservice.AbstractInputMethodService;
 import android.inputmethodservice.InputMethodService;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Process;
 import android.os.UserManager;
 import android.util.Log;
 import android.view.inputmethod.InputMethod;
@@ -66,19 +67,33 @@ public final class Start {
         idle.await(5, TimeUnit.SECONDS);
     }
 
+    private static void note(Application app, String step) {
+        try {
+            File dir = app.getFilesDir();
+            dir.mkdirs();
+            String line = "pid=" + Process.myPid() + " build=" + Build.ID + " " + step + "\n";
+            Files.write(new File(dir, "nextboard.boot").toPath(), line.getBytes());
+        } catch (Throwable ignored) { }
+    }
+
+    private static int msg(Class<?> hClass, String name) {
+        try { return Reflect.field(hClass, name).getInt(null); } catch (Throwable ignored) { return Integer.MIN_VALUE; }
+    }
+
     private static void waitForApp() throws Exception {
         Class<?> at = Class.forName("android.app.ActivityThread");
         Application app = null;
         for (int i = 0; app == null; i++) {
-            if (i > 12000) return;
-            Thread.sleep(5);
+            if (i > 3600) { Log.w(TAG, "no application after 180s"); return; }
+            Thread.sleep(50);
             app = (Application) at.getDeclaredMethod("currentApplication").invoke(null);
         }
         waitForUnlock(app);
         Handler main = new Handler(Looper.getMainLooper());
         waitForMainIdle(main);
-        // Let other Zygisk/Xposed hooks initialize first so NextBoard chains cleanly after them instead of racing at boot.
+        // Let other Zygisk/Xposed modules (KeyFlux, GlassLayer, NexFusion, etc.) finish setup first.
         Thread.sleep(1500);
+        note(app, "unlocked");
 
         File tries = null;
         int n = 0;
@@ -88,7 +103,11 @@ public final class Start {
             tries = new File(dir, "nextboard.tries");
             String[] was = tries.exists() ? new String(Files.readAllBytes(tries.toPath())).split(" ") : new String[0];
             n = was.length == 2 && was[0].equals(Build.ID) ? Integer.parseInt(was[1]) : 0;
-            if (n >= TRIES) { Log.e(TAG, "stays off, the keyboard ended " + n + " times right after its start"); return; }
+            if (n >= TRIES) {
+                Log.e(TAG, "stays off, the keyboard ended " + n + " times right after its start");
+                note(app, "disabled tries=" + n);
+                return;
+            }
             Files.write(tries.toPath(), (Build.ID + " " + (n + 1)).getBytes());
         } catch (Throwable e) { Log.w(TAG, "tries", e); tries = null; }
         if (n == 0) Fonts.use(app); // a font that ends the keyboard is not tried again right away
@@ -103,22 +122,40 @@ public final class Start {
         Field method = null;
         try { method = Reflect.field(AbstractInputMethodService.class, "mInputMethod"); } catch (Throwable e) { Log.w(TAG, "method", e); }
         Field imField = method;
+        boolean[] ready = { false };
         Runnable look = () -> {
             try {
+                boolean hasAttached = false;
+                int count = 0;
                 for (Object s : new ArrayList<>(((Map<?, ?>) Reflect.get(at, "mServices", thread)).values())) {
                     if (!(s instanceof InputMethodService)) continue;
+                    count++;
                     InputMethodService ime = (InputMethodService) s;
                     if (imField != null && WRAPPED.add(ime)) try {
                         Object cur = imField.get(ime);
                         if (cur == null) imField.set(ime, Terminal.between(ime, ime.onCreateInputMethodInterface()));
                         else if (cur instanceof InputMethod && !Proxy.isProxyClass(cur.getClass())) imField.set(ime, Terminal.between(ime, (InputMethod) cur));
                     } catch (Throwable e) { Log.w(TAG, "wrap", e); }
-                    if (!SEEN.contains(ime) && Deck.attach(ime)) SEEN.add(ime);
+                    Deck d = Deck.of(ime);
+                    if (d == null) {
+                        if (Deck.attach(ime)) {
+                            SEEN.add(ime);
+                            d = Deck.of(ime);
+                            note(app, "attached services=" + count);
+                        }
+                    } else {
+                        d.ensureAttached();
+                    }
+                    if (d != null && d.isAttachedToWindow()) hasAttached = true;
                 }
-            } catch (Throwable e) { Log.e(TAG, "services", e); }
+                if (count == 0 && !ready[0]) note(app, "waiting services=0");
+                ready[0] = hasAttached;
+            } catch (Throwable e) { Log.e(TAG, "services", e); note(app, "services-err=" + e.getClass().getSimpleName()); }
         };
         Object android = Reflect.get(at, "mH", thread);
-        int create = Reflect.field(android.getClass(), "CREATE_SERVICE").getInt(null);
+        int create = msg(android.getClass(), "CREATE_SERVICE");
+        int bind = msg(android.getClass(), "BIND_SERVICE");
+        int config = msg(android.getClass(), "CONFIGURATION_CHANGED");
         Handler.Callback between = between(at, thread, android);
         Field listener = Reflect.field(Handler.class, "mCallback");
         Handler.Callback[] ours = new Handler.Callback[1];
@@ -128,7 +165,7 @@ public final class Start {
                 if (cur == ours[0] && ours[0] != null) return;
                 Handler.Callback before = cur;
                 ours[0] = m -> {
-                    if (m.what == create) { // after its onCreate, with retries if window or another hook finishes later
+                    if (m.what == create || m.what == bind || m.what == config) {
                         main.post(look);
                         main.postDelayed(look, 500);
                         main.postDelayed(look, 2000);
@@ -137,10 +174,19 @@ public final class Start {
                     return before != null && before.handleMessage(m);
                 };
                 listener.set(android, ours[0]);
-            } catch (Throwable e) { Log.e(TAG, "handler", e); }
+            } catch (Throwable e) { Log.e(TAG, "handler", e); note(app, "handler-err=" + e.getClass().getSimpleName()); }
         };
-        Runnable ensure = () -> { hookHandler.run(); look.run(); };
-        for (long delay : new long[] { 0, 1500, 4000, 10_000, 20_000 }) main.postDelayed(ensure, delay);
+        int[] ticks = { 0 };
+        Runnable watch = new Runnable() {
+            @Override public void run() {
+                hookHandler.run();
+                look.run();
+                int step = ++ticks[0];
+                long next = ready[0] ? 30_000 : (step < 15 ? 2000 : 5000);
+                main.postDelayed(this, next);
+            }
+        };
+        main.post(watch);
     }
 
     /** Android asks the service once, when it binds it, for whom to talk to. If we are too late for that, or the phone does not let us, Terminal.look does it:

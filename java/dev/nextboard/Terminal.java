@@ -60,11 +60,12 @@ final class Terminal {
 
     /** Before every picture of the keyboard, so it has to be quick: is this a terminal we have not seen? */
     void look() {
-        InputConnection now = ime.getCurrentInputConnection();
+        InputConnection raw = ime.getCurrentInputConnection();
+        InputConnection now = Keys.unwrap(raw);
         if (now == seen) return;
         seen = now;
         EditorInfo e = ime.getCurrentInputEditorInfo();
-        if (now != null && Keys.unwrap(now) == now && !(now instanceof Line) && is(ime, e)) deck.post(() -> start(now, e));
+        if (now != null && !(now instanceof Line) && is(ime, e)) deck.post(() -> start(now, e));
     }
 
     /** Comma-separated package names or prefix* patterns (e.g. "com.limelight*,com.realvnc.*"). */

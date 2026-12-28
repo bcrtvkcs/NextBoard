@@ -100,7 +100,7 @@ final class Keys {
         line = c instanceof Terminal.Line ? ((Terminal.Line) c).take() : null;
         all = c;
         // by Ctrl and A of the layout: we are in between already, and the keyboard still thinks that it wrote an "a"
-        if (ime.getCurrentInputConnection() instanceof Between) deck.postDelayed(this::anew, 60);
+        try { if (started(ime) instanceof Between) deck.postDelayed(this::anew, 60); } catch (Throwable ignored) { }
         // Gboard can send its keys from a thread of its own, and only the main one may touch the window
         deck.post(() -> {
             changed();
@@ -207,7 +207,19 @@ final class Keys {
 
     static InputConnection started(InputMethodService ime) throws ReflectiveOperationException { return (InputConnection) Reflect.get(InputMethodService.class, "mStartedInputConnection", ime); }
     private static void to(InputMethodService ime, InputConnection c) throws ReflectiveOperationException { Reflect.field(InputMethodService.class, "mStartedInputConnection").set(ime, c); }
-    static InputConnection unwrap(InputConnection c) { return c instanceof Between ? ((Between) c).real : c; }
+    static InputConnection unwrap(InputConnection c) {
+        for (int i = 0; i < 8 && c != null; i++) {
+            if (c instanceof Between) { c = ((Between) c).real; continue; }
+            if (c instanceof InputConnectionWrapper && c.getClass().getName().endsWith("KeyFluxInputConnection")) {
+                try {
+                    InputConnection inner = (InputConnection) c.getClass().getMethod("unwrapKeyFluxTarget").invoke(c);
+                    if (inner != null && inner != c) { c = inner; continue; }
+                } catch (Throwable ignored) { }
+            }
+            break;
+        }
+        return c;
+    }
     /** From now on it is this field, and the keyboard hears so. [same]: only what is known of it changed; if not, the one before ends first, else the keyboard keeps its shift. */
     static void start(InputMethodService ime, InputConnection c, EditorInfo e, boolean same) throws ReflectiveOperationException {
         if (!same) {

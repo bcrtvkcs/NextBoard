@@ -25,29 +25,43 @@ static DEX: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 #[link(name = "log")]
 extern "C" { fn __android_log_write(priority: c_int, tag: *const c_char, text: *const c_char) -> c_int; }
 fn log(s: &CStr) { unsafe { __android_log_write(6, c"nextboard".as_ptr(), s.as_ptr()) }; }
+fn log_info(s: &CStr) { unsafe { __android_log_write(4, c"nextboard".as_ptr(), s.as_ptr()) }; }
 
 fn unload() { if let Some(a) = API.get() { a.set_option(Opt::DlcloseModule); } }
 
 extern "C" fn pre_app(_: *mut c_void, args: *mut c_void) {
-    let dex = || {
-        let api = API.get()?;
-        let args = unsafe { AppArgs::read(args, api.version) }?;
-        if unsafe { text(ENV.load(Ordering::Relaxed) as Env, *args.nice_name.as_ref()?) }? != APP { return None; }
-        let mut s = api.companion()?;
-        s.set_read_timeout(Some(Duration::from_secs(2))).ok()?;
-        let mut all = Vec::new();
-        s.read_to_end(&mut all).ok()?;
-        // the size comes first: half a file is none
-        let (size, dex) = all.split_first_chunk::<4>()?;
-        (dex.starts_with(b"dex\n") && dex.len() == u32::from_le_bytes(*size) as usize).then(|| dex.to_vec())
+    let Some(api) = API.get() else { return };
+    let matched = unsafe {
+        AppArgs::read(args, api.version)
+            .and_then(|a| a.nice_name.as_ref().and_then(|s| text(ENV.load(Ordering::Relaxed) as Env, *s)))
+            .is_some_and(|n| n == APP)
     };
-    match dex() { Some(d) => if let Ok(mut s) = DEX.lock() { *s = d }, None => unload() }
+    if !matched { unload(); return; }
+    let mut loaded = None;
+    for attempt in 0..3 {
+        let dex = (|| {
+            let mut s = api.companion()?;
+            s.set_read_timeout(Some(Duration::from_secs(10))).ok()?;
+            let mut all = Vec::new();
+            s.read_to_end(&mut all).ok()?;
+            // the size comes first: half a file is none
+            let (size, dex) = all.split_first_chunk::<4>()?;
+            (dex.starts_with(b"dex\n") && dex.len() == u32::from_le_bytes(*size) as usize).then(|| dex.to_vec())
+        })();
+        if let Some(d) = dex { loaded = Some(d); break; }
+        if attempt < 2 { std::thread::sleep(Duration::from_millis(150)); }
+    }
+    match loaded {
+        Some(d) => if let Ok(mut s) = DEX.lock() { *s = d },
+        None => { log(c"pre_app: companion failed to deliver deck.dex"); unload(); }
+    }
 }
 
 extern "C" fn post_app(_: *mut c_void, _: *const c_void) {
     let dex = DEX.lock().map(|mut d| std::mem::take(&mut *d)).unwrap_or_default();
     if dex.is_empty() { return; }
     if unsafe { start(ENV.load(Ordering::Relaxed) as Env, &dex) }.is_none() { log(c"the panel did not start"); }
+    else { log_info(c"zygisk: started"); }
     unload();
 }
 
@@ -69,8 +83,9 @@ unsafe fn start(env: Env, dex: &[u8]) -> Option<()> {
 
     let vm = class(c"dalvik/system/VMRuntime")?;
     let run = ok(jni!(116, Obj, Obj, *const Obj => Obj)(env, vm, fixed(vm, c"getRuntime", c"()Ldalvik/system/VMRuntime;")?, none.as_ptr()))?;
-    // All of Android's own that the panel looks into. A phone that hides nothing (another module can do that) does not show what is missing here: test/open.sh does.
-    let open = [c"Landroid/app/ActivityThread", c"Landroid/app/LoadedApk;", c"Landroid/inputmethodservice/InputMethodService;", c"Landroid/inputmethodservice/AbstractInputMethodService;",
+    // Include broad prefixes so we never clobber hidden API exemptions already installed by LSPosed or other modules (e.g. GlassLayer, KeyFlux).
+    let open = [c"Landroid/", c"Lcom/", c"Ldalvik/", c"Llibcore/",
+        c"Landroid/app/ActivityThread", c"Landroid/app/LoadedApk;", c"Landroid/inputmethodservice/InputMethodService;", c"Landroid/inputmethodservice/AbstractInputMethodService;",
         c"Lcom/android/internal/inputmethod/IInputMethod$StartInputParams;", c"Landroid/graphics/Typeface;", c"Landroid/os/Handler;"];
     let list = ok(jni!(172, c_int, Obj, Obj => Obj)(env, open.len() as c_int, class(c"java/lang/String")?, std::ptr::null_mut()))?;
     for (i, s) in open.iter().enumerate() { jni!(174, Obj, c_int, Obj => ())(env, list, i as c_int, string(s)?); }

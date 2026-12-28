@@ -107,6 +107,13 @@ final class Deck extends FrameLayout {
 
     // ---- our place in the keyboard's window
 
+    void ensureAttached() {
+        Window w = ime.getWindow() == null ? null : ime.getWindow().getWindow();
+        if (w == null) return;
+        if (getParent() == null) add();
+        else if (w.getCallback() != touchProxy) watchTouches();
+    }
+
     private void add() {
         Window w = ime.getWindow().getWindow();
         if (getParent() instanceof ViewGroup) ((ViewGroup) getParent()).removeView(this);
@@ -132,7 +139,7 @@ final class Deck extends FrameLayout {
         Window w = ime.getWindow() == null ? null : ime.getWindow().getWindow();
         if (w == null) return;
         View decor = w.getDecorView();
-        decor.post(() -> { if (decor.isAttachedToWindow()) add(); });
+        decor.post(() -> { if (getParent() == null) add(); });
     }
 
     @Override protected void onWindowVisibilityChanged(int v) {

@@ -1,5 +1,10 @@
 # NextBoard changelog
 
+## v1.0.11
+### Fixed
+* Improved startup reliability on busy reboots and alongside other keyboard modules (KeyFlux, GlassLayer, NexFusion)
+* NextBoard now re-attaches automatically if Gboard rebuilds its window before the keyboard is first shown, and no longer conflicts with wrapped input connections
+
 ## v1.0.10
 ### Fixed
 * The Keys button and panel now scale and stay aligned beside the microphone across keyboard sizes and resized floating keyboards
