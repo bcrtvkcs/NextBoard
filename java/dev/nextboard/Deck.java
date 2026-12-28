@@ -75,7 +75,13 @@ final class Deck extends FrameLayout {
         try {
             if (ime.getWindow() == null || ime.getWindow().getWindow() == null) return false;
             // Android makes the keyboard anew now and then: the one before must not save what is copied a second time
-            if (last != null) { last.clips.end(); last.work.shutdown(); }
+            if (last != null) {
+                Deck old = last;
+                last = null;
+                if (old.getParent() instanceof ViewGroup) ((ViewGroup) old.getParent()).removeView(old);
+                old.clips.end();
+                old.work.shutdown();
+            }
             Deck d = last = new Deck(ime);
             d.add();
             d.watchTouches();
@@ -139,7 +145,7 @@ final class Deck extends FrameLayout {
         Window w = ime.getWindow() == null ? null : ime.getWindow().getWindow();
         if (w == null) return;
         View decor = w.getDecorView();
-        decor.post(() -> { if (getParent() == null) add(); });
+        decor.post(() -> { if (last == this && getParent() == null) add(); });
     }
 
     @Override protected void onWindowVisibilityChanged(int v) {

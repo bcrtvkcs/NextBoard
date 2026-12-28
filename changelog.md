@@ -1,5 +1,13 @@
 # NextBoard changelog
 
+## v1.0.12
+### Fixed
+* `Ctrl+Space`, `Alt+Space`, `Win+Space`, and `Shift+Space` shortcuts now work from the keyboard instead of typing a plain space
+* Shortcuts with Turkish keyboard letters (`ı`, `İ`, `ğ`, `ü`, `ş`, `ö`, `ç`) now trigger the matching computer key instead of typing text or triggering the wrong shortcut
+* The Edit page `Select` button now keeps selecting text in Moonlight even when `Select as Enter` is enabled for terminals
+* Modifier keys are now released cleanly in reverse order and no longer stick down when focus changes or keys repeat
+* Faster, smoother clipboard pasting and forward-delete support in Moonlight, along with lower background overhead while typing and rotating the screen
+
 ## v1.0.11
 ### Fixed
 * Improved startup reliability on busy reboots and alongside other keyboard modules (KeyFlux, GlassLayer, NexFusion)

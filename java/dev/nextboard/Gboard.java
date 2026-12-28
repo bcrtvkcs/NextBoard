@@ -25,17 +25,27 @@ final class Gboard {
     static final String CLIPBOARD = "Clipboard", EDIT = "Text editing", CLOSE = "Close features menu", EMOJI = "Emoji keyboard", SCAN = "Scan Text";
     private final Context app;
     private final View window;
-    /** The English word of a button and the numbers Gboard's texts have that say so. */
-    private final Map<String, Set<Integer>> words = new HashMap<>();
-    {
-        for (String e : new String[] { CLIPBOARD, EDIT, CLOSE, EMOJI, SCAN }) words.put(e, new HashSet<>());
-        for (String e : new String[] { "Scan Text with OCR", "Scan text with OCR" }) words.put(e, words.get(SCAN)); // its label, and what it says to a blind user
+    /** The English word of a button and the numbers Gboard's texts have that say so (shared across rotations/re-attaches within the same process). */
+    private static final Map<String, Set<Integer>> WORDS = new HashMap<>();
+    private static volatile boolean learnStarted;
+    static {
+        for (String e : new String[] { CLIPBOARD, EDIT, CLOSE, EMOJI, SCAN }) WORDS.put(e, new HashSet<>());
+        for (String e : new String[] { "Scan Text with OCR", "Scan text with OCR" }) WORDS.put(e, WORDS.get(SCAN)); // its label, and what it says to a blind user
     }
+    /** Cache of resolved view IDs so OnPreDrawListener never calls Resources.getIdentifier() every frame. */
+    private final Map<String, Integer> idCache = new HashMap<>();
 
     Gboard(Context c, View window) {
         app = c;
         this.window = window;
-        new Thread(this::learn, Start.TAG).start();
+        if (!learnStarted) {
+            synchronized (WORDS) {
+                if (!learnStarted) {
+                    learnStarted = true;
+                    new Thread(this::learn, Start.TAG).start();
+                }
+            }
+        }
     }
 
     /** Its texts have no names, but the English ones are known: whatever text has one of them in English is the word in every language. */
@@ -50,15 +60,15 @@ final class Gboard {
             for (int id = type, missing = 0; missing < 2000 && id < type + 0xffff; id++) {
                 CharSequence e = english.getText(id, null);
                 missing = e == null ? missing + 1 : 0;
-                Set<Integer> w = e == null ? null : words.get(e.toString());
-                if (w != null) synchronized (words) { w.add(id); }
+                Set<Integer> w = e == null ? null : WORDS.get(e.toString());
+                if (w != null) synchronized (WORDS) { w.add(id); }
             }
         } catch (Throwable e) { Log.e(Start.TAG, "words", e); }
     }
     /** What [word] is on this button. Gboard writes them in the language of the layout and not of the phone, so the button itself has to be asked. */
     private Set<String> names(View v, String word) {
         Set<String> s = new HashSet<>(Set.of(word));
-        synchronized (words) { for (int id : words.get(word)) s.add(v.getResources().getText(id, word).toString()); }
+        synchronized (WORDS) { for (int id : WORDS.get(word)) s.add(v.getResources().getText(id, word).toString()); }
         return s;
     }
     boolean is(View v, String word) {
@@ -67,8 +77,10 @@ final class Gboard {
     }
 
     View named(String id) {
-        int n = app.getResources().getIdentifier(id, "id", app.getPackageName());
+        Integer cached = idCache.get(id);
+        int n = cached != null ? cached : app.getResources().getIdentifier(id, "id", app.getPackageName());
         if (n == 0) return null;
+        if (cached == null) idCache.put(id, n);
         View v = window.findViewById(n);
         if (v != null && v.isShown() && v.getWidth() > 0 && v.getHeight() > 0) return v;
         // In floating keyboard mode, Gboard keeps a hidden/empty docked view with the same id before the visible floating one

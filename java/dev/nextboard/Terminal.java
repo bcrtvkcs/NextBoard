@@ -291,22 +291,36 @@ final class Terminal {
         @Override public synchronized boolean setComposingText(CharSequence s, int cursor) { beginBatchEdit(); super.setComposingText(s, cursor); endBatchEdit(); return true; }
         @Override public synchronized boolean setSelection(int from, int to) { beginBatchEdit(); super.setSelection(from, to); endBatchEdit(); return true; }
         @Override public synchronized boolean deleteSurroundingText(int before, int after) {
-            int more = before - Math.max(0, Selection.getSelectionStart(getEditable()));
+            Editable t = getEditable();
+            int a = Math.max(0, Selection.getSelectionStart(t)), b = Math.max(0, Selection.getSelectionEnd(t));
+            int selMin = Math.min(a, b), selMax = Math.max(a, b);
+            int moreBefore = Math.max(0, before - selMin);
+            int moreAfter = Math.max(0, after - (t.length() - selMax));
             beginBatchEdit(); super.deleteSurroundingText(before, after); endBatchEdit();
-            // what was there before us
-            if (more > 0) {
-                if (moonlight) erase(more); else write(rubOut(more));
+            // what was there before/after us
+            if (moreBefore > 0) {
+                if (moonlight) erase(moreBefore); else write(rubOut(moreBefore));
                 if (!"".equals(older)) older = null;
+            }
+            if (moreAfter > 0) {
+                for (int i = 0; i < moreAfter; i++) key(KeyEvent.KEYCODE_FORWARD_DEL);
             }
             return true;
         }
         @Override public synchronized boolean deleteSurroundingTextInCodePoints(int before, int after) {
             Editable t = getEditable();
-            int more = before - t.toString().codePointCount(0, Math.max(0, Selection.getSelectionStart(t)));
+            String s = t.toString();
+            int a = Math.max(0, Selection.getSelectionStart(t)), b = Math.max(0, Selection.getSelectionEnd(t));
+            int selMin = Math.min(a, b), selMax = Math.max(a, b);
+            int moreBefore = Math.max(0, before - s.codePointCount(0, selMin));
+            int moreAfter = Math.max(0, after - s.codePointCount(selMax, s.length()));
             beginBatchEdit(); super.deleteSurroundingTextInCodePoints(before, after); endBatchEdit();
-            if (more > 0) {
-                if (moonlight) erase(more); else write(rubOut(more));
+            if (moreBefore > 0) {
+                if (moonlight) erase(moreBefore); else write(rubOut(moreBefore));
                 if (!"".equals(older)) older = null;
+            }
+            if (moreAfter > 0) {
+                for (int i = 0; i < moreAfter; i++) key(KeyEvent.KEYCODE_FORWARD_DEL);
             }
             return true;
         }
@@ -316,9 +330,10 @@ final class Terminal {
                 boolean plain = !e.isCtrlPressed() && !e.isAltPressed() && !e.isMetaPressed();
                 if (e.getKeyCode() == KeyEvent.KEYCODE_DEL && plain) {
                     if (cursor > 0) return deleteSurroundingTextInCodePoints(1, 0);
-                    if (sent.isEmpty() && "".equals(older)) return press(e);
+                    if (sent.isEmpty() && ("".equals(older) || older == null)) return press(e);
                 }
-                if (e.getKeyCode() == KeyEvent.KEYCODE_ENTER && plain && !e.isShiftPressed()) entered(); else forget();
+                if (e.getKeyCode() == KeyEvent.KEYCODE_ENTER && plain && !e.isShiftPressed()) entered();
+                else if (!sent.isEmpty() || older != null) forget();
             }
             return press(e);
         }
@@ -343,14 +358,19 @@ final class Terminal {
                 }
                 if (all.length() == 0) return false;
                 String s = all.toString();
-                for (int from = 0; from < s.length(); ) {
-                    int end = Math.min(s.length(), from + 50_000);
-                    if (end < s.length() && Character.isHighSurrogate(s.charAt(end - 1))) end--;
-                    write(s.substring(from, end));
-                    from = end;
-                }
+                pastePiece(s, 0);
                 return true;
             } catch (Throwable x) { Log.e(Start.TAG, "paste", x); return false; }
+        }
+        private void pastePiece(String s, int from) {
+            if (from >= s.length()) return;
+            int end = Math.min(s.length(), from + 8_000);
+            if (end < s.length() && Character.isHighSurrogate(s.charAt(end - 1)) && end > from + 1) end--;
+            synchronized (this) { write(s.substring(from, end)); }
+            if (end < s.length()) {
+                int next = end;
+                view.postDelayed(() -> pastePiece(s, next), 40);
+            }
         }
     }
 }

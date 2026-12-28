@@ -248,9 +248,10 @@ final class Clips {
     private void save(String text) {
         try {
             long now = System.currentTimeMillis();
-            android.database.sqlite.SQLiteStatement s = db.compileStatement("UPDATE clips SET time=? WHERE hash=? AND text=?");
-            s.bindLong(1, now); s.bindLong(2, text.hashCode()); s.bindString(3, text);
-            if (s.executeUpdateDelete() > 0) return;
+            try (android.database.sqlite.SQLiteStatement s = db.compileStatement("UPDATE clips SET time=? WHERE hash=? AND text=?")) {
+                s.bindLong(1, now); s.bindLong(2, text.hashCode()); s.bindString(3, text);
+                if (s.executeUpdateDelete() > 0) return;
+            }
             ContentValues v = values(text);
             v.put("time", now);
             db.insertOrThrow("clips", null, v);
@@ -358,13 +359,16 @@ final class Clips {
     /** One after the other, with time for the app to take each. Ends when the user goes to another field. */
     private void piece(InputConnection to, String text, int from) {
         if (from >= text.length() || to != deck.keys.app()) return;
-        int end = Math.min(text.length(), from + PIECE);
-        if (end < text.length() && Character.isHighSurrogate(text.charAt(end - 1))) end--; // an emoji is two characters
+        EditorInfo info = deck.ime.getCurrentInputEditorInfo();
+        boolean isSmart = Terminal.isMoonlightSmart(deck.ime, info);
+        int chunkSize = isSmart ? 8_000 : PIECE;
+        int end = Math.min(text.length(), from + chunkSize);
+        if (end < text.length() && Character.isHighSurrogate(text.charAt(end - 1)) && end > from + 1) end--; // an emoji is two characters
         String part = text.substring(from, end);
-        if (Terminal.moonlight(deck.ime, to, deck.ime.getCurrentInputEditorInfo()) && !(to instanceof Terminal.Line)) Terminal.writeText(to, part, false);
+        if (Terminal.moonlight(deck.ime, to, info) && !(to instanceof Terminal.Line) && !isSmart) Terminal.writeText(to, part, false);
         else to.commitText(part, 1);
         int next = end;
-        deck.postDelayed(() -> piece(to, text, next), 40);
+        if (next < text.length()) deck.postDelayed(() -> piece(to, text, next), 40);
     }
 
     // ---- several at once

@@ -77,6 +77,7 @@ final class Keys {
                 }
                 deck.postDelayed(watch, 300);
             } else if (now instanceof Between) {
+                ((Between) now).releaseHeld();
                 to(ime, ((Between) now).real);
                 deck.postDelayed(this::anew, 60);
             }
@@ -138,7 +139,8 @@ final class Keys {
         "ςερτυθιοπασδφγηξκλζχψωβνμ" +
         "ქწერტყუიოპასდფგჰჯკლზხცვბნმ" +
         "ๆไำพะรนยบลฟหกดเาสวงฃผปแอทมใฝ" +
-        "ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔㅁㄴㅇㄹㅎㅗㅓㅏㅣㅋㅌㅊㅍㅠㅜㅡ",
+        "ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔㅁㄴㅇㄹㅎㅗㅓㅏㅣㅋㅌㅊㅍㅠㅜㅡ" +
+        "ığüşöç",
         LATIN = "qwertyuiop[]asdfghjkl;'zxcvbnm," +
         "d;zxcnm" +
         "`qwertyuiop[]asdfghjkl;'zxcvbnm,.]s'o" +
@@ -146,8 +148,10 @@ final class Keys {
         "wertyuiopasdfghjklzxcvbnm" +
         "qwertyuiopasdfghjklzxcvbnm" +
         "qwertiop[]asdfgkl;'\\zxcvm,./" +
-        "qwertyuiopasdfghjklzxcvbnm";
+        "qwertyuiopasdfghjklzxcvbnm" +
+        "i[];,.";
     static char onComputer(char c) {
+        if (c == 'İ') return 'I';
         int n = OTHER.indexOf(Character.toLowerCase(c));
         if (n < 0) return c;
         return Character.isUpperCase(c) ? Character.toUpperCase(LATIN.charAt(n)) : LATIN.charAt(n);
@@ -155,7 +159,16 @@ final class Keys {
 
     private final class Between extends InputConnectionWrapper {
         final InputConnection real;
+        private int heldMeta;
         Between(InputConnection real) { super(real, true); this.real = real; }
+
+        void releaseHeld() {
+            int drop = heldMeta;
+            if (drop != 0) {
+                heldMeta = 0;
+                hold(real, KeyEvent.ACTION_UP, drop);
+            }
+        }
 
         /** The first letter after Select all. The keyboard builds a word on it, so we step out without the new start that would end that word. */
         private boolean first() {
@@ -166,7 +179,8 @@ final class Keys {
         private boolean takes(CharSequence t) {
             if (SystemClock.uptimeMillis() < quiet) return true;
             if (t != null && t.length() > 0) { if ("\n".contentEquals(t)) nothing(); else first(); }
-            String s = t == null ? "" : t.toString().trim();
+            String raw = t == null ? "" : t.toString();
+            String s = " ".equals(raw) ? raw : raw.trim();
             if (meta() == 0 || s.length() != 1) return false;
             // on a layout with other letters the key in the same place counts, as on a computer
             KeyEvent[] keys = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(new char[] { onComputer(s.charAt(0)) });
@@ -192,13 +206,26 @@ final class Keys {
                 if (erases(e.getKeyCode())) return first();
                 if (e.getUnicodeChar() >= ' ') first(); else nothing();
             }
-            if (meta() == 0) return real.sendKeyEvent(e);
             boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+            int active = down ? meta() : (heldMeta != 0 ? heldMeta : meta());
+            if (active == 0) return real.sendKeyEvent(e);
             // English letters come as keys where nothing is suggested
             if (down && whole(real, e)) { selectAll(real); return true; }
-            if (down) hold(real, KeyEvent.ACTION_DOWN, meta());
-            boolean ok = real.sendKeyEvent(event(e.getAction(), e.getKeyCode(), e.getMetaState() | meta()));
-            if (!down) { hold(real, KeyEvent.ACTION_UP, meta()); deck.post(Keys.this::used); }
+            if (down && e.getRepeatCount() == 0 && heldMeta == 0) {
+                heldMeta = active;
+                hold(real, KeyEvent.ACTION_DOWN, active);
+            }
+            boolean ok = real.sendKeyEvent(event(e.getAction(), e.getKeyCode(), e.getMetaState() | active));
+            if (!down) {
+                if (heldMeta != 0) {
+                    int drop = heldMeta;
+                    heldMeta = 0;
+                    hold(real, KeyEvent.ACTION_UP, drop);
+                } else {
+                    hold(real, KeyEvent.ACTION_UP, active);
+                }
+                deck.post(Keys.this::used);
+            }
             return ok;
         }
     }
@@ -256,7 +283,11 @@ final class Keys {
     /** The modifiers as keys of their own: Android's text fields select only while the Shift key itself is down. */
     private static void hold(InputConnection c, int action, int meta) {
         int[] codes = { KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_ALT_LEFT, KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_META_LEFT };
-        for (int i = 0; i < codes.length; i++) if ((meta & MODIFIERS[i]) != 0) c.sendKeyEvent(event(action, codes[i], action == KeyEvent.ACTION_DOWN ? meta : 0));
+        if (action == KeyEvent.ACTION_DOWN) {
+            for (int i = 0; i < codes.length; i++) if ((meta & MODIFIERS[i]) != 0) c.sendKeyEvent(event(action, codes[i], meta));
+        } else {
+            for (int i = codes.length - 1; i >= 0; i--) if ((meta & MODIFIERS[i]) != 0) c.sendKeyEvent(event(action, codes[i], 0));
+        }
     }
     /** Ctrl and A, where the user wants that to select all. Moonlight handles Ctrl+A natively on the remote host. */
     private boolean whole(InputConnection c, KeyEvent e) { return e.getKeyCode() == KeyEvent.KEYCODE_A && meta() == CTRL && terminal(c) && !moonlight(c) && "1".equals(Settings.read(ime).get("ctrla")); }
@@ -335,7 +366,7 @@ final class Keys {
     /** Select: moving selects from here on. In a terminal it can be Enter, a terminal has nothing to select. */
     private void choose() {
         InputConnection c = app();
-        if (c == null || (!terminal(c) && !moonlight(c)) || !"1".equals(Settings.read(ime).get("enter"))) { select(!selecting); return; }
+        if (c == null || !terminal(c) || moonlight(c) || !"1".equals(Settings.read(ime).get("enter"))) { select(!selecting); return; }
         select(false);
         send(KeyEvent.KEYCODE_ENTER, 0);
     }
