@@ -38,7 +38,7 @@ This fork of [AlirezaParsi/NextBoard](https://github.com/AlirezaParsi/NextBoard)
 
 * **Moonlight and forks (`com.limelight*`):** Word suggestions, auto-correction, microphone, Gboard clipboard chip pasting, NextBoard clipboard pasting, and standard PC shortcuts on the Edit page (`Ctrl+A`, `Ctrl+X`, `Ctrl+C`, `Ctrl+V`, `Ctrl+Z`, `Ctrl+Y`) all work on the streaming screen without opening a fullscreen text box in landscape.
 * **Moonlight Zenith smart keyboard compatibility:** When a Moonlight fork already supplies its own smart keyboard text session, NextBoard avoids double-handling while still enabling Edit shortcuts and direct clipboard pasting.
-* **Continuous spacebar cursor control:** Slide and hold left or right on Gboard's spacebar in terminals and remote apps (or in all apps via settings) to move the cursor endlessly with distance-based speed, fine single-step scrubbing, and `Ctrl`/`Shift` modifier support.
+* **Endless spacebar cursor control:** Slide left or right on Gboard's spacebar in terminals and remote apps (or in all apps via settings) to move the cursor endlessly past buffer limits in direct proportion to finger movement, with `Ctrl`/`Shift` modifier support.
 * **Custom apps in the Web UI (typing mode):** Add any installed app or package prefix (`com.example*`) in the settings page to enable either **Remote / PC** mode or **Terminal** mode, alongside the built-in `com.termux` and `com.limelight*` rules.
 * **Per-app PC keys interface in the Web UI:** Pick installed apps or enter package patterns (`com.limelight*`, `com.termux`, etc.) to show the Keys toolbar button only in selected apps and/or automatically open the PC Keys page when the keyboard appears there.
 * **Fork updates:** Module update checks (`updateJson`) point to this fork (`bcrtvkcs/NextBoard`).
@@ -107,7 +107,7 @@ Take any font file from your storage and the whole keyboard wears it. Your own e
 | Ctrl, Alt, Esc, Tab, F1 to F12 | No | One tap away |
 | QR codes and barcodes | No | From the camera, a picture or the screen |
 | Word suggestions in Termux, Moonlight and custom apps | No | Yes, if you like |
-| Endless hold-to-move spacebar cursor | No | Yes |
+| Endless spacebar cursor | No | Yes |
 | Per-app PC keys button and auto-open | No | Yes |
 | Symbols | The common ones | All your phone can draw, with search |
 | Emoji where an app refuses them | No | Yes |

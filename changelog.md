@@ -1,5 +1,9 @@
 # NextBoard changelog
 
+## v1.0.15
+### Changed
+* Spacebar cursor control now moves strictly with finger movement (linear relative velocity, no acceleration and no hold-to-drift): it moves only while your finger slides, reverses direction immediately, and stops the instant your finger stops
+
 ## v1.0.14
 ### New
 * Endless hold-to-move cursor control on Gboard's spacebar: slide and hold left or right in terminals and remote apps (including Moonlight with or without smart keyboard) to move past buffer edges with distance-based speed, single-step fine control, and active modifier support (such as Ctrl for words and Shift for selection)

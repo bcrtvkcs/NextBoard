@@ -367,8 +367,8 @@ const dots = { paste: ways('paste', [
   [say('With suggestions and correction', 'با پیشنهاد و تصحیح'), say('Typing mistakes are corrected after a space, sometimes in commands too', 'غلط‌های تایپی بعد از فاصله درست می‌شوند، گاهی در دستورها هم')],
 ]), space_cursor: ways('space_cursor', [
   [say('Off', 'خاموش'), say('Use Gboard\'s own spacebar cursor', 'از جابه‌جایی مکان‌نمای خود جی‌بورد استفاده شود')],
-  [say('In terminals and remote apps', 'در ترمینال و برنامه‌های ریموت'), say('Slide and hold on Space to move the cursor endlessly past what you just typed', 'با کشیدن و نگه داشتن روی کلید فاصله، مکان‌نما بدون محدودیت حرکت می‌کند')],
-  [say('In all apps', 'در همهٔ برنامه‌ها'), say('Use continuous hold-to-move spacebar cursor in every app', 'جابه‌جایی پیوسته با کلید فاصله در همهٔ برنامه‌ها فعال باشد')],
+  [say('In terminals and remote apps', 'در ترمینال و برنامه‌های ریموت'), say('Slide left or right on Space to move the cursor endlessly past what you just typed', 'با کشیدن به چپ یا راست روی کلید فاصله، مکان‌نما بدون محدودیت حرکت می‌کند')],
+  [say('In all apps', 'در همهٔ برنامه‌ها'), say('Use endless spacebar cursor sliding in every app', 'جابه‌جایی بدون محدودیت با کلید فاصله در همهٔ برنامه‌ها فعال باشد')],
 ]) };
 for (const g of GROUPS) {
   const w = make('span', 'words'), s = make('span', 'some', g.some.join('  '));

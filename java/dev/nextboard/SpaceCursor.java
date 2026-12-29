@@ -9,26 +9,22 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 
-/** Continuous hold-to-stream cursor control on Gboard's spacebar.
- *  Short taps and stationary long-presses pass through untouched to Gboard.
- *  Dragging horizontally cancels Gboard's space touch and streams real DPAD_LEFT/RIGHT keys
- *  past shadow buffer boundaries, honoring active NextBoard modifiers (Ctrl, Shift, Alt, Win). */
+/** Endless relative cursor scrubbing on Gboard's spacebar.
+ *  Moves strictly while the finger is moving (cursor velocity proportional to finger velocity,
+ *  no hold-to-repeat and no non-linear acceleration). Stops immediately when the finger stops.
+ *  Short taps and stationary long-presses pass through untouched to Gboard. */
 final class SpaceCursor {
-    private static final long INITIAL_HOLD_MS = 220;
-    private static final long SLOW_MS = 135;
-    private static final long FAST_MS = 22;
-    private static final long HAPTIC_MIN_MS = 90;
+    private static final long HAPTIC_MIN_MS = 60;
+    private static final int MAX_STEPS_PER_EVENT = 20;
 
     private final Deck deck;
-    private boolean tracking, dragging, streaming;
+    private boolean tracking, dragging;
     private int pointerId = -1;
-    private float anchorX, anchorY, curX, lastStepX;
+    private float downX, downY, lastX, accum;
     private float scale = 1f;
-    private int dir;
     private InputConnection dragConn;
     private int dragMeta;
     private long lastHaptic;
-    private long nextTickAt;
 
     SpaceCursor(Deck d) { deck = d; }
 
@@ -56,8 +52,9 @@ final class SpaceCursor {
                 if (!box.contains((int) e.getX(), (int) e.getY()) || !enabled()) return e;
                 tracking = true;
                 pointerId = e.getPointerId(0);
-                anchorX = curX = lastStepX = e.getX();
-                anchorY = e.getY();
+                downX = lastX = e.getX();
+                downY = e.getY();
+                accum = 0f;
                 scale = Gboard.scaleX(space);
                 return e;
             case MotionEvent.ACTION_POINTER_DOWN:
@@ -68,9 +65,9 @@ final class SpaceCursor {
                 int idx = e.findPointerIndex(pointerId);
                 if (idx < 0) { boolean was = dragging; stop(); return was ? null : e; }
                 float x = e.getX(idx), y = e.getY(idx);
-                float dx = x - anchorX, dy = y - anchorY;
-                float absDx = Math.abs(dx), absDy = Math.abs(dy);
                 if (!dragging) {
+                    float dx = x - downX, dy = y - downY;
+                    float absDx = Math.abs(dx), absDy = Math.abs(dy);
                     float vertSlop = Math.max(deck.dp(10), deck.dp(12) * scale);
                     if (absDy >= vertSlop && absDy >= absDx) {
                         tracking = false;
@@ -86,7 +83,7 @@ final class SpaceCursor {
                     cancel.setAction(MotionEvent.ACTION_CANCEL);
                     return cancel;
                 }
-                updateDrag(x);
+                scrub(x);
                 return null;
             case MotionEvent.ACTION_POINTER_UP:
                 if (!dragging) {
@@ -109,80 +106,40 @@ final class SpaceCursor {
         InputConnection c = deck.keys.startCursorDrag(metaOut);
         if (c == null) return false;
         dragging = true;
-        streaming = false;
         dragConn = c;
         dragMeta = metaOut[0];
-        curX = lastStepX = x;
-        dir = initialDir;
-        emitStep(true);
-        schedule(INITIAL_HOLD_MS);
+        lastX = x;
+        accum = 0f;
+        emitStep(initialDir);
         return true;
     }
 
-    private void updateDrag(float x) {
-        curX = x;
-        float dx = curX - anchorX;
-        float absDx = Math.abs(dx);
-        float deadZone = Math.max(deck.dp(8), deck.dp(11) * scale);
-        if (absDx < deadZone) {
-            dir = 0;
-            streaming = false;
-            lastStepX = curX;
-            deck.removeCallbacks(repeat);
-            nextTickAt = 0;
-            return;
+    private void scrub(float x) {
+        float dx = x - lastX;
+        lastX = x;
+        if (dx == 0f) return;
+        accum += dx;
+        float stepPx = Math.max(deck.dp(7), deck.dp(10) * scale);
+        int steps = 0;
+        while (accum >= stepPx && steps < MAX_STEPS_PER_EVENT) {
+            if (!emitStep(1)) { stop(); return; }
+            accum -= stepPx;
+            steps++;
         }
-        int newDir = dx < 0 ? -1 : 1;
-        if (newDir != dir) {
-            dir = newDir;
-            streaming = false;
-            lastStepX = curX;
-            emitStep(true);
-            schedule(INITIAL_HOLD_MS);
-            return;
+        while (accum <= -stepPx && steps < MAX_STEPS_PER_EVENT) {
+            if (!emitStep(-1)) { stop(); return; }
+            accum += stepPx;
+            steps++;
         }
-        if (!streaming) {
-            float stepPx = Math.max(deck.dp(10), deck.dp(14) * scale);
-            if ((curX - lastStepX) * newDir >= stepPx) {
-                lastStepX = curX;
-                emitStep(true);
-                schedule(INITIAL_HOLD_MS);
-            }
-        } else {
-            long wanted = intervalMs(absDx);
-            long now = SystemClock.uptimeMillis();
-            if (nextTickAt > now + wanted) schedule(wanted);
-        }
+        if (steps >= MAX_STEPS_PER_EVENT) accum = 0f;
     }
 
-    private long intervalMs(float absDx) {
-        float deadZone = Math.max(deck.dp(8), deck.dp(11) * scale);
-        float maxDist = Math.max(deck.dp(72), deck.dp(125) * scale);
-        float t = Math.max(0f, Math.min(1f, (absDx - deadZone) / Math.max(1f, maxDist - deadZone)));
-        return Math.round(SLOW_MS - (SLOW_MS - FAST_MS) * t);
-    }
-
-    private void schedule(long delayMs) {
-        deck.removeCallbacks(repeat);
-        nextTickAt = SystemClock.uptimeMillis() + delayMs;
-        deck.postDelayed(repeat, delayMs);
-    }
-
-    private final Runnable repeat = new Runnable() {
-        @Override public void run() {
-            if (!dragging || dir == 0) return;
-            streaming = true;
-            if (!emitStep(false)) { stop(); return; }
-            schedule(intervalMs(Math.abs(curX - anchorX)));
-        }
-    };
-
-    private boolean emitStep(boolean immediate) {
+    private boolean emitStep(int dir) {
         if (dragConn == null || dir == 0) return false;
         int code = dir < 0 ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT;
         if (!deck.keys.stepCursorDrag(dragConn, code, dragMeta)) return false;
         long now = SystemClock.uptimeMillis();
-        if (immediate || now - lastHaptic >= HAPTIC_MIN_MS) {
+        if (now - lastHaptic >= HAPTIC_MIN_MS) {
             lastHaptic = now;
             deck.performHapticFeedback(HapticFeedbackConstants.TEXT_HANDLE_MOVE);
         }
@@ -192,12 +149,9 @@ final class SpaceCursor {
     boolean dragging() { return dragging; }
 
     void stop() {
-        deck.removeCallbacks(repeat);
-        nextTickAt = 0;
         tracking = false;
-        streaming = false;
         pointerId = -1;
-        dir = 0;
+        accum = 0f;
         if (dragging) {
             dragging = false;
             InputConnection c = dragConn;
