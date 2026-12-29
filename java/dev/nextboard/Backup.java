@@ -37,10 +37,10 @@ public final class Backup {
     private static final byte[] LOCK = "NBLOCK1\n".getBytes(StandardCharsets.US_ASCII);
     private static final int SALT = 16, SUM = 32, ROUNDS = 210_000;
     /** The user's choices, besides the clips. Each is a file in Gboard's folder. */
-    private static final String[] CHOICES = { "nextboard.conf", "nextboard.recent", "nextboard.style", "nextboard.font", "nextboard.font.name", "nextboard.emoji", "nextboard.emoji.name" };
+    private static final String[] CHOICES = { "nextboard.conf", "nextboard.recent", "nextboard.style", "nextboard.bar", "nextboard.font", "nextboard.font.name", "nextboard.emoji", "nextboard.emoji.name" };
     private static final Pattern PICTURE = Pattern.compile("[0-9a-f]{32}\\.[a-z0-9]{1,5}"), LINE = Pattern.compile("[a-z_]{1,20}=-?[0-9]{1,9}|(?:term|remote|keys)_apps=[A-Za-z0-9._,*]{0,2048}");
     private static final long LARGEST = 64L << 20;
-    private static final String TABLE = "(_id INTEGER PRIMARY KEY, hash INTEGER NOT NULL, size INTEGER NOT NULL, time INTEGER NOT NULL, pin INTEGER NOT NULL DEFAULT 0, text TEXT NOT NULL, head TEXT)", ALL = "hash, size, time, pin, text, head";
+    private static final String TABLE = "(_id INTEGER PRIMARY KEY, hash INTEGER NOT NULL, size INTEGER NOT NULL, time INTEGER NOT NULL, pin INTEGER NOT NULL DEFAULT 0, text TEXT NOT NULL, head TEXT, name TEXT, lock INTEGER NOT NULL DEFAULT 0)", ALL = "hash, size, time, pin, text, head";
 
     /** Ends with 2: no backup of ours, or damaged, 3: the password is wrong or missing, 4: Gboard has no clips of ours yet. */
     static final class Refused extends IOException { final int code; Refused(int code, String s) { super(s); this.code = code; } }
@@ -67,7 +67,8 @@ public final class Backup {
         try (SQLiteDatabase db = SQLiteDatabase.openOrCreateDatabase(copy, null)) {
             attach(db, live);
             db.execSQL("CREATE TABLE clips" + TABLE);
-            db.execSQL("INSERT INTO clips(" + ALL + ") SELECT " + ALL + " FROM other.clips ORDER BY time");
+            String all = ALL + newer(db, "other");
+            db.execSQL("INSERT INTO clips(" + all + ") SELECT " + all + " FROM other.clips ORDER BY time");
             clips = one(db, "SELECT count(*) FROM clips");
             try (Cursor c = db.rawQuery("SELECT substr(head, 2) FROM clips WHERE head >= char(1) AND head < char(2)", null)) { while (c.moveToNext()) names.add(c.getString(0)); }
         }
@@ -106,11 +107,14 @@ public final class Backup {
                 attach(db, live);
                 db.beginTransaction();
                 try {
+                    // what is locked stays locked, whatever version is here. A word somebody else has here is not taken away
+                    boolean more = !newer(db, "main").isEmpty();
+                    if (more && newer(db, "other").isEmpty()) for (String c : new String[] { "name TEXT", "lock INTEGER NOT NULL DEFAULT 0" }) db.execSQL("ALTER TABLE other.clips ADD COLUMN " + c);
                     // the same clip: the same text, or the same picture
                     String same = "o.hash = b.hash AND o.text = b.text AND (b.size > 0 OR o.head = b.head)";
                     before = one(db, "SELECT count(*) FROM other.clips");
                     db.execSQL("UPDATE other.clips AS o SET pin = 1 WHERE pin = 0 AND EXISTS (SELECT 1 FROM main.clips b WHERE b.pin > 0 AND " + same + ")");
-                    db.execSQL("INSERT INTO other.clips(" + ALL + ") SELECT hash, size, min(time, " + System.currentTimeMillis() + "), pin > 0, text, head FROM main.clips b WHERE typeof(text) = 'text' AND NOT EXISTS (SELECT 1 FROM other.clips o WHERE " + same + ")");
+                    db.execSQL("INSERT INTO other.clips(" + ALL + (more ? ", name, lock" : "") + ") SELECT hash, size, min(time, " + System.currentTimeMillis() + "), pin > 0, text, head" + (more ? ", CASE WHEN name IN (SELECT name FROM other.clips WHERE name IS NOT NULL) THEN NULL ELSE name END, lock <> 0" : "") + " FROM main.clips b WHERE typeof(text) = 'text' AND NOT EXISTS (SELECT 1 FROM other.clips o WHERE " + same + ")");
                     after = one(db, "SELECT count(*) FROM other.clips");
                     db.setTransactionSuccessful();
                 } finally { db.endTransaction(); }
@@ -141,6 +145,8 @@ public final class Backup {
     // ---- parts
 
     private static void attach(SQLiteDatabase db, File other) { db.execSQL("ATTACH DATABASE '" + other.getPath().replace("'", "''") + "' AS other"); }
+    /** What clips have since 1.0.7, when this database has it. */
+    private static String newer(SQLiteDatabase db, String where) { return one(db, "SELECT count(*) FROM pragma_table_info('clips', '" + where + "') WHERE name IN ('name', 'lock')") == 2 ? ", name, lock" : ""; }
     private static long one(SQLiteDatabase db, String q) { try (Cursor c = db.rawQuery(q, null)) { c.moveToFirst(); return c.getLong(0); } }
     private static void put(ZipOutputStream z, String name, File f) throws IOException { z.putNextEntry(new ZipEntry(name)); Files.copy(f.toPath(), z); z.closeEntry(); }
     private static void take(ZipFile z, ZipEntry e, File to) throws IOException {

@@ -9,6 +9,7 @@ is() { [ "$2" = "$3" ] && echo "good $1" || { echo "BAD  $1: [$2] and not [$3]";
 F="$W/sd/Download/with space/it's \$HOME [a].ttf"
 cp /system/fonts/DancingScript-Regular.ttf "$F"; cp /system/fonts/NotoColorEmoji.ttf "$W/sd/Download/e.ttf"; cp "$F" "$W/sd/Android/no.ttf"; echo no font at all > "$W/sd/Download/x.otf"
 run set greek=0 clips=100 shots=1; is "set and get" "$(run get | tr '\n' ' ')" "greek=0 clips=100 shots=1 "
+run open "file:///data/x"; is "only addresses are opened" "$?" 2
 is "files, sorted by kind" "$(run files | sort)" "$(printf '%s\n' "emoji $W/sd/Download/e.ttf" "font $F" "font $W/sd/Download/x.otf" | sort)"
 echo x > "$W/own/nextboard.tries"
 run font "$F"; is "a font with a hard name" "$? $(run get | tail -1) $(cmp "$F" "$W/own/nextboard.font" && echo same) $(ls "$W/own" | grep -c tries)" "0 font=it's \$HOME [a].ttf same 0"
@@ -48,6 +49,22 @@ phone third x; run load "$L" 0 wrong >/dev/null; r=$?; run load "$L" 0 >/dev/nul
 is "the right one does" "$(run load "$L" 0 'pass "w` $x' >/dev/null; echo $?) $(has | cut -c1-23)" "0 x one !two big3900000 a"
 cp "$L" "$W/cut"; truncate -s -9 "$W/cut"; head -c 5000 "$Z" > "$W/half"; phone bad x; r=; for f in "$W/cut" "$W/half" "$W/sd/Download/e.ttf" "$W/none"; do run load "$f" 1 'pass "w` $x' >/dev/null; r="$r$?"; done
 is "damaged ones and other files are refused" "$r $(has)" "3222 x | ok |"
+o=$(run report); R="$W/sd/Download/$o"; is "a report, without what is in clips" "$? $(grep -cE '^(NextBoard|Android) ' "$R") $(grep -cE 'evil|big big' "$R") $(grep -c '^log:' "$R")" "0 2 0 1"
+# short words and locks, which clips have since 1.0.7
+more() { $Y -I - "$NEXTBOARD_DIR" "$@" <<'P'
+import sqlite3, sys
+d = sqlite3.connect(sys.argv[1][:-6] + '/databases/nextboard.db')
+if len(sys.argv) > 2:
+    d.execute('ALTER TABLE clips ADD COLUMN name TEXT'); d.execute('ALTER TABLE clips ADD COLUMN lock INTEGER NOT NULL DEFAULT 0')
+    for s in sys.argv[2:]: t, n, l = s.split(','); d.execute('UPDATE clips SET name=?, lock=? WHERE text=?', (n or None, int(l), t))
+    d.commit()
+else: print(' '.join('%s,%s,%d' % (t, n or '', l) for t, n, l in d.execute('SELECT text, name, lock FROM clips ORDER BY time, _id')))
+P
+}
+cp "$Z" "$W/z.zip"; phone words home bank plain; more home,addr,0 bank,,1; o=$(run save); N="$W/sd/Download/NextBoard${o#* NextBoard}"
+phone older x; run load "$N" 0 >/dev/null; is "words and locks come too, also where there were none" "$? $(more | sed 's/x,,0 //')" "0 home,addr,0 bank,,1 plain,,0"
+phone taken work; more work,addr,0; run load "$N" 0 >/dev/null; is "a word that is used stays where it is" "$(more | tr ' ' '\n' | sort | tr '\n' ' ')" "bank,,1 home,,0 plain,,0 work,addr,0 "
+run load "$W/z.zip" 0 >/dev/null; is "an older backup fits too" "$? $(more | grep -c one,,0)" "0 1"
 $Y -I - "$W" <<'P'
 import sqlite3, sys, zipfile
 w = sys.argv[1]
@@ -63,7 +80,7 @@ unset NEXTBOARD_DEX TMPDIR
 # as from WebUI X, where Gboard's folder is hidden. The empty folder over it is only for this one process: it stops if others would get it too
 G=/data/data/com.google.android.inputmethod.latin; unset NEXTBOARD_DIR NEXTBOARD_STORAGE
 if [ -d $G ]; then
-  hidden=$(unshare -m --propagation private bash -c 'grep -q shared: /proc/self/mountinfo && exit 9; mount -t tmpfs none '$G' && [ ! -d '$G'/files ] && ASH_STANDALONE=1 PATH=/system/bin '${B:-/system/bin/env}' sh "$PWD/module/settings.sh" get'); code=$?
+  hidden=$(/data/data/com.termux/files/usr/bin/unshare -m --propagation private $BASH -c 'grep -q shared: /proc/self/mountinfo && exit 9; mount -t tmpfs none '$G' && [ ! -d '$G'/files ] && ASH_STANDALONE=1 PATH=/system/bin '${B:-/system/bin/env}' sh "$PWD/module/settings.sh" get'); code=$?
   is "from an app that does not see Gboard's folder" "$code $hidden" "0 $(run get)"
   is "and Gboard still has it" "$([ -d $G/files ] && echo yes)" yes
 fi

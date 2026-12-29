@@ -2,6 +2,7 @@ package dev.nextboard;
 
 import android.annotation.SuppressLint;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.text.Editable;
@@ -57,7 +58,7 @@ final class Grips extends FrameLayout {
                 /** Round, with a corner at the point; the one below the cursor stands on it. */
                 @Override protected void onDraw(Canvas c) {
                     float r = deck.dp(ROUND);
-                    p.setColor(deck.accent);
+                    p.setColor(Math.abs(Color.luminance(deck.accent) - Color.luminance(deck.base)) < 0.15f ? deck.text : deck.accent);
                     c.translate(deck.dp(look(kind)), 0);
                     if (kind == CURSOR) c.rotate(45); else if (kind == START != turned[kind]) c.scale(-1, 1);
                     c.drawCircle(r, r, r, p);

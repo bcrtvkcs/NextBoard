@@ -1,0 +1,240 @@
+# Portuguese. The English | how it is said here. %s, %1 and %2 stay
+Delete | Apagar
+If no picture comes, this app takes none here | Se a imagem não aparecer, este app não aceita imagens aqui
+End selecting | Terminar a seleção
+All | Tudo
+Copy | Copiar
+Paste | Colar
+Delete? | Apagar?
+Deleted | Apagado
+Undo | Desfazer
+Links | Links
+Numbers | Números
+Emails | E-mails
+Pictures | Imagens
+Pinned | Fixados
+Short words | Palavras curtas
+Locked | Trancados
+Set a PIN or fingerprint on your phone first | Coloque primeiro um PIN ou uma digital no celular
+Only behind Locked now, with your fingerprint or PIN | Agora só em Trancados, com sua digital ou PIN
+One word, without spaces | Uma palavra, sem espaços
+One more letter | Mais uma letra
+Another clip has this word. It goes to this one | Outro texto tem esta palavra. Ela passa para este
+Like addr. Type it anywhere and the clip is offered | Como end. Digite em qualquer lugar e o texto é oferecido
+Type it anywhere and the clip is offered above the letters | Digite em qualquer lugar e o texto aparece acima das letras
+Too long to copy together | Longo demais para copiar junto
+What you copy shows up here | O que você copiar aparece aqui
+Nothing found | Nada encontrado
+Search clips | Buscar textos
+Picture | Imagem
+Only hidden characters | Só caracteres ocultos
+What you copy stays here | O que você copia fica aqui
+%s characters | %s caracteres
+Edit | Editar
+Unpin | Desafixar
+Pin | Fixar
+Select | Marcar
+Short word | Palavra curta
+Unlock | Destrancar
+Lock | Trancar
+Just now | Agora mesmo
+Clipboard | Copiados
+Keys | Teclas
+Symbols | Símbolos
+Fonts | Fontes
+Scan | Escanear
+Calculator | Calculadora
+Gboard has %s in the bar already. Add it again? | O Gboard já tem %s na barra. Adicionar de novo?
+No | Não
+Add | Adicionar
+NextBoard, this page | NextBoard, esta página
+Emoji | Emoji
+Beside the microphone | Ao lado do microfone
+Done | Pronto
+Change the icon in the bar | Trocar o ícone da barra
+Close | Fechar
+Save | Salvar
+Cancel | Cancelar
+Cut | Recortar
+Select all | Marcar tudo
+Type, then tap a style | Digite e toque em um estilo
+Search symbols | Buscar símbolos
+Select all first. Only what you typed since the last Enter can be copied, with suggestions in Termux turned on | Primeiro Marcar tudo. Só é copiado o que você digitou desde o último Enter, com as sugestões do Termux ligadas
+Word ← | Palavra ←
+Word → | Palavra →
+Redo | Refazer
+Line start | Início linha
+Line end | Fim linha
+Upper or lower case | Maiúsculas ou minúsculas
+Text start | Início texto
+Text end | Fim texto
+Open your locked clips | Abra seus textos trancados
+Type it again here | Digitar de novo aqui
+Type it again in %s | Digitar de novo em %s
+Back | Voltar
+Read text | Ler texto
+Write all | Escrever tudo
+Camera | Câmera
+This screen | Esta tela
+Last app | App anterior
+Show my pictures here | Mostrar minhas imagens aqui
+Android does not allow it | O Android não permite
+No pictures on this phone | Não há imagens neste celular
+The camera does not open. Another app may be using it | A câmera não abre. Talvez outro app esteja usando
+Point at a code | Aponte para um código
+Reading | Lendo
+Google is fetching its reader. Try again in a minute | O Google está baixando o leitor dele. Tente de novo em um minuto
+This needs the root part of NextBoard. Start the phone again once | Isto precisa da parte root do NextBoard. Reinicie o celular uma vez
+That did not work | Não deu certo
+There is no picture of the app before. It was closed, or it allows none | Não há imagem do app anterior. Ele foi fechado ou não permite
+No code and no text found. In pictures only Latin letters can be read | Nenhum código e nenhum texto. Nas imagens só se leem letras latinas
+Tap to write | Toque para escrever
+Code | Código
+Recent | Recentes
+Type a name, like heart or arrow | Digite um nome em inglês, como heart ou arrow
+Coding | Código
+Math | Matemática
+Greek | Grego
+Arrows | Setas
+Ticks and marks | Marcas
+Quotes and brackets | Aspas e parênteses
+Units | Unidades
+Money | Dinheiro
+Persian and Arabic | Persa e árabe
+Shapes | Formas
+Hearts and stars | Corações e estrelas
+Cute | Fofos
+Flowers and weather | Flores e clima
+Hands and things | Mãos e coisas
+Computer | Computador
+Lines and dividers | Linhas e divisórias
+Music | Música
+Chess, cards and dice | Xadrez, cartas e dados
+Zodiac and planets | Zodíaco e planetas
+Small letters | Letras pequenas
+Fancy letters | Letras enfeitadas
+Letters in circles and boxes | Letras em círculos e caixas
+Letters with accents | Letras com acentos
+Cyrillic | Cirílico
+Phonetic | Fonética
+More math | Mais matemática
+More arrows | Mais setas
+Boxes and Braille | Caixas e braille
+More signs | Mais sinais
+More Arabic letters | Mais letras árabes
+Japanese | Japonês
+I Ching and runes | I Ching e runas
+Egyptian pictures | Desenhos egípcios
+Everything else | Todo o resto
+Not saved. Open this page from your root app, with Gboard installed | Não foi salvo. Abra esta página pelo seu app de root, com o Gboard instalado
+Typing | Digitação
+Look | Visual
+Backup | Backup
+Meet at 18:30 by the blue door | Encontro às 18:30 na porta azul
+How many clips to keep | Quantos textos guardar
+No limit | Sem limite
+With a limit, the oldest go when you copy something new. | Com um limite, os mais antigos somem quando você copia algo novo.
+How long to keep them | Por quanto tempo guardar
+Always | Sempre
+1 day | 1 dia
+7 days | 7 dias
+30 days | 30 dias
+Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | Os mais antigos somem na próxima vez que você abrir os copiados. Os fixados, os trancados e os que têm palavra curta ficam sempre.
+Screenshots | Capturas de tela
+Keep screenshots too | Guardar também as capturas
+Each new one, right away. Gboard needs to see your pictures for it | Cada uma nova, na hora. Para isso o Gboard precisa ver suas imagens
+When you tap a clip | Quando você toca em um texto
+It is typed | Ele é digitado
+Also in apps that do not let you paste | Também em apps que não deixam colar
+It is pasted by Android | O Android cola
+Apps see a normal paste. The clip is then in Android's clipboard too | Os apps veem uma colagem normal. O texto fica também na área de transferência do Android
+In every app | Em todos os apps
+Type a sum and its result stands above the letters, alone and with the sum. Tap one to write it | Digite uma conta e o resultado aparece acima das letras, sozinho e com a conta. Toque em um para escrever
+Typed in the wrong language | Digitado no idioma errado
+Change the language right after, and one tap types the last words again with the right letters | Troque o idioma logo depois e, com um toque, as últimas palavras são digitadas de novo com as letras certas
+ABC on the left | ABC à esquerda
+The way back to the letters, for the left hand | A volta para as letras, para a mão esquerda
+Only letters | Só letras
+As Gboard does it by itself | Como o Gboard faz sozinho
+With suggestions | Com sugestões
+Tap a word to write it. Nothing changes by itself | Toque em uma palavra para escrever. Nada muda sozinho
+With suggestions and correction | Com sugestões e correção
+Typing mistakes are corrected after a space, sometimes in commands too | Erros de digitação são corrigidos depois do espaço, às vezes em comandos também
+Microphone | Microfone
+Gboard then also learns the words you type there, and that can be a password | Aí o Gboard aprende também as palavras que você digita lá, e uma delas pode ser uma senha
+The next key or paste then replaces the whole line. Select all on the Edit page does the same without this | A próxima tecla ou colagem substitui a linha inteira. Marcar tudo na página Editar faz o mesmo sem isto
+Turn it on | Ligar
+Ctrl+A no longer goes to the start of the line, use Home for that. Programs with a Ctrl+A of their own, like nano and screen, do not get it any more. | Ctrl+A não vai mais para o início da linha, use Home para isso. Programas com um Ctrl+A próprio, como nano e screen, não o recebem mais.
+Termux does not show the selection. NextBoard shows All above the letters until your next key. | O Termux não mostra a seleção. O NextBoard mostra Tudo acima das letras até a próxima tecla.
+Only for the line you type in, like in a shell or Claude Code. In vim or nano it selects nothing, and the next key can change your file. Deleted by mistake? Ctrl+Y brings it back in most programs. | Só para a linha em que você digita, como em um shell ou no Claude Code. No vim ou nano não seleciona nada, e a próxima tecla pode mudar seu arquivo. Apagou sem querer? Ctrl+Y traz de volta na maioria dos programas.
+Tabs behind the heart below the emoji | Abas atrás do coração abaixo dos emojis
+Turn all on | Ligar todas
+Turn all off | Desligar todas
+Letters | Letras
+Put a .ttf or .otf file into Download, and it is listed here. It changes the keyboard, other apps show what you send in their own look. The keyboard starts anew with each choice. | Coloque um arquivo .ttf ou .otf em Download e ele aparece aqui. Muda o teclado, outros apps mostram o que você envia do jeito deles. O teclado reinicia a cada escolha.
+The phone's own | A do celular
+This file is no font the keyboard can use | O teclado não consegue usar este arquivo como fonte
+New backup | Novo backup
+Password, if you want one | Senha, se quiser
+Save to Download | Salvar em Download
+One file with your clips, also the locked ones, pictures, settings and fonts. Without a password anyone who gets the file can read them. A forgotten password cannot be found again. | Um arquivo com seus textos, também os trancados, imagens, ajustes e fontes. Sem senha, quem pegar o arquivo pode ler tudo. Uma senha esquecida não tem como recuperar.
+Backups on this phone | Backups neste celular
+From another phone? Put its file into Download. What is here stays, only new clips are added, and the keyboard starts anew. | De outro celular? Coloque o arquivo em Download. O que está aqui fica, só textos novos são adicionados, e o teclado reinicia.
+Something does not work | Algo não funciona
+Write a report | Escrever um relatório
+One text file in Download, to send with your words: versions, settings, Zygisk modules and errors. No clips and nothing you typed. The keyboard starts anew for it. Look through it before you send it. | Um arquivo de texto em Download para enviar com a sua explicação: versões, ajustes, módulos Zygisk e erros. Sem textos copiados e sem nada do que você digitou. O teclado reinicia para isso. Dê uma olhada antes de enviar.
+In Download now: | Agora em Download:
+This file is no backup, or it is damaged | Este arquivo não é um backup ou está danificado
+Wrong password | Senha errada
+Open the keyboard once first, then try again | Abra o teclado uma vez primeiro e tente de novo
+It did not work. Is there enough free storage? | Não deu certo. Há espaço livre suficiente?
+Clips: %1, pictures: %2 | Textos: %1, imagens: %2
+Saved. | Salvo.
+, with a password | , com senha
+Its password | A senha dele
+Settings and fonts too | Também ajustes e fontes
+In place of what is set here | No lugar do que está definido aqui
+Bring back | Trazer de volta
+Added. | Adicionado.
+None yet | Nada ainda
+Open this page from your root app to change something | Abra esta página pelo seu app de root para mudar algo
+About | Sobre
+Telegram | Telegram
+Channel | Canal
+New versions and news | Novas versões e notícias
+Chat | Chat
+Questions, ideas and help | Dúvidas, ideias e ajuda
+On GitHub | No GitHub
+What is new | Novidades
+Source | Código-fonte
+Free and open source | Gratuito e de código aberto
+Report a problem | Relatar um problema
+Write a report under Backup first, and add it | Primeiro escreva um relatório em Backup e anexe
+Spacebar cursor control | Controle do cursor pela barra de espaço
+Off | Desativado
+Use Gboard's own spacebar cursor | Usar o cursor da barra de espaço do próprio Gboard
+In terminals and remote apps | Em terminais e apps remotos
+Slide left or right on Space to move the cursor endlessly past what you just typed | Deslize para a esquerda ou direita no Espaço para mover o cursor sem limite além do que acabou de digitar
+In all apps | Em todos os apps
+Use endless spacebar cursor sliding in every app | Usar o deslizamento sem limite na barra de espaço em todos os apps
+Ctrl+A selects all in Termux | Ctrl+A seleciona tudo no Termux
+Select is Enter in terminals | Selecionar funciona como Enter em terminais
+For games and menus in terminals, with the arrows of the Edit page. In remote desktops Select keeps selecting text | Para jogos e menus em terminais, com as setas da página Editar. Em áreas de trabalho remotas Selecionar continua selecionando texto
+Extra apps for typing mode | Apps extras para o modo de digitação
+Built-in: com.termux (Terminal) and com.limelight* (Remote / PC). Add any package or prefix*. | Integrado: com.termux (Terminal) e com.limelight* (Remoto / PC). Adicione qualquer pacote ou prefixo*.
+Remote | Remoto
+Terminal | Terminal
+Pick from installed apps | Escolher entre apps instalados
+Filter apps... | Filtrar apps...
+PC keys interface per app | Teclas de PC por app
+Show Keys button only in selected apps | Mostrar o botão Teclas apenas nos apps escolhidos
+Hides the keys button in Gboard's toolbar elsewhere. When the list is empty, it stays shown everywhere | Oculta o botão Teclas da barra do Gboard nos outros apps. Quando a lista está vazia, aparece em todos
+Open Keys page automatically in selected apps | Abrir a página Teclas automaticamente nos apps escolhidos
+Opens the PC keys page when the keyboard appears there. Tap ABC to switch to letters | Abre a página de teclas de PC quando o teclado aparece lá. Toque em ABC para voltar às letras
+Apps for PC keys | Apps para teclas de PC
+Choose apps from your device or add a package name / prefix* (such as com.limelight*) | Escolha apps do dispositivo ou adicione um nome de pacote / prefixo* (como com.limelight*)
+No extra apps added yet. | Nenhum app extra adicionado.
+Remove | Remover
+No apps selected yet. | Nenhum app selecionado.
+No matching apps. | Nenhum app correspondente.
+Open this page from your root app to load installed apps. | Abra esta página pelo seu app root para carregar os apps instalados.

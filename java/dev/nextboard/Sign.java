@@ -7,13 +7,16 @@ import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.drawable.ShapeDrawable;
 import android.graphics.drawable.shapes.PathShape;
+import android.graphics.drawable.shapes.Shape;
+import android.text.SpannableString;
+import android.text.style.ReplacementSpan;
 import android.view.Gravity;
 import android.widget.TextView;
 
 /** One sign, with what is seen of it in the middle: every font leaves other room around its own, and then some stand too low. The icons are drawn here, in the way of the keyboard's own. */
 @SuppressLint({ "ViewConstructor", "AppCompatCustomView" })
 final class Sign extends TextView {
-    static final String CLOCK = "◷", SEARCH = "⌕";
+    static final String CLOCK = "◷", SEARCH = "⌕", LOGO = "\uf120", UNDO = "\uf121", REDO = "\uf122", PENCIL = "\uf123", LOCK = "\uf124", LINK = "\uf125", NUMBER = "\uf126", MAIL = "\uf127", DIGITS = "\uf128", PICTURE = "\uf129", PIN = "\uf12a", TAG = "\uf12b";
     /** Of no font: they are not among the symbols, and cannot be typed. */
     static final String CLIPBOARD = "\uf101", EDIT = "\uf102", KEYS = "\uf103", HEART = "\uf104", SCAN = "\uf105", CLOSE = "\uf106", ALL = "\uf107", COPY = "\uf108", PASTE = "\uf109", DELETE = "\uf10a", SMILE = "\uf10b", BACK = "\uf10c", FONTS = "\uf10d", CALC = "\uf10e", CUT = "\uf10f";
     /** Size of a drawn icon, and the units it is drawn in. */
@@ -43,6 +46,33 @@ final class Sign extends TextView {
     static Path icon(String s) {
         Path p = new Path();
         switch (s) {
+            case LOGO: break; // it has colors
+            case LOCK: p.addRoundRect(5, 11, 19, 20.5f, 2.6f, 2.6f, Path.Direction.CW); p.moveTo(8, 11); p.lineTo(8, 8); p.arcTo(8, 4, 16, 12, 180, 180, false); p.lineTo(16, 11); break;
+            case LINK:
+                p.moveTo(9.5f, 7.5f); p.lineTo(7.5f, 7.5f); p.arcTo(3, 7.5f, 12, 16.5f, 270, -180, false); p.lineTo(9.5f, 16.5f);
+                p.moveTo(14.5f, 7.5f); p.lineTo(16.5f, 7.5f); p.arcTo(12, 7.5f, 21, 16.5f, 270, 180, false); p.lineTo(14.5f, 16.5f);
+                p.moveTo(8.5f, 12); p.lineTo(15.5f, 12); break;
+            case NUMBER: // #
+                p.moveTo(10, 4.5f); p.lineTo(8, 19.5f); p.moveTo(16, 4.5f); p.lineTo(14, 19.5f); p.moveTo(5, 9.3f); p.lineTo(20, 9.3f); p.moveTo(4, 14.7f); p.lineTo(19, 14.7f); break;
+            case DIGITS: // 123
+                p.moveTo(2.6f, 9.2f); p.lineTo(5, 7.2f); p.lineTo(5, 16.8f);
+                p.moveTo(8.7f, 9.7f); p.arcTo(8.7f, 7.2f, 13.7f, 12.2f, 180, 215, false); p.lineTo(8.7f, 16.8f); p.lineTo(13.9f, 16.8f);
+                p.moveTo(17, 7.2f); p.lineTo(21.2f, 7.2f); p.lineTo(18.9f, 10.8f); p.arcTo(15.9f, 10.8f, 21.9f, 16.8f, 270, 230, false); break;
+            case PICTURE:
+                p.addRoundRect(3, 4.5f, 21, 19.5f, 2.8f, 2.8f, Path.Direction.CW); p.addCircle(8.4f, 9.6f, 1.2f, Path.Direction.CW);
+                p.moveTo(3.6f, 17); p.lineTo(8.8f, 13); p.lineTo(12, 15.6f); p.lineTo(15.8f, 11.8f); p.lineTo(20.4f, 16); break;
+            case PIN:
+                p.moveTo(8, 4); p.lineTo(16, 4); p.moveTo(9.5f, 4); p.lineTo(9.5f, 10); p.lineTo(7, 14); p.lineTo(17, 14); p.lineTo(14.5f, 10); p.lineTo(14.5f, 4); p.moveTo(12, 14); p.lineTo(12, 20.5f); break;
+            case TAG: // a name
+                p.moveTo(4, 4); p.lineTo(11.6f, 4); p.lineTo(20.4f, 12.8f); p.lineTo(12.8f, 20.4f); p.lineTo(4, 11.6f); p.close(); p.addCircle(8.2f, 8.2f, 1, Path.Direction.CW); break;
+            case MAIL:
+                p.addRoundRect(3, 5.5f, 21, 18.5f, 2.6f, 2.6f, Path.Direction.CW); p.moveTo(4, 7.5f); p.lineTo(12, 13); p.lineTo(20, 7.5f); break;
+            case PENCIL:
+                p.moveTo(4.5f, 19.5f); p.lineTo(5.3f, 15.3f); p.lineTo(15.8f, 4.8f); p.lineTo(19.2f, 8.2f); p.lineTo(8.7f, 18.7f); p.close(); p.moveTo(13.4f, 7.2f); p.lineTo(16.8f, 10.6f); break;
+            case UNDO:
+                p.moveTo(8.5f, 5); p.lineTo(4.5f, 9); p.lineTo(8.5f, 13); p.moveTo(4.5f, 9); p.lineTo(14.5f, 9); p.arcTo(9.5f, 9, 19.5f, 19, 270, 180, false); p.lineTo(9, 19); break;
+            case REDO:
+                p.moveTo(15.5f, 5); p.lineTo(19.5f, 9); p.lineTo(15.5f, 13); p.moveTo(19.5f, 9); p.lineTo(9.5f, 9); p.arcTo(4.5f, 9, 14.5f, 19, 270, -180, false); p.lineTo(15, 19); break;
             case CLOCK:
                 p.addCircle(12, 12, 8.5f, Path.Direction.CW);
                 p.moveTo(12, 7.2f); p.lineTo(12, 12.3f); p.lineTo(15.4f, 14.3f); break;
@@ -115,11 +145,49 @@ final class Sign extends TextView {
     }
     /** The same icon for the beginning of a line of text. */
     static ShapeDrawable before(Deck deck, String s, int color, float dp) {
-        ShapeDrawable d = new ShapeDrawable(new PathShape(icon(s), UNITS, UNITS));
+        ShapeDrawable d = new ShapeDrawable(!s.equals(LOGO) ? new PathShape(icon(s), UNITS, UNITS) : new Shape() {
+            @Override public void draw(Canvas c, Paint p) { c.scale(getWidth() / UNITS, getHeight() / UNITS); logo(c, p, color, deck.accent, deck.onAccent); }
+        });
         pen(d.getPaint(), color);
         d.setIntrinsicWidth(deck.dp(dp));
         d.setIntrinsicHeight(deck.dp(dp));
         return d;
+    }
+
+    /** NextBoard's own sign, keys around a large one, in the units of the icons. */
+    static void logo(Canvas c, Paint p, int keys, int large, int arrow) {
+        p.setAntiAlias(true);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(keys);
+        for (int i = 0; i < 5; i++) {
+            float x = 2.5f + 6.79f * (i < 3 ? i : 0), y = 2.5f + 6.79f * (i < 3 ? 0 : i - 2);
+            c.drawRoundRect(x, y, x + 5.43f, y + 5.43f, 1.36f, 1.36f, p);
+        }
+        p.setColor(large);
+        c.drawRoundRect(9.29f, 9.29f, 21.5f, 21.5f, 2.6f, 2.6f, p);
+        pen(p, arrow);
+        c.drawLines(new float[] { 13.8f, 12.3f, 17, 15.4f, 17, 15.4f, 13.8f, 18.5f }, p);
+    }
+
+    /** An icon before a word, in the word's color, which changes when the key is lit. */
+    static CharSequence with(Deck deck, String icon, String word) {
+        SpannableString s = new SpannableString(icon + word);
+        float by = deck.dp(18) / (float) UNITS;
+        Paint pen = new Paint();
+        byte d = Character.getDirectionality(word.charAt(0));
+        int gap = d == Character.DIRECTIONALITY_RIGHT_TO_LEFT || d == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC ? deck.dp(6) : 0; // the word stands left of it
+        s.setSpan(new ReplacementSpan() {
+            @Override public int getSize(Paint p, CharSequence t, int a, int b, Paint.FontMetricsInt m) { return deck.dp(24); }
+            @Override public void draw(Canvas c, CharSequence t, int a, int b, float x, int top, int y, int bottom, Paint p) {
+                c.save();
+                c.translate(x + gap, y + (p.ascent() + p.descent()) / 2 - deck.dp(9));
+                c.scale(by, by);
+                pen(pen, p.getColor());
+                c.drawPath(icon(icon), pen);
+                c.restore();
+            }
+        }, 0, icon.length(), 0);
+        return s;
     }
 
     private final Paint pen = new Paint();
@@ -134,7 +202,7 @@ final class Sign extends TextView {
             c.scale(by, by);
             c.translate(-UNITS / 2f, -UNITS / 2f);
             pen(pen, getCurrentTextColor());
-            c.drawPath(icon, pen);
+            if (s.equals(LOGO)) logo(c, pen, getCurrentTextColor(), deck.accent, deck.onAccent); else c.drawPath(icon, pen);
         } else {
             Paint p = getPaint();
             if (!s.equals(of) || size != p.getTextSize()) { p.getTextBounds(s, 0, s.length(), ink); of = s; size = p.getTextSize(); }

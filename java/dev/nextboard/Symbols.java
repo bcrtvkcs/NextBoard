@@ -263,13 +263,15 @@ final class Symbols {
         r.setPadding(0, deck.dp(5), 0, deck.dp(1));
         r.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         r.addView(tab("ABC", 0, deck.text, () -> deck.leaveSymbols(false)), cell(1));
+        r.addView(tab(Sign.LOGO, 0, deck.text, () -> deck.show(Deck.ALL)), cell(1));
         r.addView(tab(Sign.SMILE, deck.key, deck.text, () -> deck.leaveSymbols(true)), cell(1.8f));
         r.addView(tab(Sign.HEART, deck.accent, deck.onAccent, () -> view.setSelection(0)), cell(1.8f));
         TextView x = deck.keys.key(Sign.BACK, 0, true, () -> deck.keys.erase());
         r.addView(x, cell(1));
         ((TextView) r.getChildAt(0)).setTextSize(14);
-        r.getChildAt(1).setContentDescription(Deck.say("Emoji", "ایموجی"));
-        r.getChildAt(2).setContentDescription(Deck.say("Symbols", "نمادها"));
+        r.getChildAt(1).setContentDescription("NextBoard");
+        r.getChildAt(2).setContentDescription(Deck.say("Emoji", "ایموجی"));
+        r.getChildAt(3).setContentDescription(Deck.say("Symbols", "نمادها"));
         x.setContentDescription(Deck.say("Delete", "پاک کردن"));
         return r;
     }

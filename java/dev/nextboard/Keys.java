@@ -422,22 +422,23 @@ final class Keys {
     View editPage() {
         selecting = false;
         LinearLayout p = page();
-        TextView w = lit[MODIFIERS.length + 1] = key(Deck.say("Select all", "انتخاب همه"), deck.special, false, () -> action(android.R.id.selectAll));
+        TextView w = lit[MODIFIERS.length + 1] = key(Deck.say("Select all", "انتخاب همه"), deck.side, false, () -> action(android.R.id.selectAll));
+        icon(w, Sign.ALL);
         light(w);
-        row(p, w, e("Cut", "برش", () -> { action(android.R.id.cut); select(false); }),
-            e("Copy", "کپی", () -> { action(android.R.id.copy); select(false); }), e("Paste", "چسباندن", () -> { action(android.R.id.paste); select(false); }));
+        row(p, w, e(Sign.CUT, "Cut", "برش", () -> { action(android.R.id.cut); select(false); }),
+            e(Sign.COPY, "Copy", "کپی", () -> { action(android.R.id.copy); select(false); }), e(Sign.PASTE, "Paste", "چسباندن", () -> { action(android.R.id.paste); select(false); }));
         row(p, m("Word ←", "کلمه ←", KeyEvent.KEYCODE_DPAD_LEFT, CTRL), m("↑", "↑", KeyEvent.KEYCODE_DPAD_UP, 0), m("Word →", "کلمه →", KeyEvent.KEYCODE_DPAD_RIGHT, CTRL),
-            e("Undo", "واگرد", () -> action(android.R.id.undo)));
-        TextView s = key(Deck.say("Select", "انتخاب"), deck.special, false, this::choose);
+            e(Sign.UNDO, "Undo", "واگرد", () -> action(android.R.id.undo)));
+        TextView s = key(Deck.say("Select", "انتخاب"), deck.side, false, this::choose);
         lit[MODIFIERS.length] = s;
-        row(p, m("←", "←", KeyEvent.KEYCODE_DPAD_LEFT, 0), s, m("→", "→", KeyEvent.KEYCODE_DPAD_RIGHT, 0), e("Redo", "ازنو", () -> action(android.R.id.redo)));
-        TextView erase = key(Sign.BACK, deck.special, true, () -> { send(KeyEvent.KEYCODE_DEL, 0); select(false); });
+        row(p, m("←", "←", KeyEvent.KEYCODE_DPAD_LEFT, 0), s, m("→", "→", KeyEvent.KEYCODE_DPAD_RIGHT, 0), e(Sign.REDO, "Redo", "ازنو", () -> action(android.R.id.redo)));
+        TextView erase = key(Sign.BACK, deck.side, true, () -> { send(KeyEvent.KEYCODE_DEL, 0); select(false); });
         erase.setContentDescription(Deck.say("Delete", "پاک کردن"));
         row(p, m("Line start", "اول خط", KeyEvent.KEYCODE_MOVE_HOME, 0), m("↓", "↓", KeyEvent.KEYCODE_DPAD_DOWN, 0), m("Line end", "آخر خط", KeyEvent.KEYCODE_MOVE_END, 0), erase);
-        TextView letters = key("Aa", deck.special, false, this::letters);
+        TextView letters = key("Aa", deck.side, false, this::letters);
         letters.setContentDescription(Deck.say("Upper or lower case", "حروف بزرگ یا کوچک"));
         row(p, m("Text start", "اول متن", KeyEvent.KEYCODE_MOVE_HOME, CTRL), letters, m("Text end", "آخر متن", KeyEvent.KEYCODE_MOVE_END, CTRL),
-            key("Del", deck.special, true, () -> { send(KeyEvent.KEYCODE_FORWARD_DEL, 0); select(false); }));
+            key("Del", deck.side, true, () -> { send(KeyEvent.KEYCODE_FORWARD_DEL, 0); select(false); }));
         return p;
     }
     /** Select: moving selects from here on. In a terminal it can be Enter, a terminal has nothing to select. */
@@ -461,10 +462,11 @@ final class Keys {
     }
     private View k(String s, int code) { return key(s, deck.key, true, () -> { send(code, meta()); used(); }); }
     private View c(String s) { return key(s, deck.key, true, () -> type(s)); }
-    private View e(String en, String fa, Runnable r) { return key(Deck.say(en, fa), deck.special, false, r); }
+    private View e(String icon, String en, String fa, Runnable r) { return icon(key(Deck.say(en, fa), deck.side, false, r), icon); }
+    private TextView icon(TextView t, String icon) { t.setContentDescription(t.getText()); t.setText(Sign.with(deck, icon, t.getText().toString())); return t; }
     private View m(String en, String fa, int code, int meta) { return key(Deck.say(en, fa), deck.key, true, () -> send(code, meta | (selecting ? SHIFT : 0))); }
     private View mod(int i) {
-        TextView t = lit[i] = key(name(MODIFIERS[i]), deck.special, false, () -> press(MODIFIERS[i]));
+        TextView t = lit[i] = key(name(MODIFIERS[i]), deck.side, false, () -> press(MODIFIERS[i]));
         light(t);
         return t;
     }
@@ -474,7 +476,7 @@ final class Keys {
         int i = 0;
         while (lit[i] != t) i++;
         boolean select = i >= MODIFIERS.length, on = !select ? (meta() & MODIFIERS[i]) != 0 : i == MODIFIERS.length ? selecting : all != null;
-        t.setBackground(deck.face(on ? deck.accent : deck.special, 8));
+        t.setBackground(deck.face(on ? deck.accent : deck.side, 8));
         t.setTextColor(on ? deck.onAccent : deck.text);
         t.setPaintFlags(!select && (stay & MODIFIERS[i]) != 0 ? t.getPaintFlags() | 8 : t.getPaintFlags() & ~8);
         t.setSelected(on);
@@ -482,6 +484,12 @@ final class Keys {
 
     TextView key(String s, int fill, boolean repeats, Runnable go) {
         TextView t = deck.label(s, s.length() == 1 ? 20 : 14, deck.text);
+        if (s.length() > 3) { // the words are longer in some languages, then they get smaller
+            t.setSingleLine(false);
+            t.setMaxLines(1);
+            t.setPadding(deck.dp(3), 0, deck.dp(3), 0);
+            t.setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        }
         t.setBackground(deck.face(fill, 8));
         t.setOnClickListener(v -> go.run()); // for TalkBack; a finger goes the way below
         Runnable again = new Runnable() { @Override public void run() { if (t.isPressed() && t.isShown()) { go.run(); t.postDelayed(this, 50); } } };

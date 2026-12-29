@@ -22,12 +22,17 @@ body { margin: 0 auto; max-width: 640px; background: var(--base); color: var(--t
 button, input { font: inherit; color: inherit; border: 0; }
 button { background: none; text-align: start; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-h1 { display: flex; align-items: center; gap: 12px; margin: 0 4px 16px; font-size: 24px; line-height: 32px; font-weight: 600; }
+header { display: flex; align-items: center; justify-content: space-between; margin: 0 0 16px 4px; }
+h1 { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; }
 h1 img { width: 32px; height: 32px; }
 h2 { margin: 24px 4px 8px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--second); }
 .note { margin: 8px 4px 0; font-size: 14px; line-height: 20px; color: var(--third); }
-.say { margin: 0 0 16px; padding: 12px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
-#bad { color: var(--bad); }
+/* below the card that was tapped; when that is out of view, above the switch between the pages */
+.say { position: sticky; bottom: calc(var(--bottom) + 88px); display: flex; gap: 12px; margin: 8px 0 0; padding: 12px 16px; border-radius: 16px; background: var(--key); overflow-wrap: anywhere; }
+header + .say { margin: 0 0 16px; }
+.say svg { flex: none; color: var(--accent); }
+.say small { display: block; font-size: 14px; line-height: 20px; color: var(--second); }
+#bad svg { color: var(--bad); }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
 .card + .card { margin-top: 12px; }
 .long { max-height: 344px; overflow-y: auto; }
@@ -73,6 +78,11 @@ h2 { margin: 24px 4px 8px; font-size: 14px; line-height: 20px; font-weight: 500;
 .sub small { display: block; font-size: 14px; line-height: 20px; color: var(--second); }
 .empty { margin: 0; padding: 12px 16px; color: var(--third); font-size: 14px; border-top: 1px solid var(--line); }
 .wait { opacity: .5; pointer-events: none; }
+#about { flex: none; display: grid; place-items: center; width: 48px; height: 48px; margin: -8px 0; border-radius: 24px; color: var(--second); }
+#about[aria-pressed=true] { background: var(--key); color: var(--accent); }
+.out { flex: none; color: var(--third); }
+.out svg { display: block; width: 20px; height: 20px; }
+[dir=rtl] .out svg { transform: scaleX(-1); }
 
 /* a piece of the keyboard, as the settings below make it */
 .board { display: grid; gap: 8px; margin-bottom: 8px; padding: 8px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); direction: ltr; font-size: 14px; line-height: 20px; }
@@ -98,19 +108,23 @@ nav button[aria-selected=true] { background: var(--accent); color: var(--on); }
 </style>
 </head>
 <body>
-<h1><img src="icon.png" alt="">NextBoard</h1>
+<header><h1><img src="icon.png" alt="">NextBoard</h1><button id="about"></button></header>
 <p class="say" id="bad" role="alert" hidden></p>
 <p class="say" id="good" role="status" hidden></p>
 <main id="pages"></main>
 <nav><div id="nav" role="tablist"></div></nav>
 <script src="groups.js"></script>
+<script src="words.js"></script>
 <script>
 const lang = new URLSearchParams(location.search).get('lang') || navigator.language || 'en';
-const fa = lang.startsWith('fa');
-const say = (en, per) => fa ? per : en;
+// Android's old name for Indonesian is "in"
+const tongue = lang.slice(0, 2).toLowerCase().replace('in', 'id'), fa = tongue === 'fa';
+// Persian stands beside the English, the other languages in lang/, by the English
+const say = (en, per) => fa ? per : (WORDS[tongue] || {})[en] || en;
 const digits = n => fa ? String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]) : String(n);
-document.documentElement.lang = fa ? 'fa' : 'en';
-document.documentElement.dir = fa ? 'rtl' : 'ltr';
+const known = fa || tongue in WORDS ? tongue : 'en';
+document.documentElement.lang = known;
+document.documentElement.dir = ['fa', 'ar'].includes(known) ? 'rtl' : 'ltr';
 const $ = id => document.getElementById(id);
 const make = (tag, name, ...parts) => { const e = document.createElement(tag); if (name) e.className = name; e.append(...parts); return e; };
 const mark = (b, on) => b.setAttribute('aria-checked', !!on);
@@ -124,7 +138,19 @@ const run = args => new Promise((ok, no) => {
   window[name] = (code, out) => { delete window[name]; code === 0 ? ok(out || '') : no(code); };
   ksu.exec('sh /data/adb/modules/nextboard/settings.sh ' + args, '{}', name);
 });
-const tell = (id, s) => { for (const x of ['bad', 'good']) { $(x).hidden = x !== id || !s; if (x === id) $(x).textContent = s; } if (s) scrollTo({ top: 0, behavior: 'smooth' }); };
+let near = null; // the card that was tapped last
+addEventListener('click', e => { near = e.target.closest('main .card, main .two') || near; }, true);
+function tell(id, s, more = '') {
+  for (const x of ['bad', 'good']) $(x).hidden = x !== id || !s;
+  if (!s) return;
+  const e = $(id), text = make('span', '', s);
+  if (more) text.append(make('small', '', more));
+  e.replaceChildren(icon(id), text);
+  if (!near || near.closest('[hidden]')) { document.querySelector('header').after(e); return; }
+  near.after(e);
+  const under = near.getBoundingClientRect().bottom + e.offsetHeight + 16 - document.querySelector('nav').getBoundingClientRect().top;
+  if (under > 0 && under < innerHeight / 2) scrollBy({ top: under, behavior: 'smooth' });
+}
 const lost = () => tell('bad', say('Not saved. Open this page from your root app, with Gboard installed', 'ذخیره نشد. این صفحه را از برنامهٔ روت باز کنید و جی‌بورد هم نصب باشد'));
 
 // ---- the parts
@@ -135,6 +161,10 @@ const SVG = {
   look: '<path d="M2.5 18l5-12 5 12M4.2 14h6.6M21 11.5V18"/><circle cx="17.6" cy="14.7" r="3.3"/>',
   backup: '<path d="M12 3.5v10.5M8 10.2l4 4 4-4M4 15.5v2.5q0 2.5 2.5 2.5h11q2.5 0 2.5-2.5v-2.5"/>',
   calc: '<rect x="4.5" y="3" width="15" height="18" rx="2.8"/><path d="M8.3 7.5h7.4M8.5 12.5v.1M12 12.5v.1M15.5 12.5v.1M8.5 16.7v.1M12 16.7v.1M15.5 16.7v.1"/>',
+  about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.7v.1"/>',
+  good: '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7 5.3-5.6"/>',
+  bad: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.3M12 16.2v.1"/>',
+  out: '<path d="M8 16.5l8.5-9M9.5 7.5h7v7"/>',
   edit: '<path d="M9.3 4.5h5.4M12 4.5v15M9.3 19.5h5.4M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
 };
 const icon = id => { const t = document.createElement('template'); t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + SVG[id] + '</svg>'; return t.content.firstChild; };
@@ -146,15 +176,23 @@ for (const [id, name] of [['clips', say('Clipboard', 'کلیپ‌بورد')], ['
   t.onclick = () => { tell('good', ''); location.replace('#' + id); };
   $('pages').append(p); $('nav').append(t);
 }
-const open = () => { const id = location.hash.slice(1) in pages ? location.hash.slice(1) : 'clips'; for (const k in pages) { pages[k].hidden = k !== id; tabs[k].setAttribute('aria-selected', k === id); } scrollTo(0, 0); };
+const open = () => { const id = location.hash.slice(1) in pages ? location.hash.slice(1) : 'clips'; for (const k in pages) { pages[k].hidden = k !== id; if (tabs[k]) tabs[k].setAttribute('aria-selected', k === id); } if (id !== 'about') before = id; $('about').setAttribute('aria-pressed', id === 'about'); scrollTo(0, 0); };
 addEventListener('hashchange', open);
+// not one of the tabs: from the sign on top, and back with any tab or the same sign
+const about = pages.about = make('section');
+about.setAttribute('aria-label', say('About', 'درباره'));
+$('pages').append(about);
+$('about').append(icon('about'));
+$('about').setAttribute('aria-label', say('About', 'درباره'));
+let before = 'clips';
+$('about').onclick = () => { tell('good', ''); location.replace('#' + (about.hidden ? 'about' : before)); };
 const head = (page, text) => pages[page].append(make('h2', '', text));
 const card = (page, name = '') => { const c = make('div', 'card ' + name); pages[page].append(c); return c; };
 const note = (page, text) => pages[page].append(make('p', 'note', text));
 const row = (role, name, more, end) => { const w = make('span', 'words', name), b = make('button', 'row', w, make('span', end)); if (more) w.append(more.nodeType ? more : make('small', '', more)); b.setAttribute('role', role); return b; };
 
 // ---- what is set, all of it in one file
-const v = { clips: 0, days: 0, paste: 0, term: 0, mic: 0, ctrla: 0, enter: 0, left: 0, shots: 0, calc: 1 };
+const v = { clips: 0, days: 0, paste: 0, term: 0, mic: 0, ctrla: 0, enter: 0, left: 0, shots: 0, calc: 1, again: 1 };
 const extra = { space_cursor: 1, keys_only: 0, keys_auto: 0 };
 let termApps = [], remoteApps = [], keysApps = [], installed = [];
 const labels = {};
@@ -199,10 +237,10 @@ const pick = (id, name, list) => {
   }
 };
 pick('clips', 'chips', [[0, say('No limit', 'بی‌نهایت')], ...[50, 100, 200, 500, 1000].map(n => [n, digits(n)])]);
-note('clips', say('With a limit, the oldest go when you copy something new. Pinned clips always stay.', 'با محدودیت، با هر کپی تازه قدیمی‌ترین‌ها پاک می‌شوند. کلیپ‌های سنجاق‌شده همیشه می‌مانند.'));
+note('clips', say('With a limit, the oldest go when you copy something new.', 'با محدودیت، با هر کپی تازه قدیمی‌ترین‌ها پاک می‌شوند.'));
 head('clips', say('How long to keep them', 'چه مدت بمانند'));
 pick('days', 'chips four', [[0, say('Always', 'همیشه')], [1, say('1 day', '۱ روز')], [7, say('7 days', '۷ روز')], [30, say('30 days', '۳۰ روز')]]);
-note('clips', say('Older ones are gone the next time you open the clipboard. Pinned clips always stay.', 'قدیمی‌ترها دفعهٔ بعد که کلیپ‌بورد را باز کنید پاک شده‌اند. کلیپ‌های سنجاق‌شده همیشه می‌مانند.'));
+note('clips', say('Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay.', 'قدیمی‌ترها دفعهٔ بعد که کلیپ‌بورد را باز کنید پاک شده‌اند. کلیپ‌های سنجاق‌شده، قفل‌شده و آن‌هایی که کلمهٔ کوتاه دارند همیشه می‌مانند.'));
 head('clips', say('Screenshots', 'اسکرین‌شات‌ها'));
 toggle(card('clips'), 'shots', say('Keep screenshots too', 'اسکرین‌شات‌ها هم بمانند'), say('Each new one, right away. Gboard needs to see your pictures for it', 'هر کدام تازه بگیرید، همان لحظه. برای این کار جی‌بورد باید عکس‌هایتان را ببیند'));
 head('clips', say('When you tap a clip', 'وقتی روی یک کلیپ می‌زنید'));
@@ -220,6 +258,7 @@ board('typing', () => {
 head('typing', say('In every app', 'در همهٔ برنامه‌ها'));
 const every = card('typing');
 toggle(every, 'calc', say('Calculator', 'ماشین‌حساب'), say('Type a sum and its result stands above the letters, alone and with the sum. Tap one to write it', 'یک حساب بنویسید تا جوابش بالای حروف بیاید، تنها و همراه خود حساب. روی هر کدام بزنید تا نوشته شود'));
+toggle(every, 'again', say('Typed in the wrong language', 'نوشته با زبان اشتباه'), say('Change the language right after, and one tap types the last words again with the right letters', 'بلافاصله زبان را عوض کنید تا با یک ضربه کلمه‌های آخر دوباره با حروف درست نوشته شود'));
 toggle(every, 'left', say('ABC on the left', 'دکمهٔ ABC سمت چپ'), say('The way back to the letters, for the left hand', 'برگشت به حروف، برای کسانی که با دست چپ تایپ می‌کنند'));
 head('typing', say('Spacebar cursor control', 'جابه‌جایی مکان‌نما با کلید فاصله'));
 choose(card('typing'), 'space_cursor', [
@@ -471,23 +510,31 @@ function fonts(kind) {
 const secret = text => { const i = make('input'); i.type = 'password'; i.autocomplete = 'off'; i.maxLength = 200; i.dir = 'auto'; return [i, make('label', '', text, i)]; };
 head('backup', say('New backup', 'پشتیبان تازه'));
 const [word, wordBox] = secret(say('Password, if you want one', 'رمز، اگر می‌خواهید')), keep = make('button', 'key main', say('Save to Download', 'ذخیره در Download'));
-card('backup').append(make('div', 'form', make('p', '', say('One file with your clips, pictures, pins, settings and fonts. Without a password anyone who gets the file can read them. A forgotten password cannot be found again.',
-  'یک فایل با کلیپ‌ها، عکس‌ها، سنجاق‌ها، تنظیمات و فونت‌ها. بدون رمز هر کس فایل را داشته باشد می‌تواند آن‌ها را بخواند. رمز فراموش‌شده دیگر پیدا نمی‌شود.')), wordBox, keep));
+card('backup').append(make('div', 'form', make('p', '', say('One file with your clips, also the locked ones, pictures, settings and fonts. Without a password anyone who gets the file can read them. A forgotten password cannot be found again.',
+  'یک فایل با کلیپ‌ها، قفل‌شده‌ها هم، عکس‌ها، تنظیمات و فونت‌ها. بدون رمز هر کس فایل را داشته باشد می‌تواند آن‌ها را بخواند. رمز فراموش‌شده دیگر پیدا نمی‌شود.')), wordBox, keep));
 head('backup', say('Backups on this phone', 'پشتیبان‌های این گوشی'));
 const saved = card('backup');
 note('backup', say('From another phone? Put its file into Download. What is here stays, only new clips are added, and the keyboard starts anew.', 'از گوشی دیگر؟ فایلش را در پوشهٔ Download بگذارید. هر چه اینجا هست می‌ماند، فقط کلیپ‌های تازه اضافه می‌شوند و کیبورد از نو باز می‌شود.'));
+head('backup', say('Something does not work', 'چیزی کار نمی‌کند'));
+const report = make('button', 'key main', say('Write a report', 'گزارش بساز'));
+card('backup').append(make('div', 'form', make('p', '', say('One text file in Download, to send with your words: versions, settings, Zygisk modules and errors. No clips and nothing you typed. The keyboard starts anew for it. Look through it before you send it.',
+  'یک فایل متنی در Download تا همراه توضیحتان بفرستید: نسخه‌ها، تنظیمات، ماژول‌های Zygisk و خطاها. نه کلیپی در آن هست و نه چیزی که تایپ کرده‌اید. کیبورد برای آن از نو باز می‌شود. پیش از فرستادن نگاهی به آن بیندازید.')), report));
+report.onclick = () => {
+  report.classList.add('wait');
+  run('report').then(out => tell('good', say('In Download now:', 'حالا در Download است:'), out.trim()), refused).then(() => report.classList.remove('wait'));
+};
 const refused = code => tell('bad', code === 2 ? say('This file is no backup, or it is damaged', 'این فایل پشتیبان نیست یا خراب شده است') : code === 3 ? say('Wrong password', 'رمز درست نیست')
   : code === 4 ? say('Open the keyboard once first, then try again', 'اول یک بار کیبورد را باز کنید و دوباره امتحان کنید') : say('It did not work. Is there enough free storage?', 'نشد. جای خالی کافی در حافظه هست؟'));
-const much = out => { const [clips, pictures] = out.trim().split(' '); return say(clips + (clips === '1' ? ' clip and ' : ' clips and ') + pictures + (pictures === '1' ? ' picture' : ' pictures'), digits(clips) + ' کلیپ و ' + digits(pictures) + ' عکس'); };
-const size = n => { const mb = n / 1048576, s = mb < 1 ? Math.ceil(n / 1024) : mb.toFixed(mb < 10 ? 1 : 0); return digits(s).replace('.', fa ? '٫' : '.') + (mb < 1 ? say(' KB', ' کیلوبایت') : say(' MB', ' مگابایت')); };
+const much = out => { const [clips, pictures] = out.trim().split(' '); return say('Clips: %1, pictures: %2', '%1 کلیپ و %2 عکس').replace('%1', digits(clips)).replace('%2', digits(pictures)); };
+const size = n => { const mb = n / 1048576, s = mb < 1 ? Math.ceil(n / 1024) : mb.toFixed(mb < 10 ? 1 : 0); return new Intl.NumberFormat(known, { style: 'unit', unit: mb < 1 ? 'kilobyte' : 'megabyte' }).format(s); };
 keep.onclick = () => {
   keep.classList.add('wait');
-  run('save' + (word.value ? ' ' + quote(word.value) : '')).then(out => { word.value = ''; tell('good', say('Saved, ', 'ذخیره شد، ') + much(out)); return list(); }, refused).then(() => keep.classList.remove('wait'));
+  run('save' + (word.value ? ' ' + quote(word.value) : '')).then(out => { word.value = ''; tell('good', say('Saved.', 'ذخیره شد:'), much(out)); return list(); }, refused).then(() => keep.classList.remove('wait'));
 };
 const list = () => run('saved').then(out => {
   const rows = out.split('\n').map(l => /^(\d+) (\d+) (.+)$/.exec(l)).filter(Boolean);
   saved.replaceChildren(...rows.flatMap(([, time, bytes, path]) => {
-    const locked = path.endsWith('.locked'), when = new Date(time * 1000).toLocaleString(fa ? 'fa' : 'en', { dateStyle: 'medium', timeStyle: 'short' });
+    const locked = path.endsWith('.locked'), when = new Date(time * 1000).toLocaleString(known, { dateStyle: 'medium', timeStyle: 'short' });
     const b = make('button', 'row', make('span', 'words', when, make('small', '', size(+bytes) + (locked ? say(', with a password', '، با رمز') : ''))));
     const [i, box] = secret(say('Its password', 'رمز آن')), both = row('switch', say('Settings and fonts too', 'تنظیمات و فونت‌ها هم'), say('In place of what is set here', 'به‌جای آنچه اینجا تنظیم شده'), 'switch'), go = make('button', 'key main', say('Bring back', 'برگردان'));
     let choices = 0;
@@ -496,7 +543,7 @@ const list = () => run('saved').then(out => {
     go.onclick = () => {
       if (locked && !i.value) { i.focus(); return; }
       go.classList.add('wait');
-      run('load ' + quote(path) + ' ' + choices + (locked ? ' ' + quote(i.value) : '')).then(out => { tell('good', say('Added, ', 'اضافه شد، ') + much(out)); form.hidden = true; b.setAttribute('aria-expanded', false); if (choices) return get(); }, refused).then(() => go.classList.remove('wait'));
+      run('load ' + quote(path) + ' ' + choices + (locked ? ' ' + quote(i.value) : '')).then(out => { tell('good', say('Added.', 'اضافه شد:'), much(out)); form.hidden = true; b.setAttribute('aria-expanded', false); if (choices) return get(); }, refused).then(() => go.classList.remove('wait'));
     };
     const form = make('div', 'form', ...locked ? [box] : [], both, go);
     form.hidden = true;
@@ -506,6 +553,26 @@ const list = () => run('saved').then(out => {
   }));
   if (!rows.length) saved.append(make('div', 'form', make('p', '', say('None yet', 'هنوز هیچ'))));
 });
+
+// ---- about
+const link = (box, name, more, url) => {
+  const b = row('link', name, more, 'out');
+  b.lastChild.append(icon('out'));
+  // the address, when no app opens it
+  b.onclick = () => run('open ' + quote(url)).then(() => tell('bad', ''), () => tell('bad', url));
+  box.append(b);
+  return b;
+};
+const home = 'https://github.com/bcrtvkcs/NextBoard';
+head('about', say('Telegram', 'تلگرام'));
+const chats = card('about');
+link(chats, say('Channel', 'کانال'), say('New versions and news', 'نسخه‌های تازه و خبرها'), 'https://t.me/NextBoard_Module');
+link(chats, say('Chat', 'گروه'), say('Questions, ideas and help', 'پرسش، ایده و کمک'), 'https://t.me/+c_ekegYaHdM2OGM8');
+head('about', say('On GitHub', 'در گیت‌هاب'));
+const git = card('about');
+const news = link(git, say('What is new', 'تازه‌ها'), ' ', home + '/blob/main/changelog.md').querySelector('small');
+link(git, say('Source', 'کد منبع'), say('Free and open source', 'رایگان و متن‌باز'), home);
+link(git, say('Report a problem', 'گزارش مشکل'), say('Write a report under Backup first, and add it', 'اول در بخش پشتیبان گزارش بسازید و همراهش بفرستید'), home + '/issues/new/choose');
 
 // ---- now
 const get = () => run('get').then(out => {
@@ -519,7 +586,8 @@ const get = () => run('get').then(out => {
   termApps = []; remoteApps = []; keysApps = [];
   for (const l of out.split('\n')) {
     const i = l.indexOf('='), id = l.slice(0, i), x = l.slice(i + 1).trim();
-    if (id in v) v[id] = +x || 0;
+    if (id === 'version') news.textContent = 'NextBoard ' + digits(x);
+    else if (id in v) v[id] = +x || 0;
     else if (id in extra) extra[id] = +x || 0;
     else if (id === 'term_apps') termApps = parseList(x);
     else if (id === 'remote_apps') remoteApps = parseList(x);

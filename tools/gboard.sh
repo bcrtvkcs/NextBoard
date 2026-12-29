@@ -29,6 +29,8 @@ tap() { shown || { echo "keyboard gone at: $3"; exit 4; }; input -d $D tap $1 $2
 # where the button with this name is: "x y", nothing when there is none
 where() { uiautomator dump --windows /data/local/tmp/nbu.xml >/dev/null 2>&1; tr '>' '\n' < /data/local/tmp/nbu.xml | grep "package=\"$G" | grep -E "(content-desc|text)=\"$1\"" | tail -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | { read a b c d && echo "$(((a+c)/2)) $(((b+d)/2))"; }; }
 press() { w=$(where "$1"); [ -n "$w" ] || { shown || echo "keyboard gone"; echo "no button: $1"; exit 5; }; log -t nbfield "> $1"; tap $w "$1" ${2:-0.6}; }
+# our first page, also when the user has a tool in the bar. Leaves where our button is in $B
+home() { B=$(where NextBoard); [ -n "$B" ] && { press NextBoard "$1"; return; }; B=$(where "$(cat /data/data/$G/files/nextboard.bar 2>/dev/null || echo Keys)"); [ -n "$B" ] || { shown || echo "keyboard gone"; echo "no button of ours"; exit 5; }; hold $B "our button" "$1"; }
 hold() { shown || { echo "keyboard gone at: $3"; exit 4; }; input -d $D swipe $1 $2 $1 $2 700; sleep ${4:-0.6}; }
 n=0; shot() { n=$((n+1)); $K shot $O/g$n.png; }
 desc() { uiautomator dump --windows $O/ui-$1.xml >/dev/null 2>&1; chmod 666 $O/ui-$1.xml; }

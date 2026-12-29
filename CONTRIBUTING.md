@@ -26,6 +26,8 @@ On a rooted phone with Gboard. They run on a screen nobody sees, so the phone ca
     bash test/texts.sh                                      # clips that are huge or hard to draw, and sums
     su -c "sh test/stand.sh <folder>"                       # the whole panel in the test app: taps, symbols, the clip editor, how long it holds up
     su -c "sh test/stand.sh <folder> edit"                  # pulling the pointers in the clip editor, cut and paste there, the calculator and other newer things
+    su -c "sh test/stand.sh <folder> finds"                 # links and numbers out of clips, Undo, short words, locked clips, words typed in the wrong language
+    su -c "sh test/stand.sh <folder> words de,ar"           # every page in these languages (without them in all), and which texts do not fit
     su -c "sh test/stand.sh <folder> demo"                  # no test, the pictures of the pages above, with texts made up for them
     su -c "sh test/stand.sh <folder> scan"                  # the page Scan, with its root half for the test app; the camera goes on for a second
     su -c "sh test/reads.sh"                                # only the readers for text and codes, on a picture with known content
@@ -37,12 +39,14 @@ The last one puts the panel from `out/` into Gboard, waits for a moment when nob
 
 * `java/`: the panel. `Start` finds Gboard's keyboard, `Gboard` is all we know of its window, `Deck` holds the pages, `Keys`, `Clips`, `Editor`, `Symbols`, `Styles`, `Emoji` and `Terminal` (suggestions in Termux) do the work, `Strip` is the row of what was found, `Sign` puts a sign in the middle by what is seen of it, `Back` is Android's Back in them, `Fonts` puts in own letters and emoji, `Settings` reads what the page wrote.
   For the page `Scan`: `Google` calls the readers in Play services, `Camera` is the camera's picture, `Root` asks the root half, and `See` is the answer. It runs as root, like `Backup`, which the settings page starts.
-  `Sum` works out what stands before the cursor, `Result` shows it in the toolbar, and `Calc` is the page.
+  `Sum` works out what stands before the cursor, `Result` shows it in the toolbar, and `Calc` is the page. `Again` types the last words again in another language. `Parts` finds links and numbers in clips, `Lock` asks for the fingerprint.
 * `zygisk/`: the small part that loads the panel into Gboard, in Rust.
 * `symbols/groups.txt`: the groups of symbols, for the panel and the settings page. `symbols/fonts.txt`: the styles of the Fonts tab.
+* `lang/`: the languages, a file for each. A new one: `python3 lang/make.py new` lists all texts, put them into `lang/<code>.txt` as "English | your text" and build. The build stops when a text is missing.
+  English and Persian stand in the code itself.
 * `module/`: what else is in the zip, `webroot` is the settings page, `service.sh` the root half of the page Scan.
 * `art/`: the logo, the banner and the pictures of the front page. `module.yaml` is for the KernelSU store, `module/common/repo.yaml` for MMRL.
-* `brand/`: the logo and the banner as vectors, and `draw.py` that makes them and the feature pictures in `art/show`.
+* `brand/`: the logo and the banner as vectors, and `draw.py` that makes them and the feature pictures in `art/show`. `theme.py` puts a picture of Gboard into the colors of another of its themes.
 
 ## Release
 

@@ -5,7 +5,7 @@ $Y gone; $Y put lines
 field --ei type 1; shown || field --ei type 1; shown || field --ei type 1; shown || exit 4
 # only of the keyboard: what is in the dump of the phone's own screen is nobody's business
 box() { uiautomator dump --windows /data/local/tmp/nbu.xml >/dev/null 2>&1; tr '>' '\n' < /data/local/tmp/nbu.xml | grep "package=\"$G" | grep -E "text=\"$1" | tail -1 | grep -o "$2=\"[^\"]*\""; rm -f /data/local/tmp/nbu.xml; }
-press "Computer keys" 0.8; press Clipboard 0.8
+home 0.8; press Clipboard 0.8
 set -- $(box "NBTEST lines" bounds | tr -c '0-9\n' ' '); hold $((($1 + $3) / 2)) $((($2 + $4) / 2)) card 0.6; press Edit 1.2
 set -- $(box "NBTEST lines" bounds | tr -c '0-9\n' ' '); X=$(($1 + 50)); T=$2; d=$(where Delete); [ -n "$d" ] || exit 5; shot
 line() { input -d $D tap $X $((T + 24 + 58 * $1)); sleep 0.6; }

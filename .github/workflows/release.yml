@@ -2,6 +2,7 @@
 # Run by hand (Actions > release > Run workflow). Without "publish" it only builds and checks, the zip is under the run: do that first.
 # Releases are immutable (a setting of the repo, the KernelSU store asks for it): once published, zip and tag stay as they are, and the version cannot be used
 # again, also not after deleting it. Something wrong in it: the next version. The store takes a new release by itself.
+# Secrets for Telegram: TELEGRAM_TOKEN (a bot that is admin of the channel), TELEGRAM_CHAT_ID (the channel), TELEGRAM_ME_CHAT_ID (my chat with the bot).
 name: release
 
 on:
@@ -13,6 +14,10 @@ on:
         required: true
       publish:
         description: "Publish it (off = only build and check)"
+        type: boolean
+        default: false
+      telegram:
+        description: "Send it to Telegram (a release to the channel, a test build only to me)"
         type: boolean
         default: false
 
@@ -125,3 +130,28 @@ jobs:
           git add update.json
           git -c user.name=github-actions -c user.email=github-actions@github.com commit -qm "NextBoard $VERSION for root apps"
           git push -q origin HEAD:main
+
+  # last and by itself: when only this fails, "Re-run failed jobs" posts again without a new build
+  telegram:
+    needs: [build, publish]
+    if: ${{ !cancelled() && inputs.telegram && needs.build.result == 'success' && (needs.publish.result == 'success' || !inputs.publish) }}
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: NextBoard-${{ needs.build.outputs.version }}.zip
+          path: ${{ runner.temp }}/new
+          skip-decompress: true
+      - name: send
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ inputs.publish && secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_ME_CHAT_ID }}
+        run: |
+          if [ -z "$TELEGRAM_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then echo "Telegram secrets not configured, skipping"; exit 0; fi
+          sed -n "/^## v${VERSION}\$/,/^## v/p" changelog.md | sed '1d;/^## v/d' > "$RUNNER_TEMP/notes.md"
+          python3 -m pip install --quiet --break-system-packages requests==2.32.5
+          [ "${{ inputs.publish }}" = true ] || export TEST=true
+          ZIP="$RUNNER_TEMP/new/NextBoard-$VERSION.zip" NOTES="$RUNNER_TEMP/notes.md" python3 .github/telegram.py

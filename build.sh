@@ -6,9 +6,10 @@ cd "$(dirname "$0")"
 SDK=${ANDROID_JAR:-$HOME/android-sdk/platforms/android-36/android.jar}
 W=$PWD/work; rm -rf "$W"; mkdir -p "$W"/{gen/dev/nextboard,own,test,zip/zygisk} out
 # from what is in it, so the same code has the same name
-ID=$(cat java/dev/nextboard/*.java symbols/*.txt | sha256sum | cut -c1-8)
+ID=$(cat java/dev/nextboard/*.java symbols/*.txt lang/*.txt | sha256sum | cut -c1-8)
 echo "package dev.nextboard; final class Build { static final String ID = \"$ID\"; }" > "$W/gen/dev/nextboard/Build.java"
 mkdir -p "$W/zip/webroot"; python3 symbols/make.py "$W/gen/dev/nextboard/Groups.java" "$W/zip/webroot/groups.js"
+python3 lang/make.py "$W/gen/dev/nextboard/Words.java" "$W/zip/webroot/words.js"
 javac -nowarn -Xlint:-options -source 17 -target 17 -cp "$SDK" -d "$W/own" java/dev/nextboard/*.java "$W/gen/dev/nextboard/"*.java
 d8 --release --min-api 31 --lib "$SDK" --output "$W" $(find "$W/own" -name '*.class')
 cp "$W/classes.dex" out/deck.dex
@@ -24,7 +25,7 @@ echo "panel $ID, $(stat -c %s out/deck.dex) bytes"
   d8 --min-api 31 --lib "$SDK" --output "$W/screen" $(find "$W/screen" -name '*.class'); cp "$W/screen/classes.dex" out/screen.dex
   javac -nowarn -Xlint:-options -source 17 -target 17 -cp "$SDK:$W/own" -d "$W/test" test/java/dev/nextboard/*.java test/java/dev/nextboard/test/*.java
   d8 --min-api 31 --lib "$SDK" --output "$W/tdex" $(find "$W/own" "$W/test" -name '*.class')
-  mkdir -p "$W/assets"; cp -r module/webroot "$W/assets/"; cp "$W/zip/webroot/groups.js" "$W/assets/webroot/"; cp art/logo.png "$W/assets/webroot/icon.png"
+  mkdir -p "$W/assets"; cp -r module/webroot "$W/assets/"; cp "$W/zip/webroot/"{groups,words}.js "$W/assets/webroot/"; cp art/logo.png "$W/assets/webroot/icon.png"
   aapt2 compile -o "$W/res.zip" --dir test/res
   aapt2 link -I "$SDK" -A "$W/assets" --manifest test/AndroidManifest.xml -o "$W/t.apk" "$W/res.zip"
   (cd "$W/tdex" && zip -q "$W/t.apk" classes.dex)
@@ -36,7 +37,7 @@ wait %1; wait %2
 cp "zygisk/target/${CARGO_BUILD_TARGET:+$CARGO_BUILD_TARGET/}release/libnextboard.so" "$W/zip/zygisk/arm64-v8a.so"
 cp -r module/* out/deck.dex "$W/zip/"
 # 24: the test builds from before this repo, a root app only goes up
-{ cat module/module.prop; echo "version=${VERSION:-test $(git rev-parse --short HEAD)}"; echo "versionCode=$(($(git rev-list --count HEAD) + 24))"; } > "$W/zip/module.prop"
+{ cat module/module.prop; echo "version=${VERSION:-test}"; echo "versionCode=$(($(git rev-list --count HEAD) + 24))"; } > "$W/zip/module.prop"
 cp art/banner.png "$W/zip/"; cp art/logo.png "$W/zip/webroot/icon.png"
 # Magisk runs these two; KernelSU and APatch do not need them
 mkdir -p "$W/zip/META-INF/com/google/android"; printf '#MAGISK\n' > "$W/zip/META-INF/com/google/android/updater-script"

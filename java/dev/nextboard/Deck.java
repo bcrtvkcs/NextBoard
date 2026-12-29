@@ -28,11 +28,16 @@ import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
+import java.nio.file.Files;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -59,12 +64,25 @@ final class Deck extends FrameLayout {
     final SpaceCursor spaceCursor;
     private final Calc calc;
     private final Back back;
-    private Gboard gboard;
+    Gboard gboard;
     private LinearLayout page, tabs;
     private FrameLayout panel;
     /** In Gboard's toolbar; with a modifier on it is that one's name. */
     private KeysButton button;
     private Result result;
+    final Again again;
+    /** What our button in Gboard's bar is: one of the tools, by its name in English, or [FIRST]. */
+    String bar = "Keys";
+    static final String FIRST = "NextBoard", SMILES = "Emoji";
+    /** On the first page: a tap on a tool puts it into the bar. */
+    private boolean choosing;
+    /** Tools of ours that Gboard's own buttons open too, and which of those the user has in its bar already. */
+    private static final Map<String, String> SAME = Map.of("Clipboard", Gboard.CLIPBOARD, "Edit", Gboard.EDIT, "Scan", Gboard.SCAN, SMILES, Gboard.EMOJI);
+    private Set<String> has = Set.of();
+    private boolean words = true;
+    private void inBar() { Set<String> now = gboard == null ? null : gboard.inBar(Set.copyOf(SAME.values())); if (now != null) has = now; }
+    /** The one that would be there twice: the user is asked. */
+    private String twice;
     /** Gboard's icons or suggestions while the result of a sum has their place. */
     private View under;
     /** In Gboard's menu: all our pages by name. */
@@ -72,10 +90,14 @@ final class Deck extends FrameLayout {
     /** Below Gboard's emoji. */
     private TextView more;
     private int open = -1;
+    /** The page before this one. */
+    int used = 2;
     private Rect place = new Rect();
-    int base, text, dim, key, special, accent, onAccent;
+    /** [key] a letter of the keyboard, [side] one like its delete key, [special] what is chosen or stands out, [accent] its enter key. */
+    int base, text, dim, key, side, special, accent, onAccent;
 
-    static String say(String en, String fa) { return Locale.getDefault().getLanguage().equals("fa") ? fa : en; }
+    /** Persian stands beside the English, the other languages in lang/, by the English. */
+    static String say(String en, String fa) { String l = Locale.getDefault().getLanguage(); return l.equals("fa") ? fa : l.equals("en") ? en : Words.in(l, en); }
 
     private static Deck last;
     static boolean attach(InputMethodService ime) {
@@ -111,8 +133,13 @@ final class Deck extends FrameLayout {
         emoji = new Emoji(ime);
         terminal = new Terminal(this);
         spaceCursor = new SpaceCursor(this);
+        again = new Again(this);
         calc = new Calc(this);
         back = new Back(ime, this::goBack);
+        try {
+            File f = new File(ime.getFilesDir(), "nextboard.bar");
+            if (f.exists()) for (String l : Files.readAllLines(f.toPath())) if (page(l) >= 0 || l.equals(SMILES)) bar = l;
+        } catch (Exception e) { Log.e(Start.TAG, "bar", e); }
         boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         colors(ime.getColor(night ? android.R.color.system_neutral1_900 : android.R.color.system_neutral1_50));
         build();
@@ -151,6 +178,7 @@ final class Deck extends FrameLayout {
         getViewTreeObserver().removeOnPreDrawListener(follow);
         spaceCursor.stop();
         editor.detach();
+        hide(null);
         super.onDetachedFromWindow();
         Window w = ime.getWindow() == null ? null : ime.getWindow().getWindow();
         if (w == null) return;
@@ -162,8 +190,8 @@ final class Deck extends FrameLayout {
         super.onWindowVisibilityChanged(v);
         keysSeen = null;
         keysPkg = null;
-        if (v == VISIBLE) { postDelayed(this::matchColor, 300); postDelayed(this::again, 250); }
-        else { busy = false; cover.setVisibility(GONE); spaceCursor.stop(); show(-1); editor.detach(); keys.release(); result.show(null); emoji.back(); }
+        if (v == VISIBLE) { postDelayed(this::matchColor, 300); postDelayed(this::again, 250); clips.back(); }
+        else { busy = false; cover.setVisibility(GONE); spaceCursor.stop(); show(-1); editor.detach(); keys.release(); result.show(null, null, null); emoji.back(); again.clear(); }
     }
 
     /** The keyboard went away in the middle of an edit: nothing is lost. */
@@ -181,6 +209,7 @@ final class Deck extends FrameLayout {
             ViewGroup p = (ViewGroup) getParent();
             if (p.getChildAt(p.getChildCount() - 1) != this) bringToFront();
         }
+        hide(open >= 0 ? gboard.named("keyboard_holder") : null);
         Rect now = gboard.place();
         if (now == null) { if (open >= 0) show(-1); button.setVisibility(GONE); entry.setVisibility(GONE); return true; }
         editor.place(now);
@@ -252,6 +281,7 @@ final class Deck extends FrameLayout {
         if (sum && raw.getAlpha() != 0) raw.setAlpha(0);
         if (raw == null) return true;
         LinearLayout strip = raw;
+        if (words != (words = gboard.suggests()) && !words) post(this::inBar); // its buttons are back
         Rect r = Gboard.at(strip);
         boolean mirrored = strip.getLayoutDirection() == LAYOUT_DIRECTION_RTL;
         View mic = gboard.named("key_pos_header_power_key");
@@ -358,8 +388,9 @@ final class Deck extends FrameLayout {
     /** A short tap on one of the buttons we take over ends for Gboard as no tap. A long one, to move the button, stays Gboard's. */
     MotionEvent touched(MotionEvent e) {
         MotionEvent sc = spaceCursor.onTouch(e, gboard, open < 0 && !busy && !editor.shown());
-        if (sc != e) { tapped = null; return sc; }
+        if (sc != e) { tapped = null; again.clear(); return sc; }
         int x = (int) e.getX(), y = (int) e.getY();
+        if (open < 0 && !busy && gboard != null) again.touched(e);
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_OUTSIDE: terminal.outside(); keys.nothing(); break;
             case MotionEvent.ACTION_DOWN:
@@ -448,17 +479,24 @@ final class Deck extends FrameLayout {
 
     // ---- colors
 
-    /** Take the keyboard's own background, whatever theme it has. */
+    /** Gboard's keys while a page of ours is open: only its background stays, a color, colors that flow or a picture, and our page has it too. */
+    private View hidden;
+    private void hide(View keys) {
+        if (hidden != null && hidden != keys) hidden.setAlpha(1);
+        hidden = keys;
+        if (keys != null && keys.getAlpha() != 0) keys.setAlpha(0);
+    }
+
+    /** Take the keyboard's own colors, whatever theme it has. */
     private void matchColor() {
         Rect r = gboard == null || open >= 0 || !isShown() ? null : gboard.place();
         if (r == null) return;
+        inBar();
         Bitmap one = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
         try {
             PixelCopy.request(ime.getWindow().getWindow(), new Rect(r.left + 2, r.top + dp(3), r.left + 3, r.top + dp(3) + 1), one, done -> {
                 int c = one.getPixel(0, 0);
-                if (done != PixelCopy.SUCCESS || Color.alpha(c) != 255 || c == base) return;
-                colors(c);
-                build();
+                if (done == PixelCopy.SUCCESS && Color.alpha(c) == 255 && colors(c)) build();
             }, getHandler());
         } catch (IllegalArgumentException e) { Log.w(Start.TAG, "color", e); } // no surface at this moment
     }
@@ -466,15 +504,22 @@ final class Deck extends FrameLayout {
     private static int mix(int a, int b, float t) {
         return Color.rgb(Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * t), Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * t), Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t));
     }
-    private void colors(int background) {
+    /** False: all of them are as they were. */
+    boolean colors(int background) {
+        int letter = gboard == null ? 0 : gboard.fill("key_pos_space"), delete = gboard == null ? 0 : gboard.fill("key_pos_del"), enter = gboard == null ? 0 : gboard.fill("key_pos_ime_action");
+        if (background == base && letter == 0) return false; // its emoji or digits only: no letters to learn from
+        int[] was = { base, text, key, side, accent };
         base = background;
         boolean dark = Color.luminance(base) < 0.4f;
-        accent = getContext().getColor(dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_600);
-        onAccent = getContext().getColor(dark ? android.R.color.system_accent1_800 : android.R.color.system_accent1_0);
         text = getContext().getColor(dark ? android.R.color.system_neutral1_100 : android.R.color.system_neutral1_900);
         dim = mix(base, text, 0.65f);
-        key = mix(base, dark ? Color.WHITE : Color.BLACK, 0.09f);
-        special = mix(base, accent, 0.22f);
+        // some themes have keys without a face, and an enter key like the others
+        key = Color.alpha(letter) == 0 || letter == base ? mix(base, dark ? Color.WHITE : Color.BLACK, 0.09f) : letter;
+        side = Color.alpha(delete) == 0 || delete == base ? key : delete;
+        accent = Color.alpha(enter) < 255 || enter == base || enter == letter || enter == delete ? getContext().getColor(dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_600) : enter;
+        onAccent = getContext().getColor(Color.luminance(accent) > 0.35f ? android.R.color.system_accent1_900 : android.R.color.system_accent1_0);
+        special = accent & 0xffffff | 0x38000000;
+        return !Arrays.equals(was, new int[] { base, text, key, side, accent });
     }
 
     // ---- our pages
@@ -491,7 +536,6 @@ final class Deck extends FrameLayout {
     private void build() {
         removeAllViews();
         panel = new FrameLayout(getContext());
-        panel.setBackgroundColor(base);
         panel.setClickable(true); // nothing of the keyboard below gets a touch
         page = new LinearLayout(getContext());
         page.setOrientation(LinearLayout.VERTICAL);
@@ -506,7 +550,7 @@ final class Deck extends FrameLayout {
         addView(result, new LayoutParams(0, 0, Gravity.TOP | Gravity.LEFT));
         result.setVisibility(GONE);
         entry = label("NextBoard", 14, text);
-        entry.setCompoundDrawablesRelativeWithIntrinsicBounds(Sign.before(this, Sign.KEYS, text, 20), null, null, null);
+        entry.setCompoundDrawablesRelativeWithIntrinsicBounds(Sign.before(this, Sign.LOGO, text, 22), null, null, null);
         entry.setPadding(dp(15), 0, dp(15), 0);
         entry.setBackground(face(key, 22));
         entry.setOnClickListener(v -> openFromGboard(ALL));
@@ -534,6 +578,10 @@ final class Deck extends FrameLayout {
         if (n >= 0) spaceCursor.stop();
         Log.i(Start.TAG, "page " + n);
         open = n;
+        choosing = false;
+        twice = null;
+        if (n == ALL) inBar();
+        if (n >= 0 && n != ALL) used = n;
         if (page.getChildCount() > 1) page.removeViewAt(1);
         panel.setVisibility(n < 0 ? GONE : VISIBLE);
         tabs.setVisibility(n == SYMBOLS ? GONE : VISIBLE); // it has its own
@@ -542,30 +590,89 @@ final class Deck extends FrameLayout {
         changed();
     }
     private void go(int n) { if (n != FONTS) { show(n); return; } int from = open; show(-1); editor.search(FONTS, from); }
-    /** As Gboard's menu, two beside each other. */
+    /** The first page: what was copied last, and all pages by name. */
     private View allPages() {
         LinearLayout all = new LinearLayout(getContext());
         all.setOrientation(LinearLayout.VERTICAL);
-        all.setPadding(dp(14), dp(2), dp(14), dp(2));
-        for (int i = 0; i < PAGES.length; i += 2) {
+        Rect r = place();
+        boolean high = r != null && r.height() > dp(230);
+        if (twice != null) {
+            LinearLayout ask = new LinearLayout(getContext());
+            ask.setPadding(dp(8), 0, 0, 0);
+            TextView t = label(say("Gboard has %s in the bar already. Add it again?", "Gboard خودش «%s» را در نوار دارد. باز هم اضافه شود؟").replace("%s", name(twice)), 13, text);
+            t.setSingleLine(false);
+            t.setMaxLines(2);
+            t.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            ask.addView(t, new LinearLayout.LayoutParams(0, -1, 1));
+            tab(ask, say("No", "نه"), key, text, () -> { twice = null; choose(true); });
+            tab(ask, say("Add", "اضافه شود"), accent, onAccent, () -> bar(twice));
+            all.addView(ask, new LinearLayout.LayoutParams(-1, dp(high ? 56 : 36)));
+        } else if (choosing) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(high ? 50 : 34));
+            p.setMargins(dp(3), 0, dp(3), dp(high ? 6 : 2));
+            boolean on = bar.equals(FIRST);
+            TextView t = label(say("NextBoard, this page", "NextBoard، همین صفحه"), 14, on ? onAccent : text);
+            t.setBackground(face(on ? accent : key, 14));
+            t.setSelected(on);
+            t.setOnClickListener(v -> { tick(v); bar(FIRST); });
+            all.addView(t, p);
+        } else if (high) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(56));
+            p.setMargins(-dp(5), 0, -dp(5), 0); // the row has room at its ends, and is to begin where the tiles do
+            all.addView(clips.results(), p);
+            clips.find("");
+        }
+        for (int i = 0; i < 8; i += 4) {
             LinearLayout row = new LinearLayout(getContext());
-            for (int n = i; n < i + 2; n++) {
-                TextView t = label(n < PAGES.length ? say(PAGES[n][0], PAGES[n][1]) : "", 15, text);
+            for (int n = i; n < i + 4; n++) {
+                String tool = n < PAGES.length ? PAGES[n][0] : SMILES; // Gboard's own, also where the app says no to it
+                boolean on = choosing && bar.equals(tool);
+                LinearLayout t = new LinearLayout(getContext());
+                t.setOrientation(LinearLayout.VERTICAL);
+                t.setGravity(Gravity.CENTER);
+                View icon = new View(getContext());
+                icon.setBackground(Sign.before(this, sign(tool), on ? onAccent : text, 28));
+                LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(dp(28), dp(28));
+                at.bottomMargin = dp(5);
+                t.addView(icon, at);
+                t.addView(label(name(tool), 13, on ? onAccent : text));
+                t.setBackground(face(on ? accent : key, 14));
+                t.setContentDescription(name(tool));
+                t.setSelected(on);
+                t.setOnClickListener(v -> { tick(v); if (choosing) pick(tool); else open(tool); });
+                t.setOnLongClickListener(v -> { pick(tool); return true; });
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
-                p.setMargins(dp(4), dp(3), dp(4), dp(3));
+                p.setMargins(dp(3), dp(3), dp(3), dp(3));
                 row.addView(t, p);
-                if (n == PAGES.length) break;
-                int to = n;
-                t.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-                t.setCompoundDrawablesRelativeWithIntrinsicBounds(Sign.before(this, PAGES[n][2], text, 24), null, null, null);
-                t.setCompoundDrawablePadding(dp(12));
-                t.setPadding(dp(16), 0, dp(12), 0);
-                t.setBackground(face(key, 24));
-                t.setOnClickListener(v -> { tick(v); go(to); });
             }
             all.addView(row, new LinearLayout.LayoutParams(-1, 0, 1));
         }
         return all;
+    }
+    private static int page(String tool) { for (int i = 0; i < PAGES.length; i++) if (PAGES[i][0].equals(tool)) return i; return tool.equals(FIRST) ? ALL : -1; }
+    static String name(String tool) { int n = page(tool); return n == ALL ? FIRST : n < 0 ? say("Emoji", "ایموجی") : say(PAGES[n][0], PAGES[n][1]); }
+    static String sign(String tool) { int n = page(tool); return n == ALL ? Sign.LOGO : n < 0 ? Sign.SMILE : PAGES[n][2]; }
+    void open(String tool) {
+        int n = page(tool);
+        if (n >= 0) go(n); else if (open >= 0) leaveSymbols(true); else pictureThenEmoji();
+    }
+    private void pick(String tool) {
+        if (bar.equals(tool) || !has.contains(SAME.getOrDefault(tool, ""))) { bar(tool); return; }
+        twice = tool;
+        choose(true);
+    }
+    /** From now on this is what stands in Gboard's bar. */
+    private void bar(String tool) {
+        bar = tool;
+        twice = null;
+        work.execute(() -> { try { Files.write(new File(ime.getFilesDir(), "nextboard.bar").toPath(), List.of(tool)); } catch (Exception e) { Log.e(Start.TAG, "bar", e); } });
+        choose(true);
+    }
+    private void choose(boolean on) {
+        choosing = on;
+        page.removeViewAt(1);
+        page.addView(allPages(), new LinearLayout.LayoutParams(-1, 0, 1));
+        refreshBar();
     }
     boolean isOpen(int n) { return open == n; }
     /** Where our page begins on the screen. */
@@ -575,6 +682,7 @@ final class Deck extends FrameLayout {
     boolean goBack() {
         if (editor.shown()) return editor.back();
         if (open < 0) return false;
+        if (choosing) { boolean asked = twice != null; twice = null; choose(asked); return true; }
         if (open == 0 && clips.stop() || open == SCAN && scan.stop()) return true;
         show(-1);
         return true;
@@ -590,6 +698,17 @@ final class Deck extends FrameLayout {
         tabs.setLayoutDirection(LAYOUT_DIRECTION_LTR);
         boolean left = "1".equals(Settings.read(ime).get("left"));
         if (left) tab(tabs, "ABC", 0, text, () -> show(-1));
+        else home(tabs);
+        if (open == ALL) {
+            TextView t = label(choosing ? say("Beside the microphone", "کنار میکروفون") : FIRST, 16, text);
+            t.setGravity(Gravity.CENTER_VERTICAL | (left ? Gravity.RIGHT : Gravity.LEFT));
+            t.setPadding(dp(4), 0, dp(4), 0);
+            tabs.addView(t, new LinearLayout.LayoutParams(0, -1, 1));
+            if (choosing) { tab(tabs, say("Done", "تمام"), accent, onAccent, () -> { twice = null; choose(false); }); return; }
+            name(tab(tabs, Sign.PENCIL, 0, text, () -> choose(true)), say("Change the icon in the bar", "تغییر آیکون نوار"));
+            end(left);
+            return;
+        }
         LinearLayout pages = new LinearLayout(getContext());
         for (int i = 0; i < PAGES.length; i++) {
             int n = i;
@@ -598,10 +717,10 @@ final class Deck extends FrameLayout {
             t.setSelected(open == i);
             t.setPadding(0, 0, 0, 0);
             t.setTextSize(17);
-            t.setMinWidth(dp(38));
+            t.setMinWidth(dp(32));
             LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) t.getLayoutParams();
             p.weight = 1;
-            p.setMargins(dp(3), dp(3), dp(3), dp(3));
+            p.setMargins(dp(2), dp(3), dp(2), dp(3));
         }
         HorizontalScrollView h = new HorizontalScrollView(getContext()); // on a small keyboard, or beside modifiers
         View now = open >= 0 && open < pages.getChildCount() ? pages.getChildAt(open) : null;
@@ -614,9 +733,14 @@ final class Deck extends FrameLayout {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
         p.setMargins(dp(2), dp(4), dp(2), dp(4));
         tabs.addView(h, p);
+        end(left);
+    }
+    /** To the first page, across from the letters. */
+    private void home(LinearLayout to) { name(tab(to, Sign.LOGO, 0, text, () -> show(ALL)), "NextBoard"); }
+    private void end(boolean left) {
         for (int m : Keys.MODIFIERS) if ((keys.meta() & m) != 0) tab(tabs, Keys.name(m), special, text, () -> keys.drop(m));
         if (keys.all()) tab(tabs, say("All", "همه"), special, text, keys::nothing);
-        if (!left) tab(tabs, "ABC", 0, text, () -> show(-1));
+        if (left) home(tabs); else tab(tabs, "ABC", 0, text, () -> show(-1));
     }
     TextView tab(LinearLayout to, String label, int fill, int color, Runnable go) {
         TextView t = label(label, 14, color);

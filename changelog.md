@@ -1,5 +1,27 @@
 # NextBoard changelog
 
+## v1.0.16
+### Clipboard
+* **Only the link:** links, numbers and emails have a button on their clip. One tap pastes just that
+* **Filters:** icons above the clips show only links, numbers, emails, pictures, pinned, short words or locked items
+* **Short words:** name a clip addr, type addr in any app, and it is one tap away
+* **Locked clips:** hidden until you use your fingerprint or PIN (included in backups too)
+* **Undo:** a deleted clip can come back for a few seconds
+
+### Typing
+* **Wrong language?** Change it and tap once, your last words are typed again with the right letters
+* **5/6** shows its result while you type, like other sums
+
+### Look
+* **First page:** your last clips and all tools in one place. Hold the button beside the microphone
+* **Your own button:** a tap opens the PC keys as before, or pick any tool on the first page with the pencil icon
+* **Your theme:** the pages match the background and key colors of your Gboard
+* **Icons** for cut, copy, paste and undo on the Edit page
+
+### More
+* **10 new languages:** Turkish, Arabic, Russian, Spanish, Portuguese, Indonesian, Hindi, German, French and Chinese, including all custom app and spacebar cursor settings
+* **About and Report a problem:** version and links at the top of the settings page, plus a diagnostic report file in Download under Backup
+
 ## v1.0.15
 ### New
 * Merged upstream v1.0.6 features: inline Calculator above the letters (`12*8` shows `96` and `12*8=96`), a full Calculator page (`√ π × ÷ ^ ² ! %`, `sin`, `cos`, `tan`, `log`, `ln`, Persian and Arabic digits), NextBoard entry in Gboard's menu with all pages by name, automatic clip expiration after 1, 7, or 30 days, Edit page case toggle (`Aa`), start/end of text, `Del`, and Copy-all when nothing is selected

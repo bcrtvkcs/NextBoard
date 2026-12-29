@@ -45,14 +45,14 @@ final class Calc {
                 String n = names[i];
                 char c = n.charAt(0);
                 if (c == '⌫') {
-                    TextView t = keys.key(Sign.BACK, deck.special, true, this::erase);
+                    TextView t = keys.key(Sign.BACK, deck.side, true, this::erase);
                     t.setContentDescription(Deck.say("Delete", "پاک کردن"));
                     k[i] = t;
                     continue;
                 }
                 String s = !persian ? n : c >= '0' && c <= '9' ? "" + (char) ('۰' + c - '0') : c == '.' ? "٫" : n;
                 // the minus every app knows
-                k[i] = keys.key(s, i > 2 && i < 6 ? deck.key : deck.special, i > 2 && i < 6, () -> type(n.length() > 1 ? n + "(" : c == '−' ? "-" : s));
+                k[i] = keys.key(s, i > 2 && i < 6 ? deck.key : deck.side, i > 2 && i < 6, () -> type(n.length() > 1 ? n + "(" : c == '−' ? "-" : s));
             }
             keys.row(p, k);
         }

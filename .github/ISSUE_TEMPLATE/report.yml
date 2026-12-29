@@ -5,7 +5,7 @@ body:
     id: what
     attributes:
       label: What happens
-      description: What you did, what you saw, and in which app. Please leave private texts out of pictures of the clipboard.
+      description: What you did, what you saw, and in which app. Please leave private texts out of pictures of the clipboard. The settings page of NextBoard writes a report into Download (Backup, "Write a report"), please add that file here.
     validations:
       required: true
   - type: input

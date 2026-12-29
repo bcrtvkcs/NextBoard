@@ -1,0 +1,240 @@
+# Turkish. The English | how it is said here. %s, %1 and %2 stay
+Delete | Sil
+If no picture comes, this app takes none here | Resim gelmezse bu uygulama burada resim almıyor
+End selecting | Seçimi bitir
+All | Tümü
+Copy | Kopyala
+Paste | Yapıştır
+Delete? | Silinsin mi?
+Deleted | Silindi
+Undo | Geri al
+Links | Bağlantılar
+Numbers | Numaralar
+Emails | E-postalar
+Pictures | Resimler
+Pinned | Sabitlenen
+Short words | Kısa sözcükler
+Locked | Kilitli
+Set a PIN or fingerprint on your phone first | Önce telefonunuza PIN veya parmak izi koyun
+Only behind Locked now, with your fingerprint or PIN | Artık yalnızca Kilitli bölümünde, parmak iziniz veya PIN ile
+One word, without spaces | Tek sözcük, boşluksuz
+One more letter | Bir harf daha
+Another clip has this word. It goes to this one | Bu sözcük başka bir metnin. Buna geçiyor
+Like addr. Type it anywhere and the clip is offered | Örneğin adr. Herhangi bir yere yazın, metin önerilir
+Type it anywhere and the clip is offered above the letters | Herhangi bir yere yazın, metin harflerin üstünde önerilir
+Too long to copy together | Birlikte kopyalamak için çok uzun
+What you copy shows up here | Kopyaladıklarınız burada görünür
+Nothing found | Bir şey bulunamadı
+Search clips | Metinlerde ara
+Picture | Resim
+Only hidden characters | Yalnızca gizli karakterler
+What you copy stays here | Kopyaladıklarınız burada kalır
+%s characters | %s karakter
+Edit | Düzenle
+Unpin | Sabitleme
+Pin | Sabitle
+Select | Seç
+Short word | Kısa sözcük
+Unlock | Kilidi aç
+Lock | Kilitle
+Just now | Az önce
+Clipboard | Pano
+Keys | Tuşlar
+Symbols | Simgeler
+Fonts | Yazı tipleri
+Scan | Tara
+Calculator | Hesap makinesi
+Gboard has %s in the bar already. Add it again? | %s, Gboard çubuğunda zaten var. Yine de eklensin mi?
+No | Hayır
+Add | Ekle
+NextBoard, this page | NextBoard, bu sayfa
+Emoji | Emoji
+Beside the microphone | Mikrofonun yanında
+Done | Tamam
+Change the icon in the bar | Çubuktaki simgeyi değiştir
+Close | Kapat
+Save | Kaydet
+Cancel | Vazgeç
+Cut | Kes
+Select all | Tümünü seç
+Type, then tap a style | Yazın, sonra bir stile dokunun
+Search symbols | Simge ara
+Select all first. Only what you typed since the last Enter can be copied, with suggestions in Termux turned on | Önce Tümünü seç. Yalnızca son Enter'dan sonra yazdıklarınız kopyalanır, Termux'ta öneriler açıksa
+Word ← | Sözcük ←
+Word → | Sözcük →
+Redo | Yinele
+Line start | Satır başı
+Line end | Satır sonu
+Upper or lower case | Büyük veya küçük harf
+Text start | Metin başı
+Text end | Metin sonu
+Open your locked clips | Kilitli metinlerinizi açın
+Type it again here | Burada yeniden yaz
+Type it again in %s | Yeniden yaz: %s
+Back | Geri
+Read text | Metni oku
+Write all | Hepsini yaz
+Camera | Kamera
+This screen | Bu ekran
+Last app | Önceki uygulama
+Show my pictures here | Resimlerimi burada göster
+Android does not allow it | Android buna izin vermiyor
+No pictures on this phone | Bu telefonda resim yok
+The camera does not open. Another app may be using it | Kamera açılmıyor. Başka bir uygulama kullanıyor olabilir
+Point at a code | Bir koda doğrultun
+Reading | Okunuyor
+Google is fetching its reader. Try again in a minute | Google okuyucusunu indiriyor. Bir dakika sonra yeniden deneyin
+This needs the root part of NextBoard. Start the phone again once | Bunun için NextBoard'un root bölümü gerekir. Telefonu bir kez yeniden başlatın
+That did not work | Olmadı
+There is no picture of the app before. It was closed, or it allows none | Önceki uygulamanın görüntüsü yok. Kapatılmış ya da izin vermiyor
+No code and no text found. In pictures only Latin letters can be read | Kod da metin de bulunamadı. Resimlerde yalnızca Latin harfleri okunur
+Tap to write | Yazmak için dokunun
+Code | Kod
+Recent | Son kullanılan
+Type a name, like heart or arrow | İngilizce bir ad yazın, heart veya arrow gibi
+Coding | Kodlama
+Math | Matematik
+Greek | Yunanca
+Arrows | Oklar
+Ticks and marks | Tikler ve işaretler
+Quotes and brackets | Tırnaklar ve parantezler
+Units | Birimler
+Money | Para
+Persian and Arabic | Farsça ve Arapça
+Shapes | Şekiller
+Hearts and stars | Kalpler ve yıldızlar
+Cute | Sevimli
+Flowers and weather | Çiçekler ve hava
+Hands and things | Eller ve eşyalar
+Computer | Bilgisayar
+Lines and dividers | Çizgiler ve ayraçlar
+Music | Müzik
+Chess, cards and dice | Satranç, kart ve zar
+Zodiac and planets | Burçlar ve gezegenler
+Small letters | Küçük harfler
+Fancy letters | Süslü harfler
+Letters in circles and boxes | Daire ve kutuda harfler
+Letters with accents | Aksanlı harfler
+Cyrillic | Kiril
+Phonetic | Fonetik
+More math | Daha çok matematik
+More arrows | Daha çok ok
+Boxes and Braille | Kutular ve Braille
+More signs | Daha çok işaret
+More Arabic letters | Daha çok Arap harfi
+Japanese | Japonca
+I Ching and runes | I Ching ve runlar
+Egyptian pictures | Mısır resimleri
+Everything else | Geri kalan her şey
+Not saved. Open this page from your root app, with Gboard installed | Kaydedilmedi. Bu sayfayı root uygulamanızdan açın, Gboard da yüklü olsun
+Typing | Yazma
+Look | Görünüm
+Backup | Yedek
+Meet at 18:30 by the blue door | 18:30'da mavi kapının önünde buluşalım
+How many clips to keep | Kaç metin saklansın
+No limit | Sınırsız
+With a limit, the oldest go when you copy something new. | Sınır varsa yeni bir şey kopyaladığınızda en eskiler silinir.
+How long to keep them | Ne kadar saklansın
+Always | Her zaman
+1 day | 1 gün
+7 days | 7 gün
+30 days | 30 gün
+Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | Daha eskiler panoyu bir sonraki açışınızda silinir. Sabitlenen, kilitli ve kısa sözcüğü olan metinler hep kalır.
+Screenshots | Ekran görüntüleri
+Keep screenshots too | Ekran görüntülerini de sakla
+Each new one, right away. Gboard needs to see your pictures for it | Her yenisi, hemen. Bunun için Gboard'un resimlerinizi görmesi gerekir
+When you tap a clip | Bir metne dokununca
+It is typed | Yazılır
+Also in apps that do not let you paste | Yapıştırmaya izin vermeyen uygulamalarda da
+It is pasted by Android | Android yapıştırır
+Apps see a normal paste. The clip is then in Android's clipboard too | Uygulamalar normal bir yapıştırma görür. Metin Android'in panosuna da geçer
+In every app | Her uygulamada
+Type a sum and its result stands above the letters, alone and with the sum. Tap one to write it | Bir işlem yazın, sonucu harflerin üstünde görünür, tek başına ve işlemle birlikte. Yazmak için birine dokunun
+Typed in the wrong language | Yanlış dilde yazılan
+Change the language right after, and one tap types the last words again with the right letters | Hemen ardından dili değiştirin, tek dokunuşla son sözcükler doğru harflerle yeniden yazılır
+ABC on the left | ABC solda
+The way back to the letters, for the left hand | Harflere dönüş, sol el için
+Only letters | Yalnızca harfler
+As Gboard does it by itself | Gboard'un kendi yaptığı gibi
+With suggestions | Önerilerle
+Tap a word to write it. Nothing changes by itself | Yazmak için sözcüğe dokunun. Kendiliğinden bir şey değişmez
+With suggestions and correction | Öneriler ve düzeltmeyle
+Typing mistakes are corrected after a space, sometimes in commands too | Yazım hataları boşluktan sonra düzeltilir, bazen komutlarda da
+Microphone | Mikrofon
+Gboard then also learns the words you type there, and that can be a password | O zaman Gboard orada yazdığınız sözcükleri de öğrenir, aralarında bir parola olabilir
+The next key or paste then replaces the whole line. Select all on the Edit page does the same without this | Sonraki tuş veya yapıştırma tüm satırın yerine geçer. Düzenle sayfasındaki Tümünü seç bunu bu ayar olmadan da yapar
+Turn it on | Aç
+Ctrl+A no longer goes to the start of the line, use Home for that. Programs with a Ctrl+A of their own, like nano and screen, do not get it any more. | Ctrl+A artık satır başına gitmez, bunun için Home kullanın. nano ve screen gibi kendi Ctrl+A'sı olan programlar da onu artık almaz.
+Termux does not show the selection. NextBoard shows All above the letters until your next key. | Termux seçimi göstermez. NextBoard sonraki tuşa kadar harflerin üstünde Tümü yazar.
+Only for the line you type in, like in a shell or Claude Code. In vim or nano it selects nothing, and the next key can change your file. Deleted by mistake? Ctrl+Y brings it back in most programs. | Yalnızca yazdığınız satır için, shell veya Claude Code'daki gibi. vim veya nano'da hiçbir şey seçmez ve sonraki tuş dosyanızı değiştirebilir. Yanlışlıkla mı sildiniz? Çoğu programda Ctrl+Y geri getirir.
+Tabs behind the heart below the emoji | Emojilerin altındaki kalbin arkasındaki sekmeler
+Turn all on | Hepsini aç
+Turn all off | Hepsini kapat
+Letters | Harfler
+Put a .ttf or .otf file into Download, and it is listed here. It changes the keyboard, other apps show what you send in their own look. The keyboard starts anew with each choice. | Download klasörüne bir .ttf veya .otf dosyası koyun, burada görünür. Klavyeyi değiştirir, başka uygulamalar gönderdiğinizi kendi görünümünde gösterir. Her seçimde klavye yeniden başlar.
+The phone's own | Telefonunki
+This file is no font the keyboard can use | Bu dosya klavyenin kullanabileceği bir yazı tipi değil
+New backup | Yeni yedek
+Password, if you want one | Parola, isterseniz
+Save to Download | Download'a kaydet
+One file with your clips, also the locked ones, pictures, settings and fonts. Without a password anyone who gets the file can read them. A forgotten password cannot be found again. | Metinleriniz, kilitliler de, resimler, ayarlar ve yazı tipleri tek dosyada. Parola yoksa dosyayı eline geçiren herkes okuyabilir. Unutulan parola geri bulunamaz.
+Backups on this phone | Bu telefondaki yedekler
+From another phone? Put its file into Download. What is here stays, only new clips are added, and the keyboard starts anew. | Başka telefondan mı? Dosyasını Download'a koyun. Buradakiler kalır, yalnızca yeni metinler eklenir ve klavye yeniden başlar.
+Something does not work | Bir şey çalışmıyor
+Write a report | Rapor yaz
+One text file in Download, to send with your words: versions, settings, Zygisk modules and errors. No clips and nothing you typed. The keyboard starts anew for it. Look through it before you send it. | Download'da tek bir metin dosyası, açıklamanızla birlikte göndermek için: sürümler, ayarlar, Zygisk modülleri ve hatalar. İçinde kopyaladıklarınız ve yazdıklarınız yok. Bunun için klavye yeniden başlar. Göndermeden önce bir göz atın.
+In Download now: | Artık Download'da:
+This file is no backup, or it is damaged | Bu dosya yedek değil ya da bozuk
+Wrong password | Parola yanlış
+Open the keyboard once first, then try again | Önce klavyeyi bir kez açın, sonra yeniden deneyin
+It did not work. Is there enough free storage? | Olmadı. Yeterli boş alan var mı?
+Clips: %1, pictures: %2 | Metin: %1, resim: %2
+Saved. | Kaydedildi.
+, with a password | , parolalı
+Its password | Parolası
+Settings and fonts too | Ayarlar ve yazı tipleri de
+In place of what is set here | Burada ayarlı olanların yerine
+Bring back | Geri getir
+Added. | Eklendi.
+None yet | Henüz yok
+Open this page from your root app to change something | Bir şey değiştirmek için bu sayfayı root uygulamanızdan açın
+About | Hakkında
+Telegram | Telegram
+Channel | Kanal
+New versions and news | Yeni sürümler ve haberler
+Chat | Sohbet
+Questions, ideas and help | Sorular, fikirler ve yardım
+On GitHub | GitHub'da
+What is new | Yenilikler
+Source | Kaynak kod
+Free and open source | Ücretsiz ve açık kaynak
+Report a problem | Sorun bildir
+Write a report under Backup first, and add it | Önce Yedek bölümünde rapor yazın ve ekleyin
+Spacebar cursor control | Boşluk tuşuyla imleç kontrolü
+Off | Kapalı
+Use Gboard's own spacebar cursor | Gboard'un kendi boşluk tuşu imlecini kullan
+In terminals and remote apps | Terminal ve uzak masaüstü uygulamalarında
+Slide left or right on Space to move the cursor endlessly past what you just typed | Boşluk tuşunda sola veya sağa kaydırarak imleci yeni yazdıklarınızın ötesine sınırsızca taşıyın
+In all apps | Tüm uygulamalarda
+Use endless spacebar cursor sliding in every app | Her uygulamada sınırsız boşluk tuşu imleç kaydırmasını kullan
+Ctrl+A selects all in Termux | Ctrl+A Termux'ta tümünü seçer
+Select is Enter in terminals | Terminallerde Seç, Enter olsun
+For games and menus in terminals, with the arrows of the Edit page. In remote desktops Select keeps selecting text | Terminallerdeki oyunlar ve menüler için, Düzenle sayfasının oklarıyla. Uzak masaüstlerinde Seç metin seçmeyi sürdürür
+Extra apps for typing mode | Yazma modu için ek uygulamalar
+Built-in: com.termux (Terminal) and com.limelight* (Remote / PC). Add any package or prefix*. | Yerleşik: com.termux (Terminal) ve com.limelight* (Uzak / PC). Herhangi bir paket veya önek* ekleyin.
+Remote | Uzak
+Terminal | Terminal
+Pick from installed apps | Yüklü uygulamalardan seç
+Filter apps... | Uygulama ara...
+PC keys interface per app | Uygulama başına PC tuşları arayüzü
+Show Keys button only in selected apps | Tuşlar düğmesini yalnızca seçili uygulamalarda göster
+Hides the keys button in Gboard's toolbar elsewhere. When the list is empty, it stays shown everywhere | Diğer uygulamalarda Gboard araç çubuğundaki tuşlar düğmesini gizler. Liste boşsa her yerde görünür
+Open Keys page automatically in selected apps | Seçili uygulamalarda Tuşlar sayfasını otomatik aç
+Opens the PC keys page when the keyboard appears there. Tap ABC to switch to letters | Klavye bu uygulamalarda açıldığında PC tuşları sayfasını açar. Harflere geçmek için ABC tuşuna dokunun
+Apps for PC keys | PC tuşları uygulamaları
+Choose apps from your device or add a package name / prefix* (such as com.limelight*) | Cihazınızdan uygulama seçin veya paket adı / önek* (ör. com.limelight*) ekleyin
+No extra apps added yet. | Henüz ek uygulama eklenmedi.
+Remove | Kaldır
+No apps selected yet. | Henüz uygulama seçilmedi.
+No matching apps. | Eşleşen uygulama yok.
+Open this page from your root app to load installed apps. | Yüklü uygulamaları görmek için bu sayfayı root uygulamanızdan açın.

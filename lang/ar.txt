@@ -1,0 +1,240 @@
+# Arabic. The English | how it is said here. %s, %1 and %2 stay
+Delete | حذف
+If no picture comes, this app takes none here | إن لم تظهر صورة فهذا التطبيق لا يقبل الصور هنا
+End selecting | إنهاء التحديد
+All | الكل
+Copy | نسخ
+Paste | لصق
+Delete? | حذف؟
+Deleted | تم الحذف
+Undo | تراجع
+Links | روابط
+Numbers | أرقام
+Emails | عناوين بريد
+Pictures | صور
+Pinned | مثبّتة
+Short words | كلمات مختصرة
+Locked | مقفلة
+Set a PIN or fingerprint on your phone first | اضبط أولًا رمز PIN أو بصمة على هاتفك
+Only behind Locked now, with your fingerprint or PIN | صار الآن في «مقفلة» فقط، ببصمتك أو رمز PIN
+One word, without spaces | كلمة واحدة بلا مسافات
+One more letter | حرف إضافي
+Another clip has this word. It goes to this one | هذه الكلمة لمقطع آخر. ستنتقل إلى هذا المقطع
+Like addr. Type it anywhere and the clip is offered | مثل addr. اكتبها في أي مكان ويُعرض المقطع عليك
+Type it anywhere and the clip is offered above the letters | اكتبها في أي مكان ويظهر المقطع فوق الحروف
+Too long to copy together | أطول من أن يُنسخ معًا
+What you copy shows up here | ما تنسخه يظهر هنا
+Nothing found | لا نتائج
+Search clips | البحث في المقاطع
+Picture | صورة
+Only hidden characters | أحرف مخفية فقط
+What you copy stays here | ما تنسخه يبقى هنا
+%s characters | %s حرف
+Edit | تحرير
+Unpin | إلغاء التثبيت
+Pin | تثبيت
+Select | تحديد
+Short word | كلمة مختصرة
+Unlock | فتح القفل
+Lock | قفل
+Just now | الآن
+Clipboard | الحافظة
+Keys | المفاتيح
+Symbols | الرموز
+Fonts | الخطوط
+Scan | مسح
+Calculator | الآلة الحاسبة
+Gboard has %s in the bar already. Add it again? | «%s» موجود في شريط Gboard أصلًا. هل تضيفه مرة أخرى؟
+No | لا
+Add | إضافة
+NextBoard, this page | NextBoard، هذه الصفحة
+Emoji | إيموجي
+Beside the microphone | بجانب الميكروفون
+Done | تم
+Change the icon in the bar | تغيير الأيقونة في الشريط
+Close | إغلاق
+Save | حفظ
+Cancel | إلغاء
+Cut | قص
+Select all | تحديد الكل
+Type, then tap a style | اكتب ثم اضغط على نمط
+Search symbols | البحث في الرموز
+Select all first. Only what you typed since the last Enter can be copied, with suggestions in Termux turned on | اضغط «تحديد الكل» أولًا. لا يُنسخ إلا ما كتبته بعد آخر Enter، مع تفعيل الاقتراحات في Termux
+Word ← | كلمة ←
+Word → | كلمة →
+Redo | إعادة
+Line start | أول السطر
+Line end | آخر السطر
+Upper or lower case | أحرف كبيرة أو صغيرة
+Text start | أول النص
+Text end | آخر النص
+Open your locked clips | افتح مقاطعك المقفلة
+Type it again here | اكتبها مجددًا هنا
+Type it again in %s | اكتبها مجددًا بـ %s
+Back | رجوع
+Read text | قراءة النص
+Write all | كتابة الكل
+Camera | الكاميرا
+This screen | هذه الشاشة
+Last app | التطبيق السابق
+Show my pictures here | عرض صوري هنا
+Android does not allow it | أندرويد لا يسمح بذلك
+No pictures on this phone | لا صور على هذا الهاتف
+The camera does not open. Another app may be using it | الكاميرا لا تفتح. ربما يستخدمها تطبيق آخر
+Point at a code | وجّه الكاميرا نحو رمز
+Reading | جارٍ القراءة
+Google is fetching its reader. Try again in a minute | Google يجلب قارئه الآن. حاول مرة أخرى بعد دقيقة
+This needs the root part of NextBoard. Start the phone again once | يحتاج هذا إلى جزء الروت من NextBoard. أعد تشغيل الهاتف مرة واحدة
+That did not work | لم ينجح ذلك
+There is no picture of the app before. It was closed, or it allows none | لا صورة للتطبيق السابق. إما أنه أُغلق أو أنه لا يسمح بذلك
+No code and no text found. In pictures only Latin letters can be read | لم يُعثر على رمز ولا نص. في الصور تُقرأ الحروف اللاتينية فقط
+Tap to write | اضغط للكتابة
+Code | رمز
+Recent | الأخيرة
+Type a name, like heart or arrow | اكتب اسمًا بالإنجليزية، مثل heart أو arrow
+Coding | برمجة
+Math | رياضيات
+Greek | يونانية
+Arrows | أسهم
+Ticks and marks | علامات صح وخطأ
+Quotes and brackets | اقتباس وأقواس
+Units | وحدات
+Money | عملات
+Persian and Arabic | فارسية وعربية
+Shapes | أشكال
+Hearts and stars | قلوب ونجوم
+Cute | لطيفة
+Flowers and weather | زهور وطقس
+Hands and things | أيدٍ وأشياء
+Computer | حاسوب
+Lines and dividers | خطوط وفواصل
+Music | موسيقى
+Chess, cards and dice | شطرنج وورق ونرد
+Zodiac and planets | أبراج وكواكب
+Small letters | حروف صغيرة
+Fancy letters | حروف مزخرفة
+Letters in circles and boxes | حروف في دوائر ومربعات
+Letters with accents | حروف بعلامات
+Cyrillic | سيريلية
+Phonetic | صوتيات
+More math | رياضيات أكثر
+More arrows | أسهم أكثر
+Boxes and Braille | مربعات وبرايل
+More signs | علامات أكثر
+More Arabic letters | حروف عربية أكثر
+Japanese | يابانية
+I Ching and runes | إي تشينغ ورونية
+Egyptian pictures | صور مصرية
+Everything else | كل ما بقي
+Not saved. Open this page from your root app, with Gboard installed | لم يُحفظ. افتح هذه الصفحة من تطبيق الروت، مع وجود Gboard
+Typing | الكتابة
+Look | المظهر
+Backup | احتياطي
+Meet at 18:30 by the blue door | نلتقي الساعة 18:30 عند الباب الأزرق
+How many clips to keep | كم مقطعًا يُحفظ
+No limit | بلا حد
+With a limit, the oldest go when you copy something new. | مع وجود حد، تُحذف الأقدم كلما نسخت شيئًا جديدًا.
+How long to keep them | كم تبقى
+Always | دائمًا
+1 day | يوم واحد
+7 days | 7 أيام
+30 days | 30 يومًا
+Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | الأقدم من ذلك تُحذف عند فتح الحافظة في المرة التالية. المقاطع المثبّتة والمقفلة والتي لها كلمة مختصرة تبقى دائمًا.
+Screenshots | لقطات الشاشة
+Keep screenshots too | احفظ لقطات الشاشة أيضًا
+Each new one, right away. Gboard needs to see your pictures for it | كل لقطة جديدة فورًا. يحتاج Gboard إلى رؤية صورك لذلك
+When you tap a clip | عند الضغط على مقطع
+It is typed | يُكتب كتابةً
+Also in apps that do not let you paste | حتى في التطبيقات التي لا تسمح باللصق
+It is pasted by Android | يلصقه أندرويد
+Apps see a normal paste. The clip is then in Android's clipboard too | ترى التطبيقات لصقًا عاديًا. ويصبح المقطع في حافظة أندرويد أيضًا
+In every app | في كل التطبيقات
+Type a sum and its result stands above the letters, alone and with the sum. Tap one to write it | اكتب عملية حسابية فيظهر ناتجها فوق الحروف، وحده ومع العملية. اضغط على أحدهما لكتابته
+Typed in the wrong language | مكتوب باللغة الخطأ
+Change the language right after, and one tap types the last words again with the right letters | غيّر اللغة مباشرة بعدها، وبضغطة واحدة تُكتب آخر الكلمات مجددًا بالحروف الصحيحة
+ABC on the left | زر ABC على اليسار
+The way back to the letters, for the left hand | للعودة إلى الحروف باليد اليسرى
+Only letters | حروف فقط
+As Gboard does it by itself | كما يفعل Gboard من نفسه
+With suggestions | مع اقتراحات
+Tap a word to write it. Nothing changes by itself | اضغط على كلمة لكتابتها. لا يتغير شيء من تلقاء نفسه
+With suggestions and correction | مع اقتراحات وتصحيح
+Typing mistakes are corrected after a space, sometimes in commands too | تُصحَّح أخطاء الكتابة بعد المسافة، وأحيانًا في الأوامر أيضًا
+Microphone | الميكروفون
+Gboard then also learns the words you type there, and that can be a password | عندها يتعلم Gboard أيضًا الكلمات التي تكتبها هناك، وقد تكون بينها كلمة مرور
+The next key or paste then replaces the whole line. Select all on the Edit page does the same without this | المفتاح التالي أو اللصق يحل عندها محل السطر كله. «تحديد الكل» في صفحة «تحرير» يفعل الشيء نفسه دون هذا الخيار
+Turn it on | تفعيل
+Ctrl+A no longer goes to the start of the line, use Home for that. Programs with a Ctrl+A of their own, like nano and screen, do not get it any more. | لن ينتقل Ctrl+A إلى أول السطر بعد الآن، استخدم Home لذلك. والبرامج التي لها Ctrl+A خاص بها، مثل nano و screen، لن يصلها.
+Termux does not show the selection. NextBoard shows All above the letters until your next key. | لا يعرض Termux التحديد. يعرض NextBoard كلمة «الكل» فوق الحروف حتى المفتاح التالي.
+Only for the line you type in, like in a shell or Claude Code. In vim or nano it selects nothing, and the next key can change your file. Deleted by mistake? Ctrl+Y brings it back in most programs. | للسطر الذي تكتب فيه فقط، كما في shell أو Claude Code. في vim أو nano لا يحدد شيئًا، وقد يغيّر المفتاح التالي ملفك. حذفت بالخطأ؟ Ctrl+Y يعيده في معظم البرامج.
+Tabs behind the heart below the emoji | الأقسام خلف القلب أسفل الإيموجي
+Turn all on | تشغيل الكل
+Turn all off | إيقاف الكل
+Letters | الحروف
+Put a .ttf or .otf file into Download, and it is listed here. It changes the keyboard, other apps show what you send in their own look. The keyboard starts anew with each choice. | ضع ملف ‎.ttf أو ‎.otf في Download فيظهر هنا. يغيّر شكل لوحة المفاتيح، أما التطبيقات الأخرى فتعرض ما ترسله بشكلها هي. تبدأ لوحة المفاتيح من جديد مع كل اختيار.
+The phone's own | خط الهاتف نفسه
+This file is no font the keyboard can use | هذا الملف ليس خطًا تستطيع لوحة المفاتيح استخدامه
+New backup | نسخة احتياطية جديدة
+Password, if you want one | كلمة مرور إن أردت
+Save to Download | حفظ في Download
+One file with your clips, also the locked ones, pictures, settings and fonts. Without a password anyone who gets the file can read them. A forgotten password cannot be found again. | ملف واحد فيه مقاطعك، حتى المقفلة، والصور والإعدادات والخطوط. بلا كلمة مرور يستطيع كل من يحصل على الملف قراءتها. وكلمة المرور المنسية لا يمكن استرجاعها.
+Backups on this phone | النسخ الاحتياطية على هذا الهاتف
+From another phone? Put its file into Download. What is here stays, only new clips are added, and the keyboard starts anew. | من هاتف آخر؟ ضع ملفه في Download. كل ما هو هنا يبقى، وتُضاف المقاطع الجديدة فقط، وتبدأ لوحة المفاتيح من جديد.
+Something does not work | شيء ما لا يعمل
+Write a report | كتابة تقرير
+One text file in Download, to send with your words: versions, settings, Zygisk modules and errors. No clips and nothing you typed. The keyboard starts anew for it. Look through it before you send it. | ملف نصي واحد في Download ترسله مع شرحك: الإصدارات والإعدادات ووحدات Zygisk والأخطاء. لا مقاطع فيه ولا أي شيء كتبته. تبدأ لوحة المفاتيح من جديد لأجله. اطّلع عليه قبل إرساله.
+In Download now: | موجود الآن في Download:
+This file is no backup, or it is damaged | هذا الملف ليس نسخة احتياطية أو أنه تالف
+Wrong password | كلمة المرور خاطئة
+Open the keyboard once first, then try again | افتح لوحة المفاتيح مرة أولًا ثم حاول من جديد
+It did not work. Is there enough free storage? | لم ينجح ذلك. هل توجد مساحة كافية؟
+Clips: %1, pictures: %2 | المقاطع: %1، الصور: %2
+Saved. | تم الحفظ.
+, with a password | ، بكلمة مرور
+Its password | كلمة مروره
+Settings and fonts too | الإعدادات والخطوط أيضًا
+In place of what is set here | بدل ما هو مضبوط هنا
+Bring back | استرجاع
+Added. | تمت الإضافة.
+None yet | لا شيء بعد
+Open this page from your root app to change something | افتح هذه الصفحة من تطبيق الروت لتغيير شيء
+About | حول
+Telegram | تيليجرام
+Channel | القناة
+New versions and news | الإصدارات الجديدة والأخبار
+Chat | المجموعة
+Questions, ideas and help | أسئلة وأفكار ومساعدة
+On GitHub | على GitHub
+What is new | الجديد
+Source | الكود المصدري
+Free and open source | مجاني ومفتوح المصدر
+Report a problem | الإبلاغ عن مشكلة
+Write a report under Backup first, and add it | اكتب أولًا تقريرًا في صفحة «احتياطي» وأرفقه
+Spacebar cursor control | تحريك المؤشر بمفتاح المسافة
+Off | متوقف
+Use Gboard's own spacebar cursor | استخدام مؤشر مفتاح المسافة الخاص بـ Gboard
+In terminals and remote apps | في الطرفيات وتطبيقات التحكم عن بُعد
+Slide left or right on Space to move the cursor endlessly past what you just typed | اسحب يسارًا أو يمينًا على مفتاح المسافة لتحريك المؤشر بلا حدود خارج ما كتبته للتو
+In all apps | في جميع التطبيقات
+Use endless spacebar cursor sliding in every app | استخدام تحريك المؤشر بلا حدود بمفتاح المسافة في كل تطبيق
+Ctrl+A selects all in Termux | Ctrl+A يحدد الكل في Termux
+Select is Enter in terminals | زر التحديد يعمل كـ Enter في الطرفيات
+For games and menus in terminals, with the arrows of the Edit page. In remote desktops Select keeps selecting text | للألعاب والقوائم في الطرفيات مع أسهم صفحة التحرير. في تطبيقات سطح المكتب البعيد يستمر زر التحديد في تحديد النص
+Extra apps for typing mode | تطبيقات إضافية لوضع الكتابة
+Built-in: com.termux (Terminal) and com.limelight* (Remote / PC). Add any package or prefix*. | مدمج: com.termux (طرفية) و com.limelight* (عن بُعد / حاسوب). أضف أي حزمة أو بادئة*.
+Remote | عن بُعد
+Terminal | طرفية
+Pick from installed apps | الاختيار من التطبيقات المثبتة
+Filter apps... | تصفية التطبيقات...
+PC keys interface per app | واجهة مفاتيح الحاسوب لكل تطبيق
+Show Keys button only in selected apps | إظهار زر المفاتيح في التطبيقات المحددة فقط
+Hides the keys button in Gboard's toolbar elsewhere. When the list is empty, it stays shown everywhere | يخفي زر المفاتيح من شريط أدوات Gboard في غيرها. إذا كانت القائمة فارغة يظل ظاهرًا في كل مكان
+Open Keys page automatically in selected apps | فتح صفحة المفاتيح تلقائيًا في التطبيقات المحددة
+Opens the PC keys page when the keyboard appears there. Tap ABC to switch to letters | يفتح صفحة مفاتيح الحاسوب عند ظهور لوحة المفاتيح هناك. اضغط ABC للعودة إلى الحروف
+Apps for PC keys | تطبيقات مفاتيح الحاسوب
+Choose apps from your device or add a package name / prefix* (such as com.limelight*) | اختر تطبيقات من جهازك أو أضف اسم حزمة / بادئة* (مثل com.limelight*)
+No extra apps added yet. | لم تتم إضافة تطبيقات إضافية بعد.
+Remove | إزالة
+No apps selected yet. | لم يتم تحديد أي تطبيقات بعد.
+No matching apps. | لا توجد تطبيقات مطابقة.
+Open this page from your root app to load installed apps. | افتح هذه الصفحة من تطبيق الروت لتحميل التطبيقات المثبتة.

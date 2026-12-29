@@ -1,0 +1,240 @@
+# Indonesian. The English | how it is said here. %s, %1 and %2 stay
+Delete | Hapus
+If no picture comes, this app takes none here | Kalau gambar tidak muncul, aplikasi ini tidak menerimanya di sini
+End selecting | Selesai memilih
+All | Semua
+Copy | Salin
+Paste | Tempel
+Delete? | Hapus?
+Deleted | Dihapus
+Undo | Urungkan
+Links | Tautan
+Numbers | Nomor
+Emails | Email
+Pictures | Gambar
+Pinned | Disematkan
+Short words | Kata singkat
+Locked | Terkunci
+Set a PIN or fingerprint on your phone first | Pasang dulu PIN atau sidik jari di ponselmu
+Only behind Locked now, with your fingerprint or PIN | Sekarang hanya ada di Terkunci, dengan sidik jari atau PIN
+One word, without spaces | Satu kata, tanpa spasi
+One more letter | Satu huruf lagi
+Another clip has this word. It goes to this one | Kata ini milik klip lain. Sekarang pindah ke klip ini
+Like addr. Type it anywhere and the clip is offered | Misalnya almt. Ketik di mana saja dan klipnya ditawarkan
+Type it anywhere and the clip is offered above the letters | Ketik di mana saja dan klipnya ditawarkan di atas huruf
+Too long to copy together | Terlalu panjang untuk disalin bersama
+What you copy shows up here | Yang kamu salin muncul di sini
+Nothing found | Tidak ada yang cocok
+Search clips | Cari klip
+Picture | Gambar
+Only hidden characters | Hanya karakter tersembunyi
+What you copy stays here | Yang kamu salin tetap di sini
+%s characters | %s karakter
+Edit | Edit
+Unpin | Lepas sematan
+Pin | Sematkan
+Select | Pilih
+Short word | Kata singkat
+Unlock | Buka kunci
+Lock | Kunci
+Just now | Baru saja
+Clipboard | Papan klip
+Keys | Tombol
+Symbols | Simbol
+Fonts | Font
+Scan | Pindai
+Calculator | Kalkulator
+Gboard has %s in the bar already. Add it again? | Gboard sudah punya %s di bilah. Tambahkan lagi?
+No | Tidak
+Add | Tambah
+NextBoard, this page | NextBoard, halaman ini
+Emoji | Emoji
+Beside the microphone | Di samping mikrofon
+Done | Selesai
+Change the icon in the bar | Ganti ikon di bilah
+Close | Tutup
+Save | Simpan
+Cancel | Batal
+Cut | Potong
+Select all | Pilih semua
+Type, then tap a style | Ketik, lalu ketuk satu gaya
+Search symbols | Cari simbol
+Select all first. Only what you typed since the last Enter can be copied, with suggestions in Termux turned on | Pilih semua dulu. Hanya yang diketik sejak Enter terakhir yang bisa disalin, dengan saran di Termux menyala
+Word ← | Kata ←
+Word → | Kata →
+Redo | Ulangi
+Line start | Awal baris
+Line end | Akhir baris
+Upper or lower case | Huruf besar atau kecil
+Text start | Awal teks
+Text end | Akhir teks
+Open your locked clips | Buka klip yang terkunci
+Type it again here | Ketik ulang di sini
+Type it again in %s | Ketik ulang dalam %s
+Back | Kembali
+Read text | Baca teks
+Write all | Tulis semua
+Camera | Kamera
+This screen | Layar ini
+Last app | Aplikasi tadi
+Show my pictures here | Tampilkan gambarku di sini
+Android does not allow it | Android tidak mengizinkannya
+No pictures on this phone | Tidak ada gambar di ponsel ini
+The camera does not open. Another app may be using it | Kamera tidak terbuka. Mungkin sedang dipakai aplikasi lain
+Point at a code | Arahkan ke sebuah kode
+Reading | Membaca
+Google is fetching its reader. Try again in a minute | Google sedang mengambil pembacanya. Coba lagi sebentar lagi
+This needs the root part of NextBoard. Start the phone again once | Ini butuh bagian root NextBoard. Nyalakan ulang ponsel sekali
+That did not work | Tidak berhasil
+There is no picture of the app before. It was closed, or it allows none | Tidak ada gambar aplikasi tadi. Sudah ditutup, atau tidak mengizinkannya
+No code and no text found. In pictures only Latin letters can be read | Tidak ada kode dan teks. Di gambar hanya huruf Latin yang bisa dibaca
+Tap to write | Ketuk untuk menulis
+Code | Kode
+Recent | Terbaru
+Type a name, like heart or arrow | Ketik nama dalam bahasa Inggris, seperti heart atau arrow
+Coding | Kode
+Math | Matematika
+Greek | Yunani
+Arrows | Panah
+Ticks and marks | Centang dan tanda
+Quotes and brackets | Kutip dan kurung
+Units | Satuan
+Money | Uang
+Persian and Arabic | Persia dan Arab
+Shapes | Bentuk
+Hearts and stars | Hati dan bintang
+Cute | Imut
+Flowers and weather | Bunga dan cuaca
+Hands and things | Tangan dan benda
+Computer | Komputer
+Lines and dividers | Garis dan pemisah
+Music | Musik
+Chess, cards and dice | Catur, kartu, dan dadu
+Zodiac and planets | Zodiak dan planet
+Small letters | Huruf kecil
+Fancy letters | Huruf hias
+Letters in circles and boxes | Huruf dalam lingkaran dan kotak
+Letters with accents | Huruf dengan aksen
+Cyrillic | Kiril
+Phonetic | Fonetik
+More math | Matematika lainnya
+More arrows | Panah lainnya
+Boxes and Braille | Kotak dan Braille
+More signs | Tanda lainnya
+More Arabic letters | Huruf Arab lainnya
+Japanese | Jepang
+I Ching and runes | I Ching dan rune
+Egyptian pictures | Gambar Mesir
+Everything else | Semua sisanya
+Not saved. Open this page from your root app, with Gboard installed | Tidak tersimpan. Buka halaman ini dari aplikasi root, dan Gboard harus terpasang
+Typing | Mengetik
+Look | Tampilan
+Backup | Cadangan
+Meet at 18:30 by the blue door | Ketemu jam 18:30 di dekat pintu biru
+How many clips to keep | Berapa klip yang disimpan
+No limit | Tanpa batas
+With a limit, the oldest go when you copy something new. | Dengan batas, yang paling lama hilang saat kamu menyalin yang baru.
+How long to keep them | Berapa lama disimpan
+Always | Selalu
+1 day | 1 hari
+7 days | 7 hari
+30 days | 30 hari
+Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | Yang lebih lama hilang saat papan klip dibuka berikutnya. Klip yang disematkan, terkunci, dan yang punya kata singkat selalu tetap ada.
+Screenshots | Tangkapan layar
+Keep screenshots too | Simpan tangkapan layar juga
+Each new one, right away. Gboard needs to see your pictures for it | Setiap yang baru, langsung. Untuk itu Gboard perlu melihat gambarmu
+When you tap a clip | Saat kamu mengetuk klip
+It is typed | Klip diketik
+Also in apps that do not let you paste | Juga di aplikasi yang tidak mengizinkan tempel
+It is pasted by Android | Klip ditempel oleh Android
+Apps see a normal paste. The clip is then in Android's clipboard too | Aplikasi melihat tempelan biasa. Klipnya juga masuk ke papan klip Android
+In every app | Di semua aplikasi
+Type a sum and its result stands above the letters, alone and with the sum. Tap one to write it | Ketik hitungan dan hasilnya muncul di atas huruf, sendiri dan bersama hitungannya. Ketuk salah satu untuk menulisnya
+Typed in the wrong language | Diketik dalam bahasa yang salah
+Change the language right after, and one tap types the last words again with the right letters | Ganti bahasa segera setelahnya, dan satu ketukan mengetik ulang kata terakhir dengan huruf yang benar
+ABC on the left | ABC di kiri
+The way back to the letters, for the left hand | Jalan kembali ke huruf, untuk tangan kiri
+Only letters | Hanya huruf
+As Gboard does it by itself | Seperti Gboard sendiri
+With suggestions | Dengan saran
+Tap a word to write it. Nothing changes by itself | Ketuk kata untuk menulisnya. Tidak ada yang berubah sendiri
+With suggestions and correction | Dengan saran dan koreksi
+Typing mistakes are corrected after a space, sometimes in commands too | Salah ketik diperbaiki setelah spasi, kadang juga di perintah
+Microphone | Mikrofon
+Gboard then also learns the words you type there, and that can be a password | Gboard lalu juga mempelajari kata yang kamu ketik di sana, dan itu bisa saja kata sandi
+The next key or paste then replaces the whole line. Select all on the Edit page does the same without this | Tombol berikutnya atau tempelan lalu mengganti seluruh baris. Pilih semua di halaman Edit melakukan hal yang sama tanpa ini
+Turn it on | Nyalakan
+Ctrl+A no longer goes to the start of the line, use Home for that. Programs with a Ctrl+A of their own, like nano and screen, do not get it any more. | Ctrl+A tidak lagi pergi ke awal baris, pakai Home untuk itu. Program dengan Ctrl+A sendiri, seperti nano dan screen, tidak mendapatkannya lagi.
+Termux does not show the selection. NextBoard shows All above the letters until your next key. | Termux tidak menampilkan pilihan. NextBoard menampilkan Semua di atas huruf sampai tombol berikutnya.
+Only for the line you type in, like in a shell or Claude Code. In vim or nano it selects nothing, and the next key can change your file. Deleted by mistake? Ctrl+Y brings it back in most programs. | Hanya untuk baris yang sedang kamu ketik, seperti di shell atau Claude Code. Di vim atau nano tidak ada yang dipilih, dan tombol berikutnya bisa mengubah filemu. Terhapus tidak sengaja? Ctrl+Y mengembalikannya di kebanyakan program.
+Tabs behind the heart below the emoji | Tab di balik hati di bawah emoji
+Turn all on | Nyalakan semua
+Turn all off | Matikan semua
+Letters | Huruf
+Put a .ttf or .otf file into Download, and it is listed here. It changes the keyboard, other apps show what you send in their own look. The keyboard starts anew with each choice. | Taruh file .ttf atau .otf di Download, nanti muncul di sini. Ini mengubah keyboard, aplikasi lain menampilkan kirimanmu dengan gayanya sendiri. Keyboard dimulai ulang setiap kali memilih.
+The phone's own | Bawaan ponsel
+This file is no font the keyboard can use | File ini bukan font yang bisa dipakai keyboard
+New backup | Cadangan baru
+Password, if you want one | Kata sandi, kalau mau
+Save to Download | Simpan ke Download
+One file with your clips, also the locked ones, pictures, settings and fonts. Without a password anyone who gets the file can read them. A forgotten password cannot be found again. | Satu file berisi klipmu, juga yang terkunci, gambar, setelan, dan font. Tanpa kata sandi siapa pun yang mendapat file ini bisa membacanya. Kata sandi yang lupa tidak bisa ditemukan lagi.
+Backups on this phone | Cadangan di ponsel ini
+From another phone? Put its file into Download. What is here stays, only new clips are added, and the keyboard starts anew. | Dari ponsel lain? Taruh filenya di Download. Yang ada di sini tetap ada, hanya klip baru yang ditambahkan, dan keyboard dimulai ulang.
+Something does not work | Ada yang tidak jalan
+Write a report | Buat laporan
+One text file in Download, to send with your words: versions, settings, Zygisk modules and errors. No clips and nothing you typed. The keyboard starts anew for it. Look through it before you send it. | Satu file teks di Download untuk dikirim bersama penjelasanmu: versi, setelan, modul Zygisk, dan galat. Tanpa klip dan tanpa apa pun yang kamu ketik. Keyboard dimulai ulang untuk ini. Lihat dulu sebelum dikirim.
+In Download now: | Sekarang ada di Download:
+This file is no backup, or it is damaged | File ini bukan cadangan, atau rusak
+Wrong password | Kata sandi salah
+Open the keyboard once first, then try again | Buka keyboard sekali dulu, lalu coba lagi
+It did not work. Is there enough free storage? | Tidak berhasil. Apakah ruang kosongnya cukup?
+Clips: %1, pictures: %2 | Klip: %1, gambar: %2
+Saved. | Tersimpan.
+, with a password | , dengan kata sandi
+Its password | Kata sandinya
+Settings and fonts too | Setelan dan font juga
+In place of what is set here | Menggantikan yang diatur di sini
+Bring back | Kembalikan
+Added. | Ditambahkan.
+None yet | Belum ada
+Open this page from your root app to change something | Buka halaman ini dari aplikasi root untuk mengubah sesuatu
+About | Tentang
+Telegram | Telegram
+Channel | Kanal
+New versions and news | Versi baru dan kabar
+Chat | Obrolan
+Questions, ideas and help | Pertanyaan, ide, dan bantuan
+On GitHub | Di GitHub
+What is new | Yang baru
+Source | Kode sumber
+Free and open source | Gratis dan sumber terbuka
+Report a problem | Laporkan masalah
+Write a report under Backup first, and add it | Buat dulu laporan di Cadangan, lalu lampirkan
+Spacebar cursor control | Kontrol kursor dengan spasi
+Off | Mati
+Use Gboard's own spacebar cursor | Gunakan kursor spasi bawaan Gboard
+In terminals and remote apps | Di terminal dan aplikasi jarak jauh
+Slide left or right on Space to move the cursor endlessly past what you just typed | Geser kiri atau kanan di Spasi untuk memindahkan kursor tanpa batas melewati teks yang baru diketik
+In all apps | Di semua aplikasi
+Use endless spacebar cursor sliding in every app | Gunakan geser kursor spasi tanpa batas di setiap aplikasi
+Ctrl+A selects all in Termux | Ctrl+A memilih semua di Termux
+Select is Enter in terminals | Pilih menjadi Enter di terminal
+For games and menus in terminals, with the arrows of the Edit page. In remote desktops Select keeps selecting text | Untuk gim dan menu di terminal, dengan panah di halaman Edit. Di desktop jarak jauh Pilih tetap memilih teks
+Extra apps for typing mode | Aplikasi tambahan untuk mode ketik
+Built-in: com.termux (Terminal) and com.limelight* (Remote / PC). Add any package or prefix*. | Bawaan: com.termux (Terminal) dan com.limelight* (Remote / PC). Tambahkan paket atau awalan* apa pun.
+Remote | Remote
+Terminal | Terminal
+Pick from installed apps | Pilih dari aplikasi terpasang
+Filter apps... | Cari aplikasi...
+PC keys interface per app | Tombol PC per aplikasi
+Show Keys button only in selected apps | Tampilkan tombol Tombol hanya di aplikasi terpilih
+Hides the keys button in Gboard's toolbar elsewhere. When the list is empty, it stays shown everywhere | Menyembunyikan tombol Tombol di bilah Gboard aplikasi lain. Jika daftar kosong, tetap tampil di mana saja
+Open Keys page automatically in selected apps | Buka halaman Tombol otomatis di aplikasi terpilih
+Opens the PC keys page when the keyboard appears there. Tap ABC to switch to letters | Membuka halaman tombol PC saat papan ketik muncul di sana. Ketuk ABC untuk kembali ke huruf
+Apps for PC keys | Aplikasi untuk tombol PC
+Choose apps from your device or add a package name / prefix* (such as com.limelight*) | Pilih aplikasi dari perangkat Anda atau tambahkan nama paket / awalan* (seperti com.limelight*)
+No extra apps added yet. | Belum ada aplikasi tambahan.
+Remove | Hapus
+No apps selected yet. | Belum ada aplikasi dipilih.
+No matching apps. | Tidak ada aplikasi cocok.
+Open this page from your root app to load installed apps. | Buka halaman ini dari aplikasi root Anda untuk memuat aplikasi terpasang.

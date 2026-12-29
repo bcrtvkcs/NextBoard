@@ -33,6 +33,7 @@ import android.view.inputmethod.InputContentInfo;
 import android.webkit.MimeTypeMap;
 import android.widget.CursorAdapter;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -72,6 +73,12 @@ final class Clips {
     private final ClipboardManager board;
     private final ClipboardManager.OnPrimaryClipChangedListener copied = () -> copied(null);
     private CursorAdapter list;
+    /** What is not there for good by the user's word, so a limit may take it. */
+    private static final String LOOSE = "pin=0 AND lock=0 AND name IS NULL";
+    private static final String CARD = "_id, head, size, time, pin, name, "
+        // its links, numbers and addresses, see bits()
+        + "(SELECT group_concat(kind || text, char(30)) FROM (SELECT kind, text FROM parts WHERE clip=clips._id ORDER BY kind, rowid LIMIT 8))";
+    final Lock lock;
     /** The clip whose buttons are open. */
     private long chosen = -1;
 
@@ -82,6 +89,7 @@ final class Clips {
         db = d.ime.openOrCreateDatabase("nextboard.db", Context.MODE_PRIVATE, null);
         db.execSQL("CREATE TABLE IF NOT EXISTS clips(_id INTEGER PRIMARY KEY, hash INTEGER NOT NULL, size INTEGER NOT NULL, time INTEGER NOT NULL, pin INTEGER NOT NULL DEFAULT 0, text TEXT NOT NULL)");
         db.execSQL("CREATE INDEX IF NOT EXISTS by_hash ON clips(hash)");
+        lock = new Lock(d.ime);
         d.work.execute(this::heads);
         d.work.execute(this::shots);
         d.ime.getContentResolver().registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, media);
@@ -209,9 +217,15 @@ final class Clips {
     /** The list never touches the texts themselves, which may be megabytes each: what a card shows stands in the index it is sorted by. */
     private void heads() {
         try {
-            boolean has = false;
-            try (Cursor c = db.rawQuery("PRAGMA table_info(clips)", null)) { while (c.moveToNext()) has |= c.getString(1).equals("head"); }
-            if (!has) db.execSQL("ALTER TABLE clips ADD COLUMN head TEXT");
+            Set<String> has = new HashSet<>();
+            try (Cursor c = db.rawQuery("PRAGMA table_info(clips)", null)) { while (c.moveToNext()) has.add(c.getString(1)); }
+            for (String s : new String[] { "head TEXT", "name TEXT", "lock INTEGER NOT NULL DEFAULT 0" }) if (!has.contains(s.split(" ")[0])) db.execSQL("ALTER TABLE clips ADD COLUMN " + s);
+            // links and the like, and which clips were looked at for them. They go with their clip, whoever deletes it
+            db.execSQL("CREATE TABLE IF NOT EXISTS parts(clip INTEGER NOT NULL, kind INTEGER NOT NULL, text TEXT NOT NULL)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS looked(clip INTEGER PRIMARY KEY)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS of_clip ON parts(clip)");
+            for (String[] t : new String[][] { { "gone", "DELETE" }, { "edited", "UPDATE OF text" } })
+                db.execSQL("CREATE TRIGGER IF NOT EXISTS " + t[0] + " AFTER " + t[1] + " ON clips BEGIN DELETE FROM parts WHERE clip=old._id; DELETE FROM looked WHERE clip=old._id; END");
             for (int n = 1; n > 0; ) {
                 n = 0;
                 try (Cursor c = db.rawQuery("SELECT _id, substr(text, 1, 600) FROM clips WHERE head IS NULL LIMIT 50", null)) {
@@ -219,12 +233,35 @@ final class Clips {
                 }
             }
             // saved twice by versions before 0.4
-            db.execSQL("DELETE FROM clips WHERE pin=0 AND EXISTS (SELECT 1 FROM clips b WHERE b.hash=clips.hash AND b._id<>clips._id AND b.text=clips.text AND (b.pin>0 OR b._id>clips._id))");
+            db.execSQL("DELETE FROM clips WHERE " + LOOSE + " AND EXISTS (SELECT 1 FROM clips b WHERE b.hash=clips.hash AND b._id<>clips._id AND b.text=clips.text AND (b.pin>0 OR b._id>clips._id))");
             db.execSQL("DROP INDEX IF EXISTS by_time");
-            db.execSQL("CREATE INDEX IF NOT EXISTS cards ON clips(pin DESC, time DESC, size, head)");
+            db.execSQL("DROP INDEX IF EXISTS cards");
+            db.execSQL("CREATE INDEX IF NOT EXISTS shown ON clips(lock, pin DESC, time DESC, size, head, name)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS names ON clips(name) WHERE name IS NOT NULL");
             old();
             sweep();
+            // with room between them: the first time these are all clips
+            work(this::parts);
         } catch (Throwable e) { Log.e(Start.TAG, "heads", e); }
+    }
+    /** Looks for links and the like in clips that nobody looked at yet, some at a time. */
+    private void parts() {
+        try {
+            List<Long> ids = new ArrayList<>();
+            try (Cursor c = db.rawQuery("SELECT _id FROM clips WHERE _id NOT IN (SELECT clip FROM looked) ORDER BY _id DESC LIMIT 20", null)) { while (c.moveToNext()) ids.add(c.getLong(0)); }
+            if (ids.isEmpty()) return;
+            db.beginTransaction();
+            try {
+                for (long id : ids) {
+                    String s;
+                    try (Cursor c = db.rawQuery("SELECT substr(text, 1, " + Parts.FAR + ") FROM clips WHERE _id=" + id, null)) { s = c.moveToFirst() ? c.getString(0) : ""; }
+                    for (Parts p : Parts.of(s)) db.execSQL("INSERT INTO parts VALUES(?, ?, ?)", new Object[] { id, p.kind, p.text });
+                    db.execSQL("INSERT INTO looked VALUES(" + id + ")");
+                }
+                db.setTransactionSuccessful();
+            } finally { db.endTransaction(); }
+            work(ids.size() == 20 ? this::parts : this::refresh);
+        } catch (Throwable e) { Log.e(Start.TAG, "parts", e); }
     }
     /** The first lines, without what only makes drawing hard: hidden signs, text direction tricks and towers of accents. The clip itself keeps them. */
     static String head(String s) {
@@ -256,13 +293,14 @@ final class Clips {
             ContentValues v = values(text);
             v.put("time", now);
             db.insertOrThrow("clips", null, v);
+            parts();
         } catch (Throwable e) { Log.e(Start.TAG, "save", e); }
     }
     /** The user may want no more than so many. Only with a new one, so that nothing goes away while they look or change their mind. */
     void limit() {
         try {
             int n = Integer.parseInt(Settings.read(deck.ime).getOrDefault("clips", "0"));
-            if (n > 0) db.execSQL("DELETE FROM clips WHERE pin=0 AND _id NOT IN (SELECT _id FROM clips WHERE pin=0 ORDER BY time DESC, _id DESC LIMIT " + n + ")");
+            if (n > 0) db.execSQL("DELETE FROM clips WHERE " + LOOSE + " AND _id NOT IN (SELECT _id FROM clips WHERE " + LOOSE + " ORDER BY time DESC, _id DESC LIMIT " + n + ")");
             old();
             sweep();
         } catch (Throwable e) { Log.e(Start.TAG, "limit", e); }
@@ -270,7 +308,7 @@ final class Clips {
     /** Nor any that is older than so many days. */
     private void old() {
         long days = Long.parseLong(Settings.read(deck.ime).getOrDefault("days", "0"));
-        if (days > 0) db.execSQL("DELETE FROM clips WHERE pin=0 AND time<" + (System.currentTimeMillis() - days * 86_400_000));
+        if (days > 0) db.execSQL("DELETE FROM clips WHERE " + LOOSE + " AND time<" + (System.currentTimeMillis() - days * 86_400_000));
     }
     private static ContentValues values(String text) {
         ContentValues v = new ContentValues();
@@ -280,7 +318,7 @@ final class Clips {
     /** Edited. It keeps its place; if it was deleted meanwhile it is a new one. */
     void update(long id, String text) {
         deck.work.execute(() -> {
-            try { if (db.update("clips", values(text), "_id=" + id, null) == 0) save(text); } catch (Throwable e) { Log.e(Start.TAG, "update", e); }
+            try { if (db.update("clips", values(text), "_id=" + id, null) == 0) save(text); else parts(); } catch (Throwable e) { Log.e(Start.TAG, "update", e); }
             refresh();
         });
     }
@@ -404,7 +442,7 @@ final class Clips {
         // pinned ones are meant to stay, they have to be tapped
         icon(to, Sign.ALL, Deck.say("All", "همه"), () -> deck.work.execute(() -> {
             List<Long> ids = new ArrayList<>();
-            try (Cursor c = db.rawQuery("SELECT _id FROM clips WHERE pin=0 ORDER BY time DESC", null)) { while (c.moveToNext()) ids.add(c.getLong(0)); }
+            try (Cursor c = db.rawQuery("SELECT _id FROM clips WHERE " + (kind == PINNED ? "" : "pin=0 AND ") + where(kind) + " ORDER BY time DESC", null)) { while (c.moveToNext()) ids.add(c.getLong(0)); }
             deck.post(() -> { if (picked != null) { picked.addAll(ids); picked(); } });
         }));
         if (picked.isEmpty()) return;
@@ -428,17 +466,206 @@ final class Clips {
     private void delete() {
         List<Long> ids = new ArrayList<>(picked);
         stop();
-        deck.work.execute(() -> {
-            List<String> files = new ArrayList<>();
+        delete(ids);
+    }
+
+    // ---- deleted, and back again
+
+    /** How long the way back is offered. */
+    private static final int REGRET = 6000;
+    private LinearLayout undo;
+    private final Runnable forget = this::forget;
+    private void delete(List<Long> ids) {
+        work(() -> {
+            empty();
             db.beginTransaction();
             try {
-                for (long id : ids) { files.add(file(id)); db.delete("clips", "_id=" + id, null); }
+                // only in memory: it is gone with the keyboard
+                db.execSQL("CREATE TEMP TABLE bin AS SELECT * FROM clips WHERE 0");
+                for (long id : ids) { db.execSQL("INSERT INTO bin SELECT * FROM clips WHERE _id=" + id); db.delete("clips", "_id=" + id, null); }
                 db.setTransactionSuccessful();
-            } catch (Throwable e) { Log.e(Start.TAG, "delete", e); files.clear(); }
+            } catch (Throwable e) { Log.e(Start.TAG, "delete", e); }
             finally { db.endTransaction(); }
-            for (String f : files) if (f != null && !f.isEmpty()) new File(pictures, f).delete();
+            refresh();
+            deck.post(() -> {
+                if (undo == null || !undo.isAttachedToWindow()) { forget(); return; }
+                undo.setVisibility(View.VISIBLE);
+                deck.removeCallbacks(forget);
+                deck.postDelayed(forget, REGRET);
+            });
+        });
+    }
+    /** From now on they are gone. */
+    private void forget() {
+        deck.removeCallbacks(forget);
+        if (undo != null) undo.setVisibility(View.GONE);
+        work(this::empty);
+    }
+    private void empty() {
+        try {
+            List<String> files = new ArrayList<>();
+            try (Cursor c = db.rawQuery("SELECT 1 FROM sqlite_temp_master WHERE name='bin'", null)) { if (!c.moveToFirst()) return; }
+            try (Cursor c = db.rawQuery("SELECT head FROM bin WHERE head >= char(1) AND head < char(2) AND head NOT IN (SELECT head FROM clips WHERE head IS NOT NULL)", null)) { while (c.moveToNext()) files.add(c.getString(0).substring(1)); }
+            db.execSQL("DROP TABLE bin");
+            for (String f : files) new File(pictures, f).delete();
+        } catch (Throwable e) { Log.e(Start.TAG, "empty", e); }
+    }
+    private void undo() {
+        deck.removeCallbacks(forget);
+        undo.setVisibility(View.GONE);
+        work(() -> {
+            // not what was copied again meanwhile
+            try { db.execSQL("INSERT INTO clips SELECT * FROM bin b WHERE NOT EXISTS (SELECT 1 FROM clips c WHERE c.hash=b.hash AND c.text=b.text AND (c.size>0 OR c.head=b.head))"); parts(); }
+            catch (Throwable e) { Log.e(Start.TAG, "undo", e); }
+            empty();
             refresh();
         });
+    }
+    private View undoBar() {
+        undo = new LinearLayout(deck.getContext());
+        undo.setGravity(Gravity.CENTER_VERTICAL);
+        undo.setBackground(deck.face(deck.text, 12));
+        undo.setClickable(true);
+        TextView t = deck.label(Deck.say("Deleted", "حذف شد"), 14, deck.base), b = deck.label(Deck.say("Undo", "برگرداندن"), 14, deck.base);
+        t.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        t.setPadding(deck.dp(16), 0, deck.dp(8), 0);
+        b.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        b.setPadding(deck.dp(18), 0, deck.dp(18), 0);
+        b.setBackground(deck.face(0, 12));
+        b.setOnClickListener(v -> { Deck.tick(v); undo(); });
+        undo.addView(t, new LinearLayout.LayoutParams(0, -1, 1));
+        undo.addView(b, new LinearLayout.LayoutParams(-2, -1));
+        undo.setVisibility(View.GONE);
+        undo.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) { }
+            @Override public void onViewDetachedFromWindow(View v) { if (v == undo) forget(); }
+        });
+        return undo;
+    }
+
+    // ---- only some of them
+
+    /** The first three are parts of clips, see Parts. */
+    private static final int EVERY = 0, PICTURES = 4, PINNED = 5, NAMED = 6, LOCKED = 7;
+    private static final String[][] KINDS = { { "All", "همه" }, { "Links", "لینک‌ها" }, { "Numbers", "شماره‌ها" }, { "Emails", "ایمیل‌ها" }, { "Pictures", "عکس‌ها" }, { "Pinned", "سنجاق‌شده" }, { "Short words", "کلمه‌های کوتاه" }, { "Locked", "قفل‌شده" } };
+    private volatile int kind;
+    /** Of the user's clips these kinds are there. */
+    private List<Integer> kinds = List.of();
+    private LinearLayout chips;
+    private static final String[] SIGNS = { null, Sign.LINK, Sign.DIGITS, Sign.MAIL, Sign.PICTURE, Sign.PIN, Sign.TAG, Sign.LOCK };
+    /** What can be written alone out of this card's clip: the kind as one digit, then the text. Nothing when it is all the clip has.
+     *  shortcut: eight at most, the chips above the cards show the others */
+    private static List<String> bits(Cursor q) {
+        String s = q.getString(6);
+        if (s == null) return List.of();
+        List<String> all = new ArrayList<>();
+        for (String b : s.split("\u001e")) if (b.length() > 1 && part(b.charAt(0) - '0')) all.add(b);
+        return all.size() == 1 && q.getInt(2) == all.get(0).length() - 1 ? List.of() : all;
+    }
+    private static boolean part(int kind) { return kind >= Parts.LINK && kind <= Parts.MAIL; }
+    private static String where(int kind) {
+        return "lock=" + (kind == LOCKED ? 1 : 0) + (kind == PICTURES ? " AND head >= char(1) AND head < char(2)" : kind == PINNED ? " AND pin>0" : kind == NAMED ? " AND name IS NOT NULL" : "");
+    }
+    private List<Integer> kinds() {
+        List<Integer> all = new ArrayList<>(List.of(EVERY));
+        try (Cursor c = db.rawQuery("SELECT DISTINCT kind FROM parts WHERE clip NOT IN (SELECT _id FROM clips WHERE lock=1) ORDER BY kind", null)) { while (c.moveToNext()) all.add(c.getInt(0)); }
+        for (int k : new int[] { PICTURES, PINNED, NAMED, LOCKED }) try (Cursor c = db.rawQuery("SELECT 1 FROM clips WHERE " + where(k) + " LIMIT 1", null)) { if (c.moveToFirst()) all.add(k); }
+        return all;
+    }
+    private void chips(List<Integer> now) {
+        if (chips == null) return;
+        kinds = now;
+        ((View) chips.getParent()).setVisibility(now.size() > 1 ? View.VISIBLE : View.GONE);
+        chips.removeAllViews();
+        for (int k : now) {
+            boolean on = k == kind;
+            String name = Deck.say(KINDS[k][0], KINDS[k][1]);
+            int color = on ? deck.onAccent : deck.text;
+            TextView t = SIGNS[k] == null ? deck.label(name, 13, color) : new Sign(deck, SIGNS[k], 14, color, 0);
+            if (SIGNS[k] == null) t.setPadding(deck.dp(15), 0, deck.dp(15), 0);
+            t.setContentDescription(name);
+            t.setBackground(deck.face(on ? deck.accent : deck.key, 15));
+            t.setSelected(on);
+            t.setOnClickListener(v -> { Deck.tick(v); if (k == LOCKED && kind != LOCKED) locked(); else only(k); });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(SIGNS[k] == null ? -2 : deck.dp(46), -1);
+            p.setMarginEnd(deck.dp(6));
+            chips.addView(t, p);
+            if (on) t.post(() -> t.requestRectangleOnScreen(new Rect(-deck.dp(40), 0, t.getWidth() + deck.dp(40), t.getHeight()), true)); // with some of its neighbors
+        }
+    }
+    private void only(int k) {
+        stop();
+        kind = k;
+        chosen = -1;
+        chips(kinds);
+        refresh();
+    }
+    /** The locked ones, when it is the user. */
+    private void locked() {
+        if (!lock.possible.getAsBoolean()) { only(LOCKED); return; } // the phone itself is open to everyone now
+        deck.work.execute(() -> { boolean yes = lock.proved.getAsBoolean(); deck.post(() -> { if (!deck.isOpen(0)) return; if (yes) only(LOCKED); else lock.ask.run(); }); });
+    }
+    /** The keyboard came back from the screen with the fingerprint. */
+    void back() {
+        if (!lock.back()) return;
+        work(() -> { if (lock.proved.getAsBoolean()) deck.post(() -> { deck.show(0); if (deck.isOpen(0)) only(LOCKED); }); });
+    }
+    private void lock(long id, boolean on) {
+        if (on && !lock.possible.getAsBoolean()) { toast(Deck.say("Set a PIN or fingerprint on your phone first", "اول روی گوشی رمز یا اثر انگشت بگذارید")); return; }
+        chosen = -1;
+        work(() -> { db.execSQL("UPDATE clips SET lock=? WHERE _id=?", new Object[] { on ? 1 : 0, id }); refresh(); });
+        if (on) toast(Deck.say("Only behind Locked now, with your fingerprint or PIN", "حالا فقط در «قفل‌شده» است، با اثر انگشت یا رمز گوشی"));
+    }
+
+    // ---- short words
+
+    /** The clip that has this name, and what is seen of it. */
+    static final class Named { final long id; final String head; Named(long id, String head) { this.id = id; this.head = head; } }
+    /** [before]: the text left of the cursor. Its last word may be the name of a clip. Not on the main thread. */
+    Named named(String word) {
+        if (word.length() < 2 || word.length() > NAME) return null;
+        try (Cursor c = db.rawQuery("SELECT _id, head FROM clips WHERE name=? AND lock=0", new String[] { name(word) })) { return c.moveToFirst() ? new Named(c.getLong(0), c.getString(1)) : null; }
+        catch (Throwable e) { Log.e(Start.TAG, "named", e); return null; }
+    }
+    static final int NAME = 24;
+    /** One word, small letters. */
+    static String name(String s) { return s.trim().toLowerCase(java.util.Locale.ROOT); }
+    /** In place of its name, which is [length] long. */
+    void instead(InputConnection to, long id, int length) {
+        work(() -> {
+            String s = read(id);
+            deck.post(() -> { if (to != deck.keys.app() || s.isEmpty()) return; to.beginBatchEdit(); to.finishComposingText(); to.deleteSurroundingText(length, 0); to.endBatchEdit(); });
+            text(to, s);
+        });
+    }
+    private Strip hint;
+    View hint() { return hint = new Strip(deck); }
+    /** While a name is typed: can it be this one? */
+    void naming(long id, String typed) {
+        String s = name(typed);
+        Strip to = hint;
+        work(() -> {
+            Named other = s.length() < 2 ? null : named(s);
+            String say = s.contains(" ") ? Deck.say("One word, without spaces", "یک کلمه، بدون فاصله")
+                : s.length() == 1 ? Deck.say("One more letter", "یک حرف دیگر")
+                : other != null && other.id != id ? Deck.say("Another clip has this word. It goes to this one", "کلیپ دیگری این کلمه را دارد. به این یکی می‌رسد")
+                : s.isEmpty() ? Deck.say("Like addr. Type it anywhere and the clip is offered", "مثل addr. هر جا بنویسیدش، کلیپ پیشنهاد می‌شود")
+                : Deck.say("Type it anywhere and the clip is offered above the letters", "هر جا بنویسیدش، کلیپ بالای حروف پیشنهاد می‌شود");
+            deck.post(() -> { if (to == hint) to.show(0, null, say); });
+        });
+    }
+    /** False: this is no name. Empty: it has none any more. */
+    boolean rename(long id, String typed) {
+        String s = name(typed);
+        if (s.length() == 1 || s.length() > NAME || s.codePoints().anyMatch(Character::isWhitespace)) return false;
+        work(() -> {
+            try {
+                if (!s.isEmpty()) db.execSQL("UPDATE clips SET name=NULL WHERE name=?", new Object[] { s });
+                db.execSQL("UPDATE clips SET name=? WHERE _id=?", new Object[] { s.isEmpty() ? null : s, id });
+            } catch (Throwable e) { Log.e(Start.TAG, "rename", e); }
+            refresh();
+        });
+        return true;
     }
     /** The texts as one, a line each, then the pictures: into the app, or into Android's clipboard. */
     private void together(boolean paste) {
@@ -475,20 +702,34 @@ final class Clips {
 
     // ---- the page
 
+    /** Off the main thread, as long as this keyboard is the one of now: Android makes it anew at times, and the database is closed then. */
+    private void work(Runnable go) {
+        if (deck.work.isShutdown()) return;
+        deck.work.execute(() -> { if (db.isOpen()) try { go.run(); } catch (RuntimeException e) { Log.e(Start.TAG, "clips", e); } });
+    }
     /** Read off the main thread, shown on it. */
     private void refresh() {
         String q = wanted;
-        deck.work.execute(() -> {
+        boolean first = deck.isOpen(Deck.ALL);
+        work(() -> {
             if (q != wanted) return; // more was typed
-            Cursor c = db.rawQuery("SELECT _id, head, size, time, pin FROM clips " + (q.isEmpty() ? "" : "WHERE text LIKE ? ESCAPE '!' ") + "ORDER BY pin DESC, time DESC",
+            boolean page = q.isEmpty() && !first;
+            List<Integer> now = page ? kinds() : null;
+            if (page && !now.contains(kind)) kind = EVERY; // the last one of them is gone
+            int k = page ? kind : EVERY;
+            // the same link in several clips is one, the newest
+            Cursor c = part(k) ? db.rawQuery("SELECT p.clip AS _id, p.text, length(p.text), max(c.time), c.pin, NULL, min(p.rowid) FROM parts p JOIN clips c ON c._id=p.clip WHERE p.kind=" + k + " AND p.clip NOT IN (SELECT _id FROM clips WHERE lock=1) GROUP BY p.text ORDER BY 4 DESC, 7", null)
+                : db.rawQuery("SELECT " + CARD + " FROM clips WHERE " + where(k) + (q.isEmpty() ? "" : " AND text LIKE ? ESCAPE '!'") + (first ? " ORDER BY time DESC LIMIT 12" : " ORDER BY pin DESC, time DESC"),
                 q.isEmpty() ? null : new String[] { "%" + q.replaceAll("[!%_]", "!$0") + "%" });
             c.getCount();
             int at = -1;
             if (seek >= 0) while (c.moveToNext()) if (c.getLong(0) == seek) { at = c.getPosition(); break; }
             int to = at;
             deck.post(() -> {
-                if (q == wanted && deck.editor.searches(0)) { hits(c); strip.show(c.getCount(), this::chip, Deck.say("Nothing found", "چیزی پیدا نشد")); }
-                else if (list != null && q == wanted && deck.isOpen(0)) {
+                if (q == wanted && (first && deck.isOpen(Deck.ALL) || deck.editor.searches(0))) { hits(c); strip.show(c.getCount(), this::chip, first ? Deck.say("What you copy shows up here", "هر چه کپی کنید اینجا می‌آید") : Deck.say("Nothing found", "چیزی پیدا نشد")); }
+                else if (list != null && q == wanted && deck.isOpen(0) && (now == null || k == kind)) {
+                    if (now != null && !now.equals(kinds)) chips(now);
+                    shown = k;
                     list.changeCursor(c);
                     if (to >= 0) { seek = -1; view.setSelection(to + 1); } // the search line is above the cards
                 } else c.close();
@@ -509,11 +750,23 @@ final class Clips {
         look.setPadding(deck.dp(14), 0, deck.dp(14), 0);
         look.setBackground(deck.face(deck.key, 18));
         look.setOnClickListener(v -> { Deck.tick(v); deck.show(-1); deck.editor.search(0, 0); });
-        FrameLayout f = new FrameLayout(deck.getContext());
+        LinearLayout f = new LinearLayout(deck.getContext());
+        f.setOrientation(LinearLayout.VERTICAL);
         f.setPadding(deck.dp(2), deck.dp(2), deck.dp(2), deck.dp(4));
-        f.addView(look, new FrameLayout.LayoutParams(-1, deck.dp(36)));
+        f.addView(look, new LinearLayout.LayoutParams(-1, deck.dp(36)));
+        HorizontalScrollView h = new HorizontalScrollView(deck.getContext());
+        h.setHorizontalScrollBarEnabled(false);
+        h.setVisibility(View.GONE);
+        h.addView(chips = new LinearLayout(deck.getContext()), new FrameLayout.LayoutParams(-2, -1));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, deck.dp(30));
+        p.setMargins(0, deck.dp(6), 0, deck.dp(2));
+        f.addView(h, p);
+        kind = shown = EVERY;
+        kinds = List.of();
         return cards(f);
     }
+    /** The kind the cards on the page are of. */
+    private int shown;
 
     // ---- what was found, in the row above the keyboard
 
@@ -521,6 +774,7 @@ final class Clips {
     private Cursor hits;
     private void hits(Cursor c) { if (hits != null) hits.close(); hits = c; }
     View results() { wanted = ""; return strip = new Strip(deck); }
+    private void toPage(long id) { deck.editor.found(); deck.show(0); chosen = seek = id; }
     private View chip(int i) {
         hits.moveToPosition(i);
         long id = hits.getLong(0);
@@ -537,6 +791,27 @@ final class Clips {
             t.setPadding(deck.dp(12), 0, deck.dp(12), 0);
             t.setBackground(deck.face(deck.key, 10));
             v = t;
+            List<String> bits = bits(hits);
+            if (!bits.isEmpty()) {
+                LinearLayout box = new LinearLayout(deck.getContext());
+                box.setBackground(deck.face(deck.key, 10));
+                t.setBackground(null);
+                box.addView(t, new LinearLayout.LayoutParams(-2, -1));
+                for (int kind = Parts.LINK; kind <= Parts.MAIL; kind++) {
+                    String one = null; int n = 0;
+                    for (String b : bits) if (b.charAt(0) - '0' == kind && n++ == 0) one = b.substring(1);
+                    if (n == 0) continue;
+                    String part = one; boolean open = n > 1; // which one, that is seen on the page
+                    Sign g = new Sign(deck, SIGNS[kind], 14, deck.text, 0);
+                    g.setContentDescription(Deck.say(KINDS[kind][0], KINDS[kind][1]));
+                    g.setBackground(deck.face(deck.special, 8));
+                    g.setOnClickListener(x -> { Deck.tick(x); if (open) toPage(id); else { deck.editor.found(); write(part); } });
+                    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(deck.dp(38), -1);
+                    p.setMargins(0, deck.dp(4), deck.dp(4), deck.dp(4));
+                    box.addView(g, p);
+                }
+                v = box;
+            }
         } else {
             ImageView p = new ImageView(deck.getContext());
             p.setAdjustViewBounds(true);
@@ -549,7 +824,7 @@ final class Clips {
         }
         v.setOnClickListener(x -> { Deck.tick(x); paste(id, picture); });
         // to edit, pin or delete it there is room on the page
-        v.setOnLongClickListener(x -> { deck.editor.found(); deck.show(0); chosen = seek = id; return true; });
+        v.setOnLongClickListener(x -> { toPage(id); return true; });
         return v;
     }
     /** The clip the page is to open at. */
@@ -580,6 +855,9 @@ final class Clips {
         TextView none = deck.label(Deck.say("What you copy stays here", "هر چه کپی کنید اینجا می‌ماند"), 14, deck.dim);
         f.addView(none, new FrameLayout.LayoutParams(-1, -1));
         none.setVisibility(View.GONE);
+        FrameLayout.LayoutParams low = new FrameLayout.LayoutParams(-1, deck.dp(44), Gravity.BOTTOM);
+        low.setMargins(deck.dp(4), 0, deck.dp(4), deck.dp(4));
+        f.addView(undoBar(), low);
         list.registerDataSetObserver(new DataSetObserver() { @Override public void onChanged() { none.setVisibility(list.getCount() == 0 ? View.VISIBLE : View.GONE); } });
         refresh();
         return f;
@@ -611,7 +889,10 @@ final class Clips {
     private final class Row extends LinearLayout {
         private final TextView head, info, number;
         private final ImageView view;
-        private final LinearLayout buttons, card;
+        private final LinearLayout buttons, more, card, bits;
+        private final HorizontalScrollView bitsRow;
+        /** A link or the like out of a clip, and not the clip. */
+        private String part;
         private long id;
         /** Its file, null for a text. */
         private String picture;
@@ -643,19 +924,34 @@ final class Clips {
             view.setContentDescription(Deck.say("Picture", "عکس"));
             buttons = new LinearLayout(getContext());
             buttons.setPadding(0, deck.dp(6), 0, 0);
+            more = new LinearLayout(getContext());
+            more.setPadding(0, deck.dp(6), 0, 0);
+            bits = new LinearLayout(getContext());
+            bitsRow = new HorizontalScrollView(getContext()); // no wider than they are, beside them it is the card that is tapped
+            bitsRow.setHorizontalScrollBarEnabled(false);
+            bitsRow.addView(bits);
+            card.addView(bitsRow, new LayoutParams(-2, -2));
             card.addView(head, new LayoutParams(-1, -2));
             card.addView(view, new LayoutParams(deck.dp(WIDE), deck.dp(HIGH)));
             card.addView(below, new LayoutParams(-1, -2));
             card.addView(buttons, new LayoutParams(-1, -2));
-            card.setOnClickListener(v -> { Deck.tick(v); if (picked != null) pick(id); else paste(id, picture); });
-            card.setOnLongClickListener(v -> { if (picked != null) pick(id); else { chosen = chosen == id ? -1 : id; list.notifyDataSetChanged(); } return true; });
+            card.addView(more, new LayoutParams(-1, -2));
+            card.setOnClickListener(v -> { Deck.tick(v); if (part != null) write(part); else if (picked != null) pick(id); else paste(id, picture); });
+            card.setOnLongClickListener(v -> {
+                if (part != null) { long whole = id; only(EVERY); chosen = seek = whole; } // the clip it is from
+                else if (picked != null) pick(id);
+                else { chosen = chosen == id ? -1 : id; list.notifyDataSetChanged(); }
+                return true;
+            });
             addView(card, new LayoutParams(-1, -2));
         }
         void fill(Cursor q) {
             id = q.getLong(0);
             pinned = q.getInt(4) != 0;
-            String s = q.getString(1);
+            String s = q.getString(1), name = q.getString(5);
+            part = part(shown) ? s : null;
             picture = picture(s);
+            head.setTextDirection(part != null ? TEXT_DIRECTION_LTR : TEXT_DIRECTION_FIRST_STRONG);
             head.setVisibility(picture == null ? VISIBLE : GONE);
             view.setVisibility(picture == null ? GONE : VISIBLE);
             if (picture != null) small(view, picture);
@@ -664,39 +960,66 @@ final class Clips {
             number.setText((on ? "✓  " : "") + String.format(java.util.Locale.getDefault(), "%d", q.getPosition() + 1));
             head.setText(s == null || s.isEmpty() ? hidden() : s);
             int size = q.getInt(2);
-            info.setText((pinned ? Deck.say("Pinned", "سنجاق‌شده") + "  ·  " : "") + when(q.getLong(3))
-                + (size > 160 ? "  ·  " + String.format(java.util.Locale.getDefault(), "%,d ", size) + Deck.say("characters", "نویسه") : ""));
+            info.setText((name == null ? "" : "\u2068" + name + "\u2069  ·  ") + (pinned && part == null ? Deck.say("Pinned", "سنجاق‌شده") + "  ·  " : "") + when(q.getLong(3))
+                + (size > 160 ? "  ·  " + Deck.say("%s characters", "%s نویسه").replace("%s", String.format(java.util.Locale.getDefault(), "%,d", size)) : ""));
+            bits.removeAllViews();
+            if (part == null && picked == null) for (String b : bits(q)) bit(b.charAt(0) - '0', b.substring(1));
+            bitsRow.setVisibility(bits.getChildCount() > 0 ? VISIBLE : GONE);
+            bitsRow.scrollTo(0, 0);
             buttons.removeAllViews();
-            buttons.setVisibility(id == chosen ? VISIBLE : GONE);
-            if (id != chosen) return;
+            more.removeAllViews();
+            boolean open = id == chosen && part == null;
+            buttons.setVisibility(open ? VISIBLE : GONE);
+            more.setVisibility(open ? VISIBLE : GONE);
+            if (!open) return;
             post(() -> { // the lowest card opens over the edge
                 if (!(getParent() instanceof ListView)) return;
                 ListView l = (ListView) getParent();
                 int over = Math.min(getBottom() - l.getHeight(), getTop());
                 if (over > 0) l.smoothScrollBy(over, 150);
             });
-            if (picture == null) button(Deck.say("Edit", "ویرایش"), () -> edit(id));
-            button(pinned ? Deck.say("Unpin", "برداشتن سنجاق") : Deck.say("Pin", "سنجاق"), "UPDATE clips SET pin=1-pin WHERE _id=?");
-            button(Deck.say("Delete", "حذف"), "DELETE FROM clips WHERE _id=?");
-            button(Deck.say("Select", "انتخاب"), () -> { chosen = -1; picked = new LinkedHashSet<>(); pick(id); });
+            boolean locked = shown == LOCKED;
+            if (picture == null) button(buttons, Deck.say("Edit", "ویرایش"), () -> edit(id));
+            button(buttons, pinned ? Deck.say("Unpin", "برداشتن سنجاق") : Deck.say("Pin", "سنجاق"), () -> { long one = id; chosen = -1; deck.work.execute(() -> { db.execSQL("UPDATE clips SET pin=1-pin WHERE _id=" + one); refresh(); }); });
+            button(buttons, Deck.say("Delete", "حذف"), () -> { chosen = -1; delete(List.of(id)); });
+            button(buttons, Deck.say("Select", "انتخاب"), () -> { chosen = -1; picked = new LinkedHashSet<>(); pick(id); });
+            // a locked one is not offered above the letters, so a word would do nothing
+            if (picture == null && !locked) button(more, Deck.say("Short word", "کلمهٔ کوتاه"), () -> { long one = id; deck.show(-1); deck.editor.name(one, name == null ? "" : name); });
+            button(more, locked ? Deck.say("Unlock", "باز کردن قفل") : Deck.say("Lock", "قفل"), () -> lock(id, !locked));
+        }
+        /** A link or a number of this clip, a tap writes only that. */
+        private void bit(int kind, String s) {
+            TextView t = deck.label(kind == Parts.LINK ? s.replaceFirst("^(?i:https?://)?(?i:www\\.)?", "").replaceFirst("/$", "") : s, 13, deck.text);
+            t.setContentDescription(Deck.say("Paste", "چسباندن") + " " + s);
+            t.setTextDirection(TEXT_DIRECTION_LTR);
+            t.setEllipsize(TextUtils.TruncateAt.END);
+            t.setMaxWidth(deck.dp(200));
+            t.setPadding(deck.dp(9), 0, deck.dp(11), 0);
+            t.setBackground(deck.face(deck.special, 10));
+            t.setCompoundDrawablesRelativeWithIntrinsicBounds(Sign.before(deck, kind == Parts.NUMBER ? Sign.NUMBER : SIGNS[kind], deck.text, 15), null, null, null);
+            t.setCompoundDrawablePadding(deck.dp(6));
+            t.setOnClickListener(v -> { Deck.tick(v); write(s); });
+            LayoutParams p = new LayoutParams(-2, deck.dp(32));
+            p.setMargins(0, deck.dp(1), 0, deck.dp(7));
+            p.setMarginEnd(deck.dp(6));
+            bits.addView(t, p);
         }
         private CharSequence when(long t) {
             long now = System.currentTimeMillis();
             return now - t < 60_000 ? Deck.say("Just now", "همین حالا") : DateUtils.getRelativeTimeSpanString(t, now, 60_000);
         }
-        private void button(String s, String sql) {
-            long one = id;
-            String file = sql.startsWith("DELETE") ? picture : null;
-            button(s, () -> { chosen = -1; deck.work.execute(() -> { db.execSQL(sql, new Object[] { one }); if (file != null) new File(pictures, file).delete(); refresh(); }); });
-        }
-        private void button(String s, Runnable go) {
+        private void button(LinearLayout to, String s, Runnable go) {
             TextView t = deck.label(s, 14, deck.text);
             t.setPadding(deck.dp(13), deck.dp(8), deck.dp(13), deck.dp(8));
             t.setBackground(deck.face(deck.special, 10));
             t.setOnClickListener(v -> { Deck.tick(v); go.run(); });
             LayoutParams p = new LayoutParams(-2, -2);
             p.setMarginEnd(deck.dp(6));
-            buttons.addView(t, p);
+            // the words are longer in some languages
+            t.measure(0, 0);
+            int used = deck.dp(40) + t.getMeasuredWidth();
+            for (int i = 0; i < to.getChildCount(); i++) used += to.getChildAt(i).getMeasuredWidth() + deck.dp(6);
+            (used > deck.getWidth() ? more : to).addView(t, p);
         }
     }
 }

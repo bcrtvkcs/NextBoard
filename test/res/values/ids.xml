@@ -1,1 +1,1 @@
-<resources><item type="id" name="keyboard_holder"/><item type="id" name="key_pos_space"/></resources>
+<resources><item type="id" name="keyboard_holder"/><item type="id" name="key_pos_space"/><item type="id" name="input_area"/><item type="id" name="key_pos_switch_to_next_language"/><item type="id" name="key_pos_del"/><item type="id" name="key_pos_ime_action"/><item type="id" name="key_pos_header_access_points_menu"/><item type="id" name="softkey_holder_fixed_candidates"/></resources>

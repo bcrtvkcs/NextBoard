@@ -7,5 +7,5 @@ if [ "${NB_TERM:-1}" = 0 ]; then Q=1540; A=1665; X=1795; else Q=1505; A=1640; X=
 am start -f 0x10008000 --display $D -n $P/.Term >/dev/null; sleep 0.8; input -d $D tap 500 300; sleep 1.3; shown || { input -d $D tap 500 300; sleep 1.3; }; shown || exit 4
 t() { tap 486 $Q t 0.35; tap 270 $Q e 0.7; }
 tap 645 $A h 0.35; tap 270 $Q e 0.35; tap 970 $A l 0.6
-press "Computer keys" 0.8; press Edit 0.6; press "Select all" 0.6; $K shot $O/edit.png; press ABC 0.8; t
-press "Computer keys" 0.8; press Ctrl 0.4; press ABC 0.8; tap 75 $A a 0.8; $K shot $O/all.png; $K shot $O/all.png; log -t nbfield "desc: $(where All)"; tap 1025 $X backspace 0.6; t; shown || exit 4
+home 0.8; press Edit 0.6; press "Select all" 0.6; $K shot $O/edit.png; press ABC 0.8; t
+home 0.8; press Keys 0.6; press Ctrl 0.4; press ABC 0.8; tap 75 $A a 0.8; $K shot $O/all.png; $K shot $O/all.png; log -t nbfield "desc: $(where All)"; tap 1025 $X backspace 0.6; t; shown || exit 4

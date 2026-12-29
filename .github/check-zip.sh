@@ -2,7 +2,7 @@
 # The zip leaves this repo: these files and no others, a module.prop the root apps and the KernelSU store take, nothing of the machine that built it. check-zip.sh <zip>
 set -euo pipefail
 bad=0; no() { echo "::error::$*"; bad=1; }
-want='META-INF/com/google/android/update-binary META-INF/com/google/android/updater-script banner.png common/repo.yaml customize.sh deck.dex module.prop service.sh settings.sh webroot/config.json webroot/groups.js webroot/icon.png webroot/index.html zygisk/arm64-v8a.so'
+want='META-INF/com/google/android/update-binary META-INF/com/google/android/updater-script banner.png common/repo.yaml customize.sh deck.dex module.prop service.sh settings.sh webroot/config.json webroot/groups.js webroot/icon.png webroot/index.html webroot/words.js zygisk/arm64-v8a.so'
 [ "$(unzip -Z1 "$1" | grep -v '/$' | LC_ALL=C sort | xargs)" = "$want" ] || no "not the files that belong into it: $(unzip -Z1 "$1" | grep -v '/$' | LC_ALL=C sort | xargs)"
 d=$(mktemp -d); unzip -q "$1" -d "$d"
 for k in id name version versionCode author description updateJson; do [ "$(grep -c "^$k=." "$d/module.prop")" = 1 ] || no "module.prop: $k"; done

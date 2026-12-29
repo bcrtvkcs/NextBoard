@@ -90,6 +90,21 @@ final class Editor {
         open = true;
         attach();
     }
+    /** Not a page: the word for a clip is typed. */
+    private static final int NAME = 100;
+    /** The short word [clip] is to have, [now] the one it has. */
+    void name(long clip, String now) {
+        close();
+        searched = NAME;
+        back = 0;
+        id = clip;
+        parts.add(now);
+        at = 0;
+        open = true;
+        attach();
+    }
+    /** The word for a clip is being typed. */
+    boolean names() { return open && searched == NAME; }
     boolean searches(int page) { return open && searched == page; }
     /** One of the found was tapped: it goes to the app. */
     void found() { if (searched >= 0) close(); }
@@ -141,8 +156,9 @@ final class Editor {
             TextView x = button(Sign.CLOSE, 0, deck.dim, this::cancel);
             x.setContentDescription(Deck.say("Close", "بستن"));
             top.addView(x);
+            if (searched == NAME) top.addView(button(Deck.say("Save", "ذخیره"), deck.accent, deck.onAccent, this::save));
             all.addView(top, new LinearLayout.LayoutParams(-1, deck.dp(LINE)));
-            all.addView(searched == 0 ? deck.clips.results() : searched == Deck.FONTS ? deck.styles.results() : deck.symbols.results(), new LinearLayout.LayoutParams(-1, 0, 1));
+            all.addView(searched == 0 ? deck.clips.results() : searched == NAME ? deck.clips.hint() : searched == Deck.FONTS ? deck.styles.results() : deck.symbols.results(), new LinearLayout.LayoutParams(-1, 0, 1));
         } else {
             top.addView(button(Deck.say("Cancel", "انصراف"), 0, deck.dim, this::cancel));
             LinearLayout acts = new LinearLayout(deck.getContext());
@@ -282,11 +298,12 @@ final class Editor {
     private void cancel() { int to = searched < 0 ? 0 : back; close(); deck.show(to); }
     private void look() {
         String q = text().trim();
-        if (searched == 0) deck.clips.find(q); else if (searched == Deck.FONTS) deck.styles.find(q); else deck.symbols.find(q);
+        if (searched == 0) deck.clips.find(q); else if (searched == NAME) deck.clips.naming(id, q); else if (searched == Deck.FONTS) deck.styles.find(q); else deck.symbols.find(q);
     }
     private void save() {
         parts.set(at, text());
         String now = String.join("", parts);
+        if (searched == NAME) { if (deck.clips.rename(id, now)) cancel(); return; }
         if (now.trim().isEmpty()) return; // to have it gone there is Delete
         if (!now.equals(before)) deck.clips.update(id, now);
         cancel();
@@ -321,9 +338,9 @@ final class Editor {
                 d.setColor(deck.key);
                 d.setCornerRadius(deck.dp(18));
                 setBackground(d);
-                setHint(searched == 0 ? Deck.say("Search clips", "جستجوی کلیپ‌ها") : searched == Deck.FONTS ? Deck.say("Type, then tap a style", "بنویسید و یک مدل را بزنید") : Deck.say("Search symbols", "جستجوی نمادها"));
+                setHint(searched == NAME ? Deck.say("Short word", "کلمهٔ کوتاه") : searched == 0 ? Deck.say("Search clips", "جستجوی کلیپ‌ها") : searched == Deck.FONTS ? Deck.say("Type, then tap a style", "بنویسید و یک مدل را بزنید") : Deck.say("Search symbols", "جستجوی نمادها"));
                 setHintTextColor(deck.dim);
-                setOnEditorActionListener((v, what, e) -> true); // it searches with every letter
+                setOnEditorActionListener((v, what, e) -> { if (searched == NAME) save(); return true; }); // it searches with every letter
             }
             setFilters(new InputFilter[] { this::fits });
             addTextChangedListener(new TextWatcher() {

@@ -1,0 +1,240 @@
+# Hindi. The English | how it is said here. %s, %1 and %2 stay
+Delete | मिटाएँ
+If no picture comes, this app takes none here | तस्वीर न आए तो यह ऐप यहाँ तस्वीर नहीं लेता
+End selecting | चुनना बंद करें
+All | सब
+Copy | कॉपी
+Paste | पेस्ट
+Delete? | मिटाएँ?
+Deleted | मिटा दिया
+Undo | वापस लाएँ
+Links | लिंक
+Numbers | नंबर
+Emails | ईमेल
+Pictures | तस्वीरें
+Pinned | पिन किए हुए
+Short words | छोटे शब्द
+Locked | ताले में
+Set a PIN or fingerprint on your phone first | पहले फ़ोन पर PIN या फ़िंगरप्रिंट लगाएँ
+Only behind Locked now, with your fingerprint or PIN | अब यह सिर्फ़ "ताले में" है, आपके फ़िंगरप्रिंट या PIN से
+One word, without spaces | एक शब्द, बिना स्पेस के
+One more letter | एक अक्षर और
+Another clip has this word. It goes to this one | यह शब्द किसी और क्लिप का है। अब इसका होगा
+Like addr. Type it anywhere and the clip is offered | जैसे addr. इसे कहीं भी लिखें और क्लिप सामने आ जाएगी
+Type it anywhere and the clip is offered above the letters | इसे कहीं भी लिखें और क्लिप अक्षरों के ऊपर आ जाएगी
+Too long to copy together | एक साथ कॉपी करने के लिए बहुत लंबा
+What you copy shows up here | आप जो कॉपी करेंगे वह यहाँ दिखेगा
+Nothing found | कुछ नहीं मिला
+Search clips | क्लिप खोजें
+Picture | तस्वीर
+Only hidden characters | सिर्फ़ छिपे हुए अक्षर
+What you copy stays here | आप जो कॉपी करते हैं वह यहाँ रहता है
+%s characters | %s अक्षर
+Edit | एडिट
+Unpin | पिन हटाएँ
+Pin | पिन करें
+Select | चुनें
+Short word | छोटा शब्द
+Unlock | ताला खोलें
+Lock | ताला लगाएँ
+Just now | अभी
+Clipboard | क्लिपबोर्ड
+Keys | कुंजियाँ
+Symbols | चिह्न
+Fonts | फ़ॉन्ट
+Scan | स्कैन
+Calculator | कैलकुलेटर
+Gboard has %s in the bar already. Add it again? | Gboard की पट्टी में %s पहले से है। फिर भी जोड़ें?
+No | नहीं
+Add | जोड़ें
+NextBoard, this page | NextBoard, यह पेज
+Emoji | इमोजी
+Beside the microphone | माइक के बगल में
+Done | हो गया
+Change the icon in the bar | पट्टी का आइकन बदलें
+Close | बंद करें
+Save | सेव करें
+Cancel | रद्द करें
+Cut | कट
+Select all | सब चुनें
+Type, then tap a style | लिखें, फिर कोई स्टाइल छुएँ
+Search symbols | चिह्न खोजें
+Select all first. Only what you typed since the last Enter can be copied, with suggestions in Termux turned on | पहले "सब चुनें" दबाएँ। सिर्फ़ वही कॉपी होता है जो आख़िरी Enter के बाद लिखा गया, और Termux में सुझाव चालू हों
+Word ← | शब्द ←
+Word → | शब्द →
+Redo | फिर से करें
+Line start | लाइन की शुरुआत
+Line end | लाइन का अंत
+Upper or lower case | बड़े या छोटे अक्षर
+Text start | शुरू में
+Text end | अंत में
+Open your locked clips | अपनी ताले वाली क्लिप खोलें
+Type it again here | यहाँ फिर से लिखें
+Type it again in %s | %s में फिर से लिखें
+Back | वापस
+Read text | टेक्स्ट पढ़ें
+Write all | सब लिखें
+Camera | कैमरा
+This screen | यह स्क्रीन
+Last app | पिछला ऐप
+Show my pictures here | मेरी तस्वीरें यहाँ दिखाएँ
+Android does not allow it | Android इसकी इजाज़त नहीं देता
+No pictures on this phone | इस फ़ोन में कोई तस्वीर नहीं है
+The camera does not open. Another app may be using it | कैमरा नहीं खुल रहा। शायद कोई और ऐप उसे इस्तेमाल कर रहा है
+Point at a code | किसी कोड की ओर करें
+Reading | पढ़ा जा रहा है
+Google is fetching its reader. Try again in a minute | Google अपना रीडर ला रहा है। एक मिनट बाद फिर कोशिश करें
+This needs the root part of NextBoard. Start the phone again once | इसके लिए NextBoard का रूट वाला हिस्सा चाहिए। फ़ोन एक बार फिर से चालू करें
+That did not work | यह नहीं हो पाया
+There is no picture of the app before. It was closed, or it allows none | पिछले ऐप की कोई तस्वीर नहीं है। वह बंद हो चुका है या इजाज़त नहीं देता
+No code and no text found. In pictures only Latin letters can be read | न कोड मिला न टेक्स्ट। तस्वीरों में सिर्फ़ लैटिन अक्षर पढ़े जा सकते हैं
+Tap to write | लिखने के लिए छुएँ
+Code | कोड
+Recent | हाल के
+Type a name, like heart or arrow | अंग्रेज़ी में नाम लिखें, जैसे heart या arrow
+Coding | कोडिंग
+Math | गणित
+Greek | ग्रीक
+Arrows | तीर
+Ticks and marks | सही और दूसरे निशान
+Quotes and brackets | उद्धरण और कोष्ठक
+Units | इकाइयाँ
+Money | पैसे
+Persian and Arabic | फ़ारसी और अरबी
+Shapes | आकार
+Hearts and stars | दिल और तारे
+Cute | प्यारे
+Flowers and weather | फूल और मौसम
+Hands and things | हाथ और चीज़ें
+Computer | कंप्यूटर
+Lines and dividers | लाइनें और विभाजक
+Music | संगीत
+Chess, cards and dice | शतरंज, ताश और पासे
+Zodiac and planets | राशियाँ और ग्रह
+Small letters | छोटे अक्षर
+Fancy letters | सजावटी अक्षर
+Letters in circles and boxes | गोले और डिब्बे में अक्षर
+Letters with accents | मात्रा वाले अक्षर
+Cyrillic | सिरिलिक
+Phonetic | ध्वनि चिह्न
+More math | और गणित
+More arrows | और तीर
+Boxes and Braille | डिब्बे और ब्रेल
+More signs | और निशान
+More Arabic letters | और अरबी अक्षर
+Japanese | जापानी
+I Ching and runes | आई चिंग और रून
+Egyptian pictures | मिस्र के चित्र
+Everything else | बाक़ी सब
+Not saved. Open this page from your root app, with Gboard installed | सेव नहीं हुआ। यह पेज अपने रूट ऐप से खोलें, और Gboard इंस्टॉल हो
+Typing | टाइपिंग
+Look | रूप
+Backup | बैकअप
+Meet at 18:30 by the blue door | 18:30 बजे नीले दरवाज़े पर मिलते हैं
+How many clips to keep | कितनी क्लिप रखनी हैं
+No limit | कोई सीमा नहीं
+With a limit, the oldest go when you copy something new. | सीमा होने पर, कुछ नया कॉपी करते ही सबसे पुरानी हट जाती हैं।
+How long to keep them | कितने दिन रखनी हैं
+Always | हमेशा
+1 day | 1 दिन
+7 days | 7 दिन
+30 days | 30 दिन
+Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | इससे पुरानी अगली बार क्लिपबोर्ड खोलने पर हट जाती हैं। पिन की हुई, ताले वाली और छोटे शब्द वाली क्लिप हमेशा रहती हैं।
+Screenshots | स्क्रीनशॉट
+Keep screenshots too | स्क्रीनशॉट भी रखें
+Each new one, right away. Gboard needs to see your pictures for it | हर नया, तुरंत। इसके लिए Gboard को आपकी तस्वीरें देखनी होंगी
+When you tap a clip | क्लिप को छूने पर
+It is typed | वह लिखी जाती है
+Also in apps that do not let you paste | उन ऐप में भी जो पेस्ट नहीं करने देते
+It is pasted by Android | Android उसे पेस्ट करता है
+Apps see a normal paste. The clip is then in Android's clipboard too | ऐप को सामान्य पेस्ट दिखता है। क्लिप तब Android के क्लिपबोर्ड में भी होती है
+In every app | हर ऐप में
+Type a sum and its result stands above the letters, alone and with the sum. Tap one to write it | कोई हिसाब लिखें और उसका जवाब अक्षरों के ऊपर आता है, अकेला भी और हिसाब के साथ भी। लिखने के लिए किसी एक को छुएँ
+Typed in the wrong language | ग़लत भाषा में लिखा
+Change the language right after, and one tap types the last words again with the right letters | तुरंत बाद भाषा बदलें, और एक टैप से आख़िरी शब्द सही अक्षरों में फिर से लिख जाते हैं
+ABC on the left | ABC बाईं ओर
+The way back to the letters, for the left hand | अक्षरों पर लौटने का बटन, बाएँ हाथ के लिए
+Only letters | सिर्फ़ अक्षर
+As Gboard does it by itself | जैसा Gboard ख़ुद करता है
+With suggestions | सुझावों के साथ
+Tap a word to write it. Nothing changes by itself | लिखने के लिए शब्द को छुएँ। अपने आप कुछ नहीं बदलता
+With suggestions and correction | सुझाव और सुधार के साथ
+Typing mistakes are corrected after a space, sometimes in commands too | टाइपिंग की ग़लतियाँ स्पेस के बाद ठीक होती हैं, कभी कभी कमांड में भी
+Microphone | माइक्रोफ़ोन
+Gboard then also learns the words you type there, and that can be a password | तब Gboard वहाँ लिखे शब्द भी सीखता है, और उनमें पासवर्ड भी हो सकता है
+The next key or paste then replaces the whole line. Select all on the Edit page does the same without this | अगली कुंजी या पेस्ट फिर पूरी लाइन की जगह ले लेता है। एडिट पेज का "सब चुनें" इसके बिना भी यही करता है
+Turn it on | चालू करें
+Ctrl+A no longer goes to the start of the line, use Home for that. Programs with a Ctrl+A of their own, like nano and screen, do not get it any more. | Ctrl+A अब लाइन की शुरुआत में नहीं जाता, उसके लिए Home इस्तेमाल करें। nano और screen जैसे प्रोग्राम, जिनका अपना Ctrl+A है, उन्हें अब यह नहीं मिलता।
+Termux does not show the selection. NextBoard shows All above the letters until your next key. | Termux चुना हुआ हिस्सा नहीं दिखाता। NextBoard अगली कुंजी तक अक्षरों के ऊपर "सब" दिखाता है।
+Only for the line you type in, like in a shell or Claude Code. In vim or nano it selects nothing, and the next key can change your file. Deleted by mistake? Ctrl+Y brings it back in most programs. | सिर्फ़ उस लाइन के लिए जिसमें आप लिख रहे हैं, जैसे shell या Claude Code में। vim या nano में यह कुछ नहीं चुनता, और अगली कुंजी आपकी फ़ाइल बदल सकती है। ग़लती से मिट गया? ज़्यादातर प्रोग्राम में Ctrl+Y उसे वापस लाता है।
+Tabs behind the heart below the emoji | इमोजी के नीचे दिल के पीछे वाले टैब
+Turn all on | सब चालू करें
+Turn all off | सब बंद करें
+Letters | अक्षर
+Put a .ttf or .otf file into Download, and it is listed here. It changes the keyboard, other apps show what you send in their own look. The keyboard starts anew with each choice. | .ttf या .otf फ़ाइल Download में रखें, वह यहाँ दिखेगी। इससे कीबोर्ड बदलता है, दूसरे ऐप आपका भेजा हुआ अपने रूप में दिखाते हैं। हर बार चुनने पर कीबोर्ड फिर से शुरू होता है।
+The phone's own | फ़ोन का अपना
+This file is no font the keyboard can use | यह फ़ाइल ऐसा फ़ॉन्ट नहीं है जिसे कीबोर्ड इस्तेमाल कर सके
+New backup | नया बैकअप
+Password, if you want one | पासवर्ड, अगर चाहें
+Save to Download | Download में सेव करें
+One file with your clips, also the locked ones, pictures, settings and fonts. Without a password anyone who gets the file can read them. A forgotten password cannot be found again. | एक फ़ाइल जिसमें आपकी क्लिप, ताले वाली भी, तस्वीरें, सेटिंग और फ़ॉन्ट हैं। बिना पासवर्ड के जिसे भी फ़ाइल मिले वह इन्हें पढ़ सकता है। भूला हुआ पासवर्ड दोबारा नहीं मिल सकता।
+Backups on this phone | इस फ़ोन के बैकअप
+From another phone? Put its file into Download. What is here stays, only new clips are added, and the keyboard starts anew. | दूसरे फ़ोन से? उसकी फ़ाइल Download में रखें। यहाँ जो है वह रहता है, सिर्फ़ नई क्लिप जुड़ती हैं, और कीबोर्ड फिर से शुरू होता है।
+Something does not work | कुछ काम नहीं कर रहा
+Write a report | रिपोर्ट लिखें
+One text file in Download, to send with your words: versions, settings, Zygisk modules and errors. No clips and nothing you typed. The keyboard starts anew for it. Look through it before you send it. | Download में एक टेक्स्ट फ़ाइल, अपनी बात के साथ भेजने के लिए: वर्शन, सेटिंग, Zygisk मॉड्यूल और गड़बड़ियाँ। इसमें न कोई क्लिप है न आपका लिखा कुछ। इसके लिए कीबोर्ड फिर से शुरू होता है। भेजने से पहले इसे देख लें।
+In Download now: | अब Download में है:
+This file is no backup, or it is damaged | यह फ़ाइल बैकअप नहीं है, या ख़राब है
+Wrong password | पासवर्ड ग़लत है
+Open the keyboard once first, then try again | पहले एक बार कीबोर्ड खोलें, फिर कोशिश करें
+It did not work. Is there enough free storage? | नहीं हो पाया। क्या काफ़ी जगह ख़ाली है?
+Clips: %1, pictures: %2 | क्लिप: %1, तस्वीरें: %2
+Saved. | सेव हो गया।
+, with a password | , पासवर्ड के साथ
+Its password | इसका पासवर्ड
+Settings and fonts too | सेटिंग और फ़ॉन्ट भी
+In place of what is set here | यहाँ जो सेट है उसकी जगह
+Bring back | वापस लाएँ
+Added. | जुड़ गया।
+None yet | अभी कोई नहीं
+Open this page from your root app to change something | कुछ बदलने के लिए यह पेज अपने रूट ऐप से खोलें
+About | परिचय
+Telegram | Telegram
+Channel | चैनल
+New versions and news | नए संस्करण और ख़बरें
+Chat | चैट
+Questions, ideas and help | सवाल, सुझाव और मदद
+On GitHub | GitHub पर
+What is new | नया क्या है
+Source | सोर्स कोड
+Free and open source | मुफ़्त और ओपन सोर्स
+Report a problem | समस्या बताएँ
+Write a report under Backup first, and add it | पहले बैकअप में रिपोर्ट लिखें और उसे साथ लगाएँ
+Spacebar cursor control | स्पेसबार से कर्सर नियंत्रण
+Off | बंद
+Use Gboard's own spacebar cursor | Gboard के अपने स्पेसबार कर्सर का उपयोग करें
+In terminals and remote apps | टर्मिनल और रिमोट ऐप्स में
+Slide left or right on Space to move the cursor endlessly past what you just typed | स्पेस पर बाएँ या दाएँ स्लाइड करके कर्सर को अभी टाइप किए गए टेक्स्ट के आगे भी बिना सीमा के ले जाएँ
+In all apps | सभी ऐप्स में
+Use endless spacebar cursor sliding in every app | हर ऐप में असीमित स्पेसबार कर्सर स्लाइडिंग का उपयोग करें
+Ctrl+A selects all in Termux | Termux में Ctrl+A सब चुनता है
+Select is Enter in terminals | टर्मिनल में चुनें बटन Enter हो
+For games and menus in terminals, with the arrows of the Edit page. In remote desktops Select keeps selecting text | टर्मिनल में गेम और मेनू के लिए, संपादन पृष्ठ के तीरों के साथ। रिमोट डेस्कटॉप में चुनें टेक्स्ट ही चुनता रहता है
+Extra apps for typing mode | टाइपिंग मोड के लिए अतिरिक्त ऐप्स
+Built-in: com.termux (Terminal) and com.limelight* (Remote / PC). Add any package or prefix*. | बिल्ट-इन: com.termux (टर्मिनल) और com.limelight* (रिमोट / PC)। कोई भी पैकेज या उपसर्ग* जोड़ें।
+Remote | रिमोट
+Terminal | टर्मिनल
+Pick from installed apps | इंस्टॉल किए गए ऐप्स से चुनें
+Filter apps... | ऐप्स खोजें...
+PC keys interface per app | हर ऐप के लिए PC कुंजियाँ
+Show Keys button only in selected apps | कुंजियाँ बटन केवल चुने हुए ऐप्स में दिखाएँ
+Hides the keys button in Gboard's toolbar elsewhere. When the list is empty, it stays shown everywhere | अन्य जगहों पर Gboard के टूलबार में कुंजियाँ बटन छुपाता है। सूची खाली होने पर हर जगह दिखता है
+Open Keys page automatically in selected apps | चुने हुए ऐप्स में कुंजियाँ पृष्ठ अपने-आप खोलें
+Opens the PC keys page when the keyboard appears there. Tap ABC to switch to letters | वहाँ कीबोर्ड खुलने पर PC कुंजियाँ पृष्ठ खोलता है। अक्षरों पर लौटने के लिए ABC दबाएँ
+Apps for PC keys | PC कुंजियों के लिए ऐप्स
+Choose apps from your device or add a package name / prefix* (such as com.limelight*) | अपने फ़ोन से ऐप चुनें या पैकेज नाम / उपसर्ग* (जैसे com.limelight*) जोड़ें
+No extra apps added yet. | अभी तक कोई अतिरिक्त ऐप नहीं जोड़ा गया।
+Remove | हटाएँ
+No apps selected yet. | अभी तक कोई ऐप नहीं चुना गया।
+No matching apps. | कोई मेल खाने वाला ऐप नहीं।
+Open this page from your root app to load installed apps. | इंस्टॉल किए गए ऐप्स देखने के लिए इस पृष्ठ को अपने रूट ऐप से खोलें।

@@ -3,6 +3,8 @@ package dev.nextboard;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Matrix;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -13,6 +15,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
@@ -117,6 +120,54 @@ final class Gboard {
         return new Rect(p[0], p[1], p[0] + Math.round(r.width()), p[1] + Math.round(r.height()));
     }
 
+    /** The letters on the keys as one word, the same for languages that have the same ones: by this one sees that it is another layout. Android says the language later than the keys do. Null: no letters there now. */
+    String letters() {
+        View all = named("input_area");
+        if (all == null || numbersOpen()) return null;
+        StringBuilder b = new StringBuilder();
+        letters(all, b);
+        return b.length() < 10 ? null : b.toString().toLowerCase(Locale.ROOT);
+    }
+    private static void letters(View v, StringBuilder to) {
+        if (v.getVisibility() != View.VISIBLE) return;
+        CharSequence d = v.isClickable() ? v.getContentDescription() : null;
+        if (d != null && d.length() > 0 && d.length() < 3 && Character.isLetter(d.charAt(0))) to.append(d);
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) letters(((ViewGroup) v).getChildAt(i), to);
+    }
+    /** What stands on the space bar: the name of the language, when there are several. */
+    String language() {
+        View bar = named("key_pos_space"), t = bar == null ? null : find(bar, v -> v instanceof TextView);
+        if (t == null) return "";
+        String s = ((TextView) t).getText().toString().trim();
+        return !s.isEmpty() ? s : t.getContentDescription() == null ? "" : t.getContentDescription().toString().trim();
+    }
+
+    /** The color of this key, see-through in some themes. 0: it is not there or has none. */
+    int fill(String id) {
+        View v = named(id);
+        if (v == null) return 0;
+        Bitmap one = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(one);
+        c.translate(-v.getWidth() / 2, -v.getHeight() / 2);
+        try { faces(v, c); } catch (RuntimeException e) { return 0; } // a picture that only the screen can draw
+        return one.getPixel(0, 0);
+    }
+    /** Without what is written on them. The enter key has its color in a view of its own. */
+    private static void faces(View v, Canvas c) {
+        if (v.getBackground() != null) {
+            v.getBackground().setBounds(0, 0, v.getWidth(), v.getHeight()); // as it does itself before it draws
+            v.getBackground().draw(c);
+        }
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+            View in = ((ViewGroup) v).getChildAt(i);
+            if (in.getVisibility() != View.VISIBLE) continue;
+            c.save();
+            c.translate(in.getLeft(), in.getTop());
+            faces(in, c);
+            c.restore();
+        }
+    }
+
     /** Its own clipboard. */
     boolean clipboardOpen() { return named("key_pos_clipboard_back_to_prime") != null; }
     void leaveClipboard() { View v = named("key_pos_clipboard_back_to_prime"); if (v != null) tap(v); }
@@ -185,6 +236,15 @@ final class Gboard {
         ViewGroup p = (ViewGroup) m.getParent();
         for (int i = 0; i < p.getChildCount(); i++) if (p.getChildAt(i) instanceof LinearLayout && p.getChildAt(i).isShown()) return (LinearLayout) p.getChildAt(i);
         return null;
+    }
+    boolean suggests() { return named("softkey_holder_fixed_candidates") != null; }
+    /** Which of these buttons the user has in its bar. Null: suggestions stand there now, or nothing. */
+    Set<String> inBar(Set<String> buttons) {
+        View strip = strip();
+        if (strip == null || suggests()) return null;
+        Set<String> has = new HashSet<>();
+        for (String b : buttons) if (find(strip, v -> v.isClickable() && is(v, b)) != null) has.add(b);
+        return has;
     }
     static View find(View v, Predicate<View> what) {
         if (v.getVisibility() != View.VISIBLE) return null;

@@ -15,8 +15,8 @@ final class Sum {
         // an x is a times only between numbers, and "blog 5" no logarithm
         TAIL = Pattern.compile("(?:(?<![a-z])(?:" + WORD + ")(?=[ (√π0-9.])|(?<=[0-9)π²³!] ?)x(?= ?[0-9(√π.])|[0-9.,()+*/^%\\- √∛π!°" + UP + "])*[0-9)%π!°" + UP + "] ?=? ?$"),
         NUMBER = Pattern.compile("\\d[\\d,]*(?:\\.\\d+)?|\\.\\d+"), THOUSANDS = Pattern.compile("\\d{1,3}(,\\d{3})+(\\.\\d+)?"), ONCE = Pattern.compile("[^,]*,\\d+");
-    /** Only minus or slash without a space may be a date, a range, a page or half a phone number. And 0x10 is a number of programmers. */
-    private static final Pattern NO_SUM = Pattern.compile("0\\d+[-/].*|\\d+([-/])\\d+(\\1\\d+)+|\\d+/\\d+|0x.*");
+    /** Only minus or slash without a space, twice or after a 0, is a date or a phone number. And 0x10 is a number of programmers. 5/6 may be a day too, but who types it expects a result. */
+    private static final Pattern NO_SUM = Pattern.compile("0\\d+[-/].*|\\d+([-/])\\d+(\\1\\d+)+|0x.*");
 
     /** What it makes, the sum with that behind it, and how much of the text the sum is. */
     final String result, whole;

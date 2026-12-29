@@ -1,0 +1,240 @@
+# Russian. The English | how it is said here. %s, %1 and %2 stay
+Delete | Удалить
+If no picture comes, this app takes none here | Если картинка не появилась, это приложение их здесь не принимает
+End selecting | Закончить выбор
+All | Всё
+Copy | Копировать
+Paste | Вставить
+Delete? | Удалить?
+Deleted | Удалено
+Undo | Отменить
+Links | Ссылки
+Numbers | Числа
+Emails | Почта
+Pictures | Картинки
+Pinned | Закреплённые
+Short words | Короткие слова
+Locked | Под замком
+Set a PIN or fingerprint on your phone first | Сначала поставьте на телефон PIN или отпечаток
+Only behind Locked now, with your fingerprint or PIN | Теперь только в «Под замком», по отпечатку или PIN
+One word, without spaces | Одно слово, без пробелов
+One more letter | Ещё одну букву
+Another clip has this word. It goes to this one | Это слово уже у другой записи. Оно перейдёт к этой
+Like addr. Type it anywhere and the clip is offered | Например, addr. Наберите его где угодно, и запись появится
+Type it anywhere and the clip is offered above the letters | Наберите его где угодно, и запись появится над буквами
+Too long to copy together | Слишком много, чтобы скопировать вместе
+What you copy shows up here | Здесь появится то, что вы скопируете
+Nothing found | Ничего не найдено
+Search clips | Поиск в записях
+Picture | Картинка
+Only hidden characters | Только скрытые символы
+What you copy stays here | Всё скопированное остаётся здесь
+%s characters | Символов: %s
+Edit | Правка
+Unpin | Открепить
+Pin | Закрепить
+Select | Выбрать
+Short word | Короткое слово
+Unlock | Снять замок
+Lock | Под замок
+Just now | Только что
+Clipboard | Буфер
+Keys | Клавиши
+Symbols | Символы
+Fonts | Шрифты
+Scan | Скан
+Calculator | Калькулятор
+Gboard has %s in the bar already. Add it again? | «%s» уже есть на панели Gboard. Всё равно добавить?
+No | Нет
+Add | Добавить
+NextBoard, this page | NextBoard, эта страница
+Emoji | Эмодзи
+Beside the microphone | Рядом с микрофоном
+Done | Готово
+Change the icon in the bar | Сменить значок на панели
+Close | Закрыть
+Save | Сохранить
+Cancel | Отмена
+Cut | Вырезать
+Select all | Выбрать всё
+Type, then tap a style | Напишите текст и нажмите на стиль
+Search symbols | Поиск символов
+Select all first. Only what you typed since the last Enter can be copied, with suggestions in Termux turned on | Сначала «Выбрать всё». Копируется только то, что набрано после последнего Enter, и с включёнными подсказками в Termux
+Word ← | Слово ←
+Word → | Слово →
+Redo | Вернуть
+Line start | Начало строки
+Line end | Конец строки
+Upper or lower case | Большие или маленькие буквы
+Text start | Начало текста
+Text end | Конец текста
+Open your locked clips | Откройте записи под замком
+Type it again here | Набрать заново здесь
+Type it again in %s | Набрать заново: %s
+Back | Назад
+Read text | Прочитать текст
+Write all | Написать всё
+Camera | Камера
+This screen | Этот экран
+Last app | Прошлое приложение
+Show my pictures here | Показать здесь мои картинки
+Android does not allow it | Android этого не разрешает
+No pictures on this phone | На телефоне нет картинок
+The camera does not open. Another app may be using it | Камера не открывается. Возможно, её занимает другое приложение
+Point at a code | Наведите на код
+Reading | Читаю
+Google is fetching its reader. Try again in a minute | Google загружает свой модуль чтения. Попробуйте через минуту
+This needs the root part of NextBoard. Start the phone again once | Для этого нужна root-часть NextBoard. Перезагрузите телефон один раз
+That did not work | Не получилось
+There is no picture of the app before. It was closed, or it allows none | Нет снимка прошлого приложения. Оно закрыто или запрещает снимки
+No code and no text found. In pictures only Latin letters can be read | Ни кода, ни текста. На картинках читаются только латинские буквы
+Tap to write | Нажмите, чтобы написать
+Code | Код
+Recent | Недавние
+Type a name, like heart or arrow | Введите название по-английски, например heart или arrow
+Coding | Код
+Math | Математика
+Greek | Греческие
+Arrows | Стрелки
+Ticks and marks | Галочки и знаки
+Quotes and brackets | Кавычки и скобки
+Units | Единицы
+Money | Деньги
+Persian and Arabic | Персидские и арабские
+Shapes | Фигуры
+Hearts and stars | Сердца и звёзды
+Cute | Милые
+Flowers and weather | Цветы и погода
+Hands and things | Руки и вещи
+Computer | Компьютер
+Lines and dividers | Линии и разделители
+Music | Музыка
+Chess, cards and dice | Шахматы, карты и кости
+Zodiac and planets | Зодиак и планеты
+Small letters | Маленькие буквы
+Fancy letters | Нарядные буквы
+Letters in circles and boxes | Буквы в кругах и рамках
+Letters with accents | Буквы со знаками
+Cyrillic | Кириллица
+Phonetic | Фонетика
+More math | Ещё математика
+More arrows | Ещё стрелки
+Boxes and Braille | Рамки и Брайль
+More signs | Ещё знаки
+More Arabic letters | Ещё арабские буквы
+Japanese | Японские
+I Ching and runes | И цзин и руны
+Egyptian pictures | Египетские рисунки
+Everything else | Всё остальное
+Not saved. Open this page from your root app, with Gboard installed | Не сохранено. Откройте эту страницу из root-приложения, Gboard должен быть установлен
+Typing | Набор
+Look | Вид
+Backup | Копия
+Meet at 18:30 by the blue door | Встречаемся в 18:30 у синей двери
+How many clips to keep | Сколько записей хранить
+No limit | Без предела
+With a limit, the oldest go when you copy something new. | С пределом самые старые уходят, когда вы копируете что-то новое.
+How long to keep them | Как долго хранить
+Always | Всегда
+1 day | 1 день
+7 days | 7 дней
+30 days | 30 дней
+Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | Более старые исчезнут, когда вы снова откроете буфер. Закреплённые, запертые и записи с коротким словом остаются всегда.
+Screenshots | Снимки экрана
+Keep screenshots too | Хранить и снимки экрана
+Each new one, right away. Gboard needs to see your pictures for it | Каждый новый, сразу. Для этого Gboard должен видеть ваши картинки
+When you tap a clip | Когда вы нажимаете на запись
+It is typed | Она набирается
+Also in apps that do not let you paste | И в приложениях, где нельзя вставлять
+It is pasted by Android | Её вставляет Android
+Apps see a normal paste. The clip is then in Android's clipboard too | Приложения видят обычную вставку. Запись при этом попадает и в буфер Android
+In every app | Во всех приложениях
+Type a sum and its result stands above the letters, alone and with the sum. Tap one to write it | Наберите пример, и ответ появится над буквами, отдельно и вместе с примером. Нажмите, чтобы написать
+Typed in the wrong language | Набрано не на том языке
+Change the language right after, and one tap types the last words again with the right letters | Сразу смените язык, и одно нажатие наберёт последние слова заново правильными буквами
+ABC on the left | ABC слева
+The way back to the letters, for the left hand | Возврат к буквам, для левой руки
+Only letters | Только буквы
+As Gboard does it by itself | Как Gboard делает сам
+With suggestions | С подсказками
+Tap a word to write it. Nothing changes by itself | Нажмите на слово, чтобы написать его. Само ничего не меняется
+With suggestions and correction | С подсказками и исправлением
+Typing mistakes are corrected after a space, sometimes in commands too | Опечатки исправляются после пробела, иногда и в командах
+Microphone | Микрофон
+Gboard then also learns the words you type there, and that can be a password | Тогда Gboard запоминает и слова, которые вы там набираете, а среди них может быть пароль
+The next key or paste then replaces the whole line. Select all on the Edit page does the same without this | Следующая клавиша или вставка заменит всю строку. «Выбрать всё» на странице «Правка» делает то же и без этого
+Turn it on | Включить
+Ctrl+A no longer goes to the start of the line, use Home for that. Programs with a Ctrl+A of their own, like nano and screen, do not get it any more. | Ctrl+A больше не переходит в начало строки, для этого есть Home. Программы со своим Ctrl+A, например nano и screen, его больше не получат.
+Termux does not show the selection. NextBoard shows All above the letters until your next key. | Termux не показывает выделение. NextBoard показывает «Всё» над буквами до следующей клавиши.
+Only for the line you type in, like in a shell or Claude Code. In vim or nano it selects nothing, and the next key can change your file. Deleted by mistake? Ctrl+Y brings it back in most programs. | Только для строки, которую вы набираете, как в shell или Claude Code. В vim или nano ничего не выбирается, и следующая клавиша может изменить ваш файл. Удалили случайно? В большинстве программ вернёт Ctrl+Y.
+Tabs behind the heart below the emoji | Вкладки за сердечком под эмодзи
+Turn all on | Включить все
+Turn all off | Выключить все
+Letters | Буквы
+Put a .ttf or .otf file into Download, and it is listed here. It changes the keyboard, other apps show what you send in their own look. The keyboard starts anew with each choice. | Положите файл .ttf или .otf в Download, и он появится здесь. Меняется только клавиатура, другие приложения показывают ваш текст по-своему. После каждого выбора клавиатура запускается заново.
+The phone's own | Как на телефоне
+This file is no font the keyboard can use | Этот файл не подходит клавиатуре как шрифт
+New backup | Новая копия
+Password, if you want one | Пароль, если нужен
+Save to Download | Сохранить в Download
+One file with your clips, also the locked ones, pictures, settings and fonts. Without a password anyone who gets the file can read them. A forgotten password cannot be found again. | Один файл с вашими записями, в том числе под замком, картинками, настройками и шрифтами. Без пароля их прочтёт любой, к кому попадёт файл. Забытый пароль не восстановить.
+Backups on this phone | Копии на этом телефоне
+From another phone? Put its file into Download. What is here stays, only new clips are added, and the keyboard starts anew. | С другого телефона? Положите файл в Download. Всё, что здесь есть, останется, добавятся только новые записи, и клавиатура запустится заново.
+Something does not work | Что-то не работает
+Write a report | Записать отчёт
+One text file in Download, to send with your words: versions, settings, Zygisk modules and errors. No clips and nothing you typed. The keyboard starts anew for it. Look through it before you send it. | Один текстовый файл в Download, чтобы отправить вместе с описанием: версии, настройки, модули Zygisk и ошибки. Без записей и без того, что вы набирали. Клавиатура для этого запустится заново. Просмотрите файл перед отправкой.
+In Download now: | Теперь в Download:
+This file is no backup, or it is damaged | Это не копия, или файл повреждён
+Wrong password | Неверный пароль
+Open the keyboard once first, then try again | Сначала откройте клавиатуру один раз и попробуйте снова
+It did not work. Is there enough free storage? | Не получилось. Хватает ли свободного места?
+Clips: %1, pictures: %2 | Записей: %1, картинок: %2
+Saved. | Сохранено.
+, with a password | , с паролем
+Its password | Пароль к ней
+Settings and fonts too | Также настройки и шрифты
+In place of what is set here | Вместо того, что настроено здесь
+Bring back | Вернуть
+Added. | Добавлено.
+None yet | Пока ничего
+Open this page from your root app to change something | Чтобы что-то изменить, откройте эту страницу из root-приложения
+About | О модуле
+Telegram | Telegram
+Channel | Канал
+New versions and news | Новые версии и новости
+Chat | Чат
+Questions, ideas and help | Вопросы, идеи и помощь
+On GitHub | На GitHub
+What is new | Что нового
+Source | Исходный код
+Free and open source | Бесплатно и с открытым кодом
+Report a problem | Сообщить о проблеме
+Write a report under Backup first, and add it | Сначала запишите отчёт в разделе «Копия» и приложите его
+Spacebar cursor control | Управление курсором по пробелу
+Off | Выкл
+Use Gboard's own spacebar cursor | Использовать встроенный курсор по пробелу Gboard
+In terminals and remote apps | В терминалах и приложениях удалённого доступа
+Slide left or right on Space to move the cursor endlessly past what you just typed | Проведите влево или вправо по пробелу, чтобы без ограничений перемещать курсор за пределы набранного
+In all apps | Во всех приложениях
+Use endless spacebar cursor sliding in every app | Использовать неограниченное перемещение курсора по пробелу в каждом приложении
+Ctrl+A selects all in Termux | Ctrl+A выделяет всё в Termux
+Select is Enter in terminals | Выделение как Enter в терминалах
+For games and menus in terminals, with the arrows of the Edit page. In remote desktops Select keeps selecting text | Для игр и меню в терминалах со стрелками со страницы правки. В удалённых рабочих столах кнопка выделения продолжает выделять текст
+Extra apps for typing mode | Дополнительные приложения для режима ввода
+Built-in: com.termux (Terminal) and com.limelight* (Remote / PC). Add any package or prefix*. | Встроено: com.termux (Терминал) и com.limelight* (Удалённо / ПК). Добавьте любой пакет или префикс*.
+Remote | Удалённо
+Terminal | Терминал
+Pick from installed apps | Выбрать из установленных приложений
+Filter apps... | Поиск приложений...
+PC keys interface per app | Панель клавиш ПК для приложений
+Show Keys button only in selected apps | Показывать кнопку клавиш только в выбранных приложениях
+Hides the keys button in Gboard's toolbar elsewhere. When the list is empty, it stays shown everywhere | Скрывает кнопку клавиш в панели Gboard в остальных приложениях. Если список пуст, она видна везде
+Open Keys page automatically in selected apps | Автоматически открывать клавиши в выбранных приложениях
+Opens the PC keys page when the keyboard appears there. Tap ABC to switch to letters | Открывает страницу клавиш ПК при появлении клавиатуры. Нажмите ABC для возврата к буквам
+Apps for PC keys | Приложения для клавиш ПК
+Choose apps from your device or add a package name / prefix* (such as com.limelight*) | Выберите приложения на устройстве или добавьте имя пакета / префикс* (например, com.limelight*)
+No extra apps added yet. | Дополнительные приложения ещё не добавлены.
+Remove | Удалить
+No apps selected yet. | Приложения ещё не выбраны.
+No matching apps. | Подходящих приложений нет.
+Open this page from your root app to load installed apps. | Откройте эту страницу из root-приложения, чтобы загрузить установленные приложения.
