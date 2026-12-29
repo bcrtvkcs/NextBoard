@@ -222,6 +222,7 @@ final class Clips {
             db.execSQL("DELETE FROM clips WHERE pin=0 AND EXISTS (SELECT 1 FROM clips b WHERE b.hash=clips.hash AND b._id<>clips._id AND b.text=clips.text AND (b.pin>0 OR b._id>clips._id))");
             db.execSQL("DROP INDEX IF EXISTS by_time");
             db.execSQL("CREATE INDEX IF NOT EXISTS cards ON clips(pin DESC, time DESC, size, head)");
+            old();
             sweep();
         } catch (Throwable e) { Log.e(Start.TAG, "heads", e); }
     }
@@ -262,8 +263,14 @@ final class Clips {
         try {
             int n = Integer.parseInt(Settings.read(deck.ime).getOrDefault("clips", "0"));
             if (n > 0) db.execSQL("DELETE FROM clips WHERE pin=0 AND _id NOT IN (SELECT _id FROM clips WHERE pin=0 ORDER BY time DESC, _id DESC LIMIT " + n + ")");
+            old();
             sweep();
         } catch (Throwable e) { Log.e(Start.TAG, "limit", e); }
+    }
+    /** Nor any that is older than so many days. */
+    private void old() {
+        long days = Long.parseLong(Settings.read(deck.ime).getOrDefault("days", "0"));
+        if (days > 0) db.execSQL("DELETE FROM clips WHERE pin=0 AND time<" + (System.currentTimeMillis() - days * 86_400_000));
     }
     private static ContentValues values(String text) {
         ContentValues v = new ContentValues();
@@ -493,6 +500,7 @@ final class Clips {
     void find(String q) { wanted = q; refresh(); }
 
     View page() {
+        deck.work.execute(() -> { try { old(); } catch (Throwable e) { Log.e(Start.TAG, "old", e); } });
         look(); // Android tells of a new screenshot ten seconds late while no keyboard is open
         TextView look = deck.label(Deck.say("Search clips", "جستجوی کلیپ‌ها"), 14, deck.dim);
         look.setCompoundDrawablesRelativeWithIntrinsicBounds(Sign.before(deck, Sign.SEARCH, deck.dim, 18), null, null, null);

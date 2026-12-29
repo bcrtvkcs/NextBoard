@@ -3,7 +3,6 @@ package dev.nextboard;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.view.View;
-import android.widget.FrameLayout;
 
 /** Opens the computer keys. Drawn like Gboard's icons; with Ctrl or the like on, or all selected in a terminal, its name, and a tap ends that. */
 final class KeysButton extends View {
@@ -34,13 +33,6 @@ final class KeysButton extends View {
     }
     private float textSize(int height) {
         return Math.min(deck.dp(14), Math.max(deck.dp(10), height * 0.4f));
-    }
-
-    void place(int x, int y, int w, int h) {
-        FrameLayout.LayoutParams l = (FrameLayout.LayoutParams) getLayoutParams();
-        if (l.leftMargin == x && l.topMargin == y && l.width == w && l.height == h) return;
-        l.leftMargin = x; l.topMargin = y; l.width = w; l.height = h;
-        setLayoutParams(l);
     }
 
     @Override protected void onDraw(Canvas c) {

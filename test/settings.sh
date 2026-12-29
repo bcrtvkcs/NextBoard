@@ -14,6 +14,52 @@ echo x > "$W/own/nextboard.tries"
 run font "$F"; is "a font with a hard name" "$? $(run get | tail -1) $(cmp "$F" "$W/own/nextboard.font" && echo same) $(ls "$W/own" | grep -c tries)" "0 font=it's \$HOME [a].ttf same 0"
 run font "$W/sd/Download/x.otf"; is "no font is refused, the old one stays" "$? $(run get | tail -1)" "2 font=it's \$HOME [a].ttf"
 run emoji "$W/sd/Download/e.ttf"; run font; is "back to the phone's, emoji stay" "$(run get | tr '\n' ' ')$(ls "$W/own" | tr '\n' ' ')" "greek=0 clips=100 shots=1 emoji=e.ttf nextboard.conf nextboard.emoji nextboard.emoji.name "
+# a backup, and what comes back from it on another phone. The clips are made here, no real ones
+Y=/data/data/com.termux/files/usr/bin/python3; export NEXTBOARD_DEX=$PWD/out/deck.dex TMPDIR=$W
+phone() { rm -rf "$W/$1"; mkdir -p "$W/$1/files/nextboard.pictures" "$W/$1/databases"; export NEXTBOARD_DIR=$W/$1/files; $Y -I - "$W/$1" "${@:2}" <<'P'
+import sqlite3, sys, os
+d = sqlite3.connect(sys.argv[1] + '/databases/nextboard.db')
+d.execute('CREATE TABLE clips(_id INTEGER PRIMARY KEY, hash INTEGER NOT NULL, size INTEGER NOT NULL, time INTEGER NOT NULL, pin INTEGER NOT NULL DEFAULT 0, text TEXT NOT NULL, head TEXT)')
+for i, c in enumerate(sys.argv[2:]):
+    pin, t = c[0] == '!', c.lstrip('!')
+    if t == 'big': t = 'سلام big 👩‍💻\n' * 300_000
+    pic = t.startswith('pic')
+    if pic: open(sys.argv[1] + '/files/nextboard.pictures/' + t[3:] * 32 + '.png', 'w').write(t)
+    d.execute('INSERT INTO clips(hash, size, time, pin, text, head) VALUES(?,?,?,?,?,?)', (sum(map(ord, t)), 0 if pic else len(t), 1000 + i, pin, '' if pic else t, '\1' + t[3:] * 32 + '.png' if pic else t[:40]))
+d.commit()
+P
+}
+has() { $Y -I - "$NEXTBOARD_DIR" <<'P'
+import sqlite3, sys, os
+d = sqlite3.connect(sys.argv[1][:-6] + '/databases/nextboard.db')
+print(' '.join(('!' if p else '') + (h[1:3] if h[0] == '\1' else t if len(t) < 40 else 'big%d' % len(t)) for t, p, h in d.execute('SELECT text, pin, head FROM clips ORDER BY time, _id')), '|', d.execute('PRAGMA integrity_check').fetchone()[0], '|', *sorted(x[:2] for x in os.listdir(sys.argv[1] + '/nextboard.pictures')))
+P
+}
+phone old one '!two' big pica '!picb'; run set clips=100 calc=0; cp /system/fonts/DancingScript-Regular.ttf "$NEXTBOARD_DIR/nextboard.font"; echo D.ttf > "$NEXTBOARD_DIR/nextboard.font.name"
+o=$(run save); is "saved, three texts and two pictures" "$? ${o%% NextBoard*}" "0 3 2"; Z="$W/sd/Download/NextBoard${o#* NextBoard}"
+o=$(run save 'pass "w` $x'); is "saved with a password" "$? ${o%% NextBoard*}" "0 3 2"; L="$W/sd/Download/NextBoard${o#* NextBoard}"
+is "no text to read in the locked one" "$(head -c 7 "$L") $(grep -c -a clips.db "$L")" "NBLOCK1 0"
+is "both are listed" "$(run saved | wc -l) $(run saved | grep -c -F "$L")" "2 1"
+phone new two '!mine' pica; run set clips=50
+is "only what is new comes" "$(run load "$Z" 0) $(has)" "3 1 !two one !mine aa big3900000 !bb | ok | aa bb"
+is "the settings stay" "$(run get | tr '\n' ' ')" "clips=50 "
+is "a second time nothing comes" "$(run load "$Z" 1) $(run get | tr '\n' ' ')$(cmp /system/fonts/DancingScript-Regular.ttf "$NEXTBOARD_DIR/nextboard.font" && echo same)" "0 0 clips=100 calc=0 font=D.ttf same"
+phone third x; run load "$L" 0 wrong >/dev/null; r=$?; run load "$L" 0 >/dev/null; is "a wrong password and none change nothing" "$r $? $(has)" "3 3 x | ok |"
+is "the right one does" "$(run load "$L" 0 'pass "w` $x' >/dev/null; echo $?) $(has | cut -c1-23)" "0 x one !two big3900000 a"
+cp "$L" "$W/cut"; truncate -s -9 "$W/cut"; head -c 5000 "$Z" > "$W/half"; phone bad x; r=; for f in "$W/cut" "$W/half" "$W/sd/Download/e.ttf" "$W/none"; do run load "$f" 1 'pass "w` $x' >/dev/null; r="$r$?"; done
+is "damaged ones and other files are refused" "$r $(has)" "3222 x | ok |"
+$Y -I - "$W" <<'P'
+import sqlite3, sys, zipfile
+w = sys.argv[1]
+z = zipfile.ZipFile(w + '/evil.zip', 'w')
+z.write(w + '/old/databases/nextboard.db', 'clips.db')
+for n in ('pictures/../../out', '../out', '/out', 'pictures/' + 'a' * 32 + '.png/../../../out'): z.writestr(n, 'x')
+z.writestr('nextboard.conf', 'clips=7\nfoo=$(id)\n; rm x\n'); z.writestr('nextboard.font', 'no font')
+z.close()
+P
+run load "$W/evil.zip" 1 >/dev/null; is "a file made to do harm only brings its clips" "$? $(cat "$NEXTBOARD_DIR/nextboard.conf") $(find "$W" -name out | wc -l) $(ls "$NEXTBOARD_DIR" | tr '\n' ' ')" "0 clips=7 0 nextboard.conf nextboard.pictures "
+is "nothing is left behind" "$(ls -d "$W"/nextboard.* "$W"/sd/Download/*.part 2>/dev/null | wc -l)" 0
+unset NEXTBOARD_DEX TMPDIR
 # as from WebUI X, where Gboard's folder is hidden. The empty folder over it is only for this one process: it stops if others would get it too
 G=/data/data/com.google.android.inputmethod.latin; unset NEXTBOARD_DIR NEXTBOARD_STORAGE
 if [ -d $G ]; then

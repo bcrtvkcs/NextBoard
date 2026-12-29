@@ -1,6 +1,10 @@
 # NextBoard changelog
 
 ## v1.0.15
+### New
+* Merged upstream v1.0.6 features: inline Calculator above the letters (`12*8` shows `96` and `12*8=96`), a full Calculator page (`√ π × ÷ ^ ² ! %`, `sin`, `cos`, `tan`, `log`, `ln`, Persian and Arabic digits), NextBoard entry in Gboard's menu with all pages by name, automatic clip expiration after 1, 7, or 30 days, Edit page case toggle (`Aa`), start/end of text, `Del`, and Copy-all when nothing is selected
+* New 5-tab settings page (Clipboard, Typing, Symbols, Look, Backup) with live keyboard previews and encrypted or plain Backup/Restore for clips, pictures, pins, settings (including custom app lists and spacebar cursor), and fonts
+* Overhauled Clip Editor with cursor and selection pull pointers, slide-along-line cursor movement, inline Cut/Copy/Paste/Select all actions, and smoother cursor/selection editing
 ### Changed
 * Spacebar cursor control now moves strictly with finger movement (linear relative velocity, no acceleration and no hold-to-drift): it moves only while your finger slides, reverses direction immediately, and stops the instant your finger stops
 

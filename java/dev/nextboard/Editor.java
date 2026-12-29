@@ -1,6 +1,8 @@
 package dev.nextboard;
 
 import android.annotation.SuppressLint;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
@@ -12,14 +14,21 @@ import android.text.InputFilter;
 import android.text.InputType;
 import android.text.Layout;
 import android.text.Selection;
+import android.text.SpannableStringBuilder;
+import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.text.method.QwertyKeyListener;
+import android.text.method.TextKeyListener;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.ExtractedText;
+import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
 import android.view.textclassifier.TextClassifier;
 import android.widget.EditText;
@@ -30,15 +39,15 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.FutureTask;
-import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** A text above the keyboard, and the keyboard types into it instead of the app: one clip, or the word to search clips or symbols by or to see in other letters, with what was
  *  found below it. A long clip comes in parts: laying out a whole book, or a message made of thousands of odd characters, would hold up the keyboard. */
 final class Editor {
     private static final int PART = 3000;
-    /** Height of the line to type in, in dp. */
-    private static final int LINE = 46;
+    /** Height of the line to type in, in dp, and of the one that leads through the parts. */
+    private static final int LINE = 46, PARTS = 38;
 
     private final Deck deck;
     private final InputMethodService ime;
@@ -52,6 +61,8 @@ final class Editor {
     private PopupWindow window;
     private Field field;
     private TextView where, save;
+    /** They need something selected. */
+    private TextView cut, copy;
     private View nav;
 
     Editor(Deck d) { deck = d; ime = d.ime; }
@@ -134,21 +145,29 @@ final class Editor {
             all.addView(searched == 0 ? deck.clips.results() : searched == Deck.FONTS ? deck.styles.results() : deck.symbols.results(), new LinearLayout.LayoutParams(-1, 0, 1));
         } else {
             top.addView(button(Deck.say("Cancel", "انصراف"), 0, deck.dim, this::cancel));
+            LinearLayout acts = new LinearLayout(deck.getContext());
+            acts.setGravity(Gravity.CENTER);
+            acts.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            cut = act(acts, Sign.CUT, Deck.say("Cut", "برش"), () -> take(true));
+            copy = act(acts, Sign.COPY, Deck.say("Copy", "کپی"), () -> take(false));
+            act(acts, Sign.PASTE, Deck.say("Paste", "چسباندن"), () -> { CharSequence s = held.get(); if (!TextUtils.isEmpty(s)) put(s); });
+            act(acts, Sign.ALL, Deck.say("Select all", "انتخاب همه"), () -> { text(); Selection.selectAll(field.getText()); });
+            top.addView(acts, new LinearLayout.LayoutParams(0, -1, 1));
             LinearLayout n = new LinearLayout(deck.getContext());
             n.setGravity(Gravity.CENTER);
             n.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             n.addView(button("‹", 0, deck.text, () -> go(at - 1)));
             n.addView(where = deck.label("", 13, deck.dim));
             n.addView(button("›", 0, deck.text, () -> go(at + 1)));
-            top.addView(nav = n, new LinearLayout.LayoutParams(0, -1, 1));
             top.addView(save = button(Deck.say("Save", "ذخیره"), deck.accent, deck.onAccent, this::save));
             all.addView(top, new LinearLayout.LayoutParams(-1, deck.dp(48)));
+            all.addView(nav = n, new LinearLayout.LayoutParams(-1, deck.dp(PARTS)));
             all.addView(field, new LinearLayout.LayoutParams(-1, 0, 1));
         }
         View line = new View(deck.getContext());
         line.setBackgroundColor(deck.key);
         all.addView(line, new LinearLayout.LayoutParams(-1, deck.dp(1)));
-        window = new PopupWindow(all, 1, 1, false);
+        window = new PopupWindow(field.grips = new Grips(deck, all, field), 1, 1, false);
         window.setInputMethodMode(PopupWindow.INPUT_METHOD_NOT_NEEDED);
         window.setAnimationStyle(0);
         load(0);
@@ -158,7 +177,7 @@ final class Editor {
     }
     void detach() {
         if (window == null) return;
-        parts.set(at, field.getText().toString());
+        parts.set(at, text());
         disconnect();
         window.dismiss();
         window = null;
@@ -173,7 +192,7 @@ final class Editor {
         if (window == null || keyboard == null) return;
         WindowInsets w = deck.getRootWindowInsets();
         int free = keyboard.top - (w == null ? 0 : w.getInsets(WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout()).top);
-        Rect r = new Rect(keyboard.left, keyboard.top - Math.min(free, deck.dp(searched < 0 ? 260 : LINE + 1 + (searched == 0 ? 62 : 48))), keyboard.right, keyboard.top);
+        Rect r = new Rect(keyboard.left, keyboard.top - Math.min(free, deck.dp(searched < 0 ? 260 + (parts.size() > 1 ? PARTS : 0) : LINE + 1 + (searched == 0 ? 62 : 48))), keyboard.right, keyboard.top);
         if (window.isShowing() && r.equals(last)) return;
         last = r;
         if (window.isShowing()) { window.update(r.left, r.top, r.width(), r.height()); return; }
@@ -194,9 +213,48 @@ final class Editor {
         return t;
     }
 
+    private TextView act(LinearLayout to, String sign, String name, Runnable go) {
+        TextView t = deck.label(sign, 14, deck.text);
+        Deck.name(t, name);
+        t.setBackground(deck.face(0, 20));
+        t.setOnClickListener(v -> { Deck.tick(v); go.run(); });
+        to.addView(t, new LinearLayout.LayoutParams(deck.dp(42), deck.dp(40)));
+        return t;
+    }
+    /** Android's clipboard. The test has one of its own. */
+    Consumer<String> copied = s -> board().setPrimaryClip(ClipData.newPlainText(null, s));
+    Supplier<CharSequence> held = () -> {
+        ClipData c = board().getPrimaryClip();
+        StringBuilder all = new StringBuilder(); // only texts, a picture has none
+        for (int i = 0; c != null && i < c.getItemCount(); i++) { CharSequence s = c.getItemAt(i).getText(); if (!TextUtils.isEmpty(s)) all.append(all.length() > 0 ? "\n" : "").append(s); }
+        return all;
+    };
+    private ClipboardManager board() { return ime.getSystemService(ClipboardManager.class); }
+    private void take(boolean cut) {
+        text();
+        int a = Math.min(field.getSelectionStart(), field.getSelectionEnd()), b = Math.max(field.getSelectionStart(), field.getSelectionEnd());
+        if (a < 0 || a == b) return;
+        try { copied.accept(field.getText().subSequence(a, b).toString()); } catch (RuntimeException e) { Log.e(Start.TAG, "copy", e); return; } // too much for Android: nothing may be cut
+        if (cut) put("");
+    }
+    /** In place of what is selected, or where the cursor is. */
+    private void put(CharSequence s) {
+        text();
+        int a = Math.max(0, Math.min(field.getSelectionStart(), field.getSelectionEnd())), b = Math.max(a, Math.max(field.getSelectionStart(), field.getSelectionEnd()));
+        field.getText().replace(a, b, s.toString());
+    }
+    private void marked() {
+        if (cut == null || field == null) return;
+        boolean some = field.getSelectionStart() != field.getSelectionEnd();
+        for (TextView t : new TextView[] { cut, copy }) { t.setEnabled(some); t.setAlpha(some ? 1 : 0.35f); }
+    }
+
+    /** With what the keyboard wrote a moment ago. */
+    private String text() { if (typed != null) typed.show(); return field.getText().toString(); }
+
     private void go(int n) {
         if (n < 0 || n >= parts.size()) return;
-        parts.set(at, field.getText().toString());
+        parts.set(at, text());
         at = n;
         load(0);
         told();
@@ -208,25 +266,26 @@ final class Editor {
         Selection.setSelection(field.getText(), Math.min(cursor, field.length()));
         loading = false;
         if (searched >= 0) { look(); return; }
-        nav.setVisibility(parts.size() > 1 ? View.VISIBLE : View.INVISIBLE);
+        nav.setVisibility(parts.size() > 1 ? View.VISIBLE : View.GONE);
+        marked();
         where.setText(String.format(java.util.Locale.getDefault(), "%d / %d", at + 1, parts.size()));
     }
 
     boolean shown() { return window != null; }
     /** From a search, or a clip without changes, to the page before. With changes the keyboard closes, and they are there again with it. */
     boolean back() {
-        parts.set(at, field.getText().toString());
+        parts.set(at, text());
         if (searched < 0 && !String.join("", parts).equals(before)) return false;
         cancel();
         return true;
     }
     private void cancel() { int to = searched < 0 ? 0 : back; close(); deck.show(to); }
     private void look() {
-        String q = field.getText().toString().trim();
+        String q = text().trim();
         if (searched == 0) deck.clips.find(q); else if (searched == Deck.FONTS) deck.styles.find(q); else deck.symbols.find(q);
     }
     private void save() {
-        parts.set(at, field.getText().toString());
+        parts.set(at, text());
         String now = String.join("", parts);
         if (now.trim().isEmpty()) return; // to have it gone there is Delete
         if (!now.equals(before)) deck.clips.update(id, now);
@@ -236,12 +295,13 @@ final class Editor {
     /** The text itself. Only what it needs: no spelling marks, no looking for addresses in it, and the simple way to break lines. */
     @SuppressLint("ViewConstructor")
     private final class Field extends EditText {
+        Grips grips;
         Field(Context c) {
             super(c);
             setBackground(null);
             setTextColor(deck.text);
             setTextSize(16);
-            setPadding(deck.dp(16), deck.dp(4), deck.dp(16), deck.dp(8));
+            setPadding(deck.dp(20), deck.dp(4), deck.dp(20), deck.dp(24)); // beside the lines and below the last one is room for a pointer
             setGravity(Gravity.TOP | Gravity.START);
             setTextDirection(TEXT_DIRECTION_FIRST_STRONG);
             setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -269,7 +329,7 @@ final class Editor {
             addTextChangedListener(new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
                 @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
-                @Override public void afterTextChanged(Editable s) { told(); if (searched >= 0) { if (!loading) look(); } else save.setAlpha(parts.size() == 1 && s.toString().trim().isEmpty() ? 0.4f : 1); }
+                @Override public void afterTextChanged(Editable s) { if (grips != null) grips.typed(); if (typed != null) typed.heard(true); told(); if (searched >= 0) { if (!loading) look(); } else save.setAlpha(parts.size() == 1 && s.toString().trim().isEmpty() ? 0.4f : 1); }
             });
         }
         /** Something long is pasted into this part: more parts instead. */
@@ -288,8 +348,10 @@ final class Editor {
             });
             return d.subSequence(a, b);
         }
+        @SuppressLint("ClickableViewAccessibility") // the clicks are still the field's own
+        @Override public boolean onTouchEvent(MotionEvent e) { return grips == null ? super.onTouchEvent(e) : grips.touch(e, super::onTouchEvent); }
         @Override public boolean isSuggestionsEnabled() { return false; }
-        @Override protected void onSelectionChanged(int a, int b) { super.onSelectionChanged(a, b); told(); }
+        @Override protected void onSelectionChanged(int a, int b) { super.onSelectionChanged(a, b); if (typed != null) typed.heard(false); told(); if (searched < 0) marked(); }
     }
 
     // ---- the keyboard types into it
@@ -301,21 +363,14 @@ final class Editor {
         try {
             deck.keys.release();
             EditorInfo e = new EditorInfo();
-            InputConnection to = field.onCreateInputConnection(e);
-            Field f = field;
-            // the keyboard may ask from any thread, a view answers on one only, and gets no keys while its window has no focus
+            Typed t = typed = new Typed(field, field.onCreateInputConnection(e));
             mine = (InputConnection) Proxy.newProxyInstance(Editor.class.getClassLoader(), new Class<?>[] { InputConnection.class }, (me, m, a) -> {
                 switch (m.getName()) {
                     case "equals": return me == a[0];
                     case "hashCode": return System.identityHashCode(me);
                     case "toString": return Start.TAG;
                 }
-                FutureTask<Object> t = new FutureTask<>(() -> {
-                    if (m.getName().equals("sendKeyEvent")) return key(f, (KeyEvent) a[0]);
-                    try { return m.invoke(to, a); } catch (InvocationTargetException x) { throw (Exception) x.getCause(); }
-                });
-                if (Looper.myLooper() == Looper.getMainLooper()) t.run(); else f.post(t);
-                try { return t.get(2, TimeUnit.SECONDS); } catch (Exception x) {
+                try { return t.asked(m, a); } catch (Exception x) {
                     Log.w(Start.TAG, m.getName(), x);
                     return m.getReturnType() == boolean.class ? (Object) false : m.getReturnType() == int.class ? (Object) 0 : null;
                 }
@@ -325,6 +380,112 @@ final class Editor {
         } catch (Throwable x) { Log.e(Start.TAG, "editor", x); }
     }
     private EditorInfo info;
+
+    /** What the keyboard reads and writes. It asks from threads of its own while its main one waits for the answer, up to a second, and only the main one may touch a view.
+     *  So the text stands here a second time, for every thread, and the field follows as soon as it can. */
+    private final class Typed extends BaseInputConnection {
+        private final Field f;
+        private final InputConnection view;
+        private final Editable text;
+        private final QwertyKeyListener keys = new QwertyKeyListener(TextKeyListener.Capitalize.NONE, false);
+        private int batch;
+        /** The field does not have yet what stands here. */
+        private boolean behind;
+        /** Only on the main thread: the field changes because of us. */
+        private boolean showing;
+        private final Runnable show = this::show;
+
+        Typed(Field f, InputConnection view) {
+            super(f, true);
+            this.f = f;
+            this.view = view;
+            text = new SpannableStringBuilder(f.getText().toString());
+            Selection.setSelection(text, Math.max(0, f.getSelectionStart()), Math.max(0, f.getSelectionEnd()));
+        }
+        @Override public Editable getEditable() { return text; }
+        @Override public boolean beginBatchEdit() { batch++; return true; }
+        @Override public boolean endBatchEdit() { if (batch > 0) batch--; return batch > 0; }
+        @Override public ExtractedText getExtractedText(ExtractedTextRequest r, int flags) {
+            ExtractedText t = new ExtractedText();
+            t.text = text.toString();
+            t.partialStartOffset = t.partialEndOffset = -1;
+            t.selectionStart = Selection.getSelectionStart(text);
+            t.selectionEnd = Selection.getSelectionEnd(text);
+            return t;
+        }
+
+        Object asked(java.lang.reflect.Method m, Object[] a) throws Exception {
+            String name = m.getName();
+            boolean main = Looper.myLooper() == Looper.getMainLooper();
+            KeyEvent e = name.equals("sendKeyEvent") ? (KeyEvent) a[0] : null;
+            if (e != null ? !writes(e) : name.equals("performContextMenuAction") || name.equals("performEditorAction")) {
+                Runnable go = () -> { if (typed != this) return; show(); if (e != null) key(f, e); else try { m.invoke(view, a); } catch (ReflectiveOperationException x) { Log.w(Start.TAG, name, x); } };
+                if (main) go.run(); else deck.post(go);
+                return true;
+            }
+            Object is;
+            synchronized (this) {
+                if (e != null) is = e.getAction() != KeyEvent.ACTION_DOWN || keys.onKeyDown(null, text, e.getKeyCode(), e);
+                else try { is = m.invoke(this, a); } catch (InvocationTargetException x) { throw (Exception) x.getCause(); }
+                if (name.startsWith("get")) return is;
+                behind = true;
+                if (batch > 0) return is;
+            }
+            if (main) show(); else { deck.removeCallbacks(show); deck.post(show); }
+            return is;
+        }
+        /** Keys that only change the text. The rest, arrows and all with Ctrl, needs to know the lines. */
+        private boolean writes(KeyEvent e) {
+            int k = e.getKeyCode();
+            if (e.isCtrlPressed() || e.isAltPressed() || e.isMetaPressed() || e.getAction() == KeyEvent.ACTION_MULTIPLE) return false;
+            return k == KeyEvent.KEYCODE_DEL || k == KeyEvent.KEYCODE_FORWARD_DEL || k != KeyEvent.KEYCODE_TAB && e.getUnicodeChar() != 0 && (k != KeyEvent.KEYCODE_ENTER && k != KeyEvent.KEYCODE_NUMPAD_ENTER || searched < 0);
+        }
+
+        /** Into the field, only the part that is different. */
+        void show() {
+            String now;
+            int from, to, a, b;
+            synchronized (this) {
+                if (!behind || typed != this) return;
+                behind = false;
+                now = text.toString();
+                from = Selection.getSelectionStart(text); to = Selection.getSelectionEnd(text);
+                a = getComposingSpanStart(text); b = getComposingSpanEnd(text);
+            }
+            Editable t = f.getText();
+            int most = Math.min(t.length(), now.length()), same = 0, end = 0;
+            while (same < most && t.charAt(same) == now.charAt(same)) same++;
+            while (end < most - same && t.charAt(t.length() - 1 - end) == now.charAt(now.length() - 1 - end)) end++;
+            showing = true;
+            f.beginBatchEdit();
+            try {
+                if (same + end < Math.max(t.length(), now.length())) t.replace(same, t.length() - end, now, same, now.length() - end);
+                if (t.length() == now.length()) {
+                    if (a != getComposingSpanStart(t) || b != getComposingSpanEnd(t)) { if (a < 0 || a == b) view.finishComposingText(); else view.setComposingRegion(a, b); }
+                    if (from != f.getSelectionStart() || to != f.getSelectionEnd()) Selection.setSelection(t, from, to);
+                }
+            } finally { f.endBatchEdit(); showing = false; }
+            if (t.length() != now.length()) heard(true); // too long for one part, see fits
+            told();
+        }
+        /** Something happened in the field itself: a tap, a paste, another part. [changed]: its text did. */
+        void heard(boolean changed) {
+            if (showing) return;
+            Editable t = f.getText();
+            synchronized (this) {
+                if (changed) {
+                    text.replace(0, text.length(), t.toString());
+                    int a = getComposingSpanStart(t), b = getComposingSpanEnd(t);
+                    if (a >= 0 && a < b) setComposingRegion(a, b); else removeComposingSpans(text);
+                    behind = false;
+                    anew = true;
+                } else if (behind) return; // what was written meanwhile says where the cursor is
+                Selection.setSelection(text, Math.min(text.length(), Math.max(0, f.getSelectionStart())), Math.min(text.length(), Math.max(0, f.getSelectionEnd())));
+            }
+        }
+    }
+    private Typed typed;
+
     private static boolean key(View f, KeyEvent e) {
         if (e.getAction() == KeyEvent.ACTION_DOWN && e.isCtrlPressed() && !KeyEvent.isModifierKey(e.getKeyCode()) && f.dispatchKeyShortcutEvent(e)) return true;
         return f.dispatchKeyEvent(e);
@@ -341,6 +502,7 @@ final class Editor {
                 info.packageName = appInfo == null ? ime.getPackageName() : appInfo.packageName;
                 info.initialSelStart = a = field.getSelectionStart();
                 info.initialSelEnd = b = field.getSelectionEnd();
+                composed = end = -1;
                 info.initialCapsMode = mine.getCursorCapsMode(info.inputType);
                 Keys.start(ime, mine, info, false);
             }
@@ -352,6 +514,7 @@ final class Editor {
     private void disconnect() {
         InputConnection was = mine;
         mine = null;
+        typed = null;
         deck.removeCallbacks(take);
         try {
             deck.keys.release();
@@ -361,20 +524,28 @@ final class Editor {
         appInfo = null;
     }
 
-    private int a, b;
+    private int a, b, composed = -1, end = -1;
     private boolean telling;
+    /** The text is another one, so the keyboard hears of it also when the cursor is where it was. */
+    private boolean anew;
     /** The keyboard has to know where the cursor is, and which word it is still building. */
     private void told() {
         if (telling || mine == null) return;
         telling = true;
         deck.post(() -> {
             telling = false;
-            if (mine == null || field == null) return;
-            Editable t = field.getText();
-            int c = field.getSelectionStart(), d = field.getSelectionEnd();
-            ime.onUpdateSelection(a, b, c, d, BaseInputConnection.getComposingSpanStart(t), BaseInputConnection.getComposingSpanEnd(t));
-            a = c;
-            b = d;
+            if (typed == null) return;
+            int c, d, e, g;
+            synchronized (typed) {
+                Editable t = typed.getEditable();
+                c = Selection.getSelectionStart(t); d = Selection.getSelectionEnd(t);
+                e = BaseInputConnection.getComposingSpanStart(t); g = BaseInputConnection.getComposingSpanEnd(t);
+            }
+            if (!anew && a == c && b == d && composed == e && end == g) return;
+            anew = false;
+            int from = a, to = b;
+            a = c; b = d; composed = e; end = g;
+            ime.onUpdateSelection(from, to, c, d, e, g);
         });
     }
 }

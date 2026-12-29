@@ -97,6 +97,7 @@ shows = {
     'fonts': show(LIGHT, ['58 fonts that', 'everyone', 'can see'], 'fonts', lambda y: bubble(y - 190, 190, ['𝓗𝓮𝓵𝓵𝓸'], True, 42) + bubble(y - 98, 336, ['How did you do that?'], False)),
     'symbols': show(INK, ['Every symbol', 'your phone', 'can draw'], 'egypt', lambda y: words(SX + SW / 2, y - 150, '{ }  ≠  Ω  →  ✓', 56, KEY, 'text-anchor="middle"') + words(SX + SW / 2, y - 62, '♡  ♫  ツ  ½  𓃠', 56, GREEN, 'text-anchor="middle"')),
     'look': show(MINT, ['Your own font', 'on every key'], 'letters', lambda y: bubble(y - 190, 336, ['Is that still Gboard?'], False) + bubble(y - 98, 190, ['Yes, mine'], True)),
+    'calculator': show(LIGHT, ['Sums, right', 'where you type'], 'calculator', lambda y: bubble(y - 190, 456, ['12 of us, 8 each. How much?'], False) + bubble(y - 98, 190, ['12×8=96'], True)),
 }
 
 for name, text in (('logo', logo), ('banner', banner)):

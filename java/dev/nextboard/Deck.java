@@ -57,12 +57,18 @@ final class Deck extends FrameLayout {
     private final Emoji emoji;
     final Terminal terminal;
     final SpaceCursor spaceCursor;
+    private final Calc calc;
     private final Back back;
     private Gboard gboard;
     private LinearLayout page, tabs;
     private FrameLayout panel;
     /** In Gboard's toolbar; with a modifier on it is that one's name. */
     private KeysButton button;
+    private Result result;
+    /** Gboard's icons or suggestions while the result of a sum has their place. */
+    private View under;
+    /** In Gboard's menu: all our pages by name. */
+    private TextView entry;
     /** Below Gboard's emoji. */
     private TextView more;
     private int open = -1;
@@ -105,6 +111,7 @@ final class Deck extends FrameLayout {
         emoji = new Emoji(ime);
         terminal = new Terminal(this);
         spaceCursor = new SpaceCursor(this);
+        calc = new Calc(this);
         back = new Back(ime, this::goBack);
         boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         colors(ime.getColor(night ? android.R.color.system_neutral1_900 : android.R.color.system_neutral1_50));
@@ -156,7 +163,7 @@ final class Deck extends FrameLayout {
         keysSeen = null;
         keysPkg = null;
         if (v == VISIBLE) { postDelayed(this::matchColor, 300); postDelayed(this::again, 250); }
-        else { busy = false; cover.setVisibility(GONE); spaceCursor.stop(); show(-1); editor.detach(); keys.release(); emoji.back(); }
+        else { busy = false; cover.setVisibility(GONE); spaceCursor.stop(); show(-1); editor.detach(); keys.release(); result.show(null); emoji.back(); }
     }
 
     /** The keyboard went away in the middle of an edit: nothing is lost. */
@@ -175,7 +182,7 @@ final class Deck extends FrameLayout {
             if (p.getChildAt(p.getChildCount() - 1) != this) bringToFront();
         }
         Rect now = gboard.place();
-        if (now == null) { if (open >= 0) show(-1); button.setVisibility(GONE); return true; }
+        if (now == null) { if (open >= 0) show(-1); button.setVisibility(GONE); entry.setVisibility(GONE); return true; }
         editor.place(now);
         terminal.look();
         watchApp();
@@ -200,6 +207,7 @@ final class Deck extends FrameLayout {
         if (emoji.on() && !busy) { if (gboard.menuOpen() || gboard.emojiOpen()) { waiting = false; removeCallbacks(emojiDone); } else if (!waiting) { waiting = true; postDelayed(emojiDone, 700); } }
         View off = gboard.menuOpen() && emoji.refused() ? gboard.emojiTile(true) : null;
         if (off != null) Gboard.light(off);
+        menu(me);
         return toolbar(me) & emojiPage(me);
     }
     /** Gboard's own clipboard is there. It can come up past [touched], by a slow tap or with a second finger: then ours instead, and the letters below it. */
@@ -236,20 +244,14 @@ final class Deck extends FrameLayout {
     private boolean toolbar(int[] me) {
         LinearLayout raw = open >= 0 ? null : gboard.strip();
         boolean show = raw != null && (keysShow || keys.meta() != 0 || keys.all());
+        boolean sum = raw != null && result.has() && !gboard.menuOpen();
         button.setVisibility(show ? VISIBLE : GONE);
-        if (!show) {
-            if (raw != null) {
-                Integer had = (Integer) raw.getTag(HAD);
-                if (had != null && raw.getPaddingEnd() != had) {
-                    raw.setPaddingRelative(raw.getPaddingStart(), raw.getPaddingTop(), had, raw.getPaddingBottom());
-                    return false;
-                }
-            }
-            return true;
-        }
+        result.setVisibility(sum ? VISIBLE : GONE);
+        if (under != null && !(sum && under == raw)) under.setAlpha(1);
+        under = sum ? raw : null;
+        if (sum && raw.getAlpha() != 0) raw.setAlpha(0);
+        if (raw == null) return true;
         LinearLayout strip = raw;
-        Integer had = (Integer) strip.getTag(HAD);
-        if (had == null) strip.setTag(HAD, had = strip.getPaddingEnd());
         Rect r = Gboard.at(strip);
         boolean mirrored = strip.getLayoutDirection() == LAYOUT_DIRECTION_RTL;
         View mic = gboard.named("key_pos_header_power_key");
@@ -258,15 +260,44 @@ final class Deck extends FrameLayout {
             if (!mirrored && m.left > r.left && m.left < r.right) r.right = m.left;
             else if (mirrored && m.right < r.right && m.right > r.left) r.left = m.right;
         }
+        if (!show) {
+            if (sum) put(result, r.left - me[0], r.top - me[1], r.width(), r.height());
+            Integer had = (Integer) strip.getTag(HAD);
+            if (had != null && strip.getPaddingEnd() != had) {
+                strip.setPaddingRelative(strip.getPaddingStart(), strip.getPaddingTop(), had, strip.getPaddingBottom());
+                return false;
+            }
+            return true;
+        }
+        Integer had = (Integer) strip.getTag(HAD);
+        if (had == null) strip.setTag(HAD, had = strip.getPaddingEnd());
         float sx = Gboard.scaleX(strip);
         int hadPx = Math.round(had * sx);
         int avail = Math.max(0, r.width() - hadPx);
         int wide = Math.min(button.width(r.height()), Math.max(dp(20), avail / 2));
-        button.place(mirrored ? r.left - me[0] + hadPx : r.right - me[0] - hadPx - wide, r.top - me[1], wide, r.height());
+        put(button, mirrored ? r.left - me[0] + hadPx : r.right - me[0] - hadPx - wide, r.top - me[1], wide, r.height());
+        if (sum) put(result, mirrored ? r.left - me[0] + hadPx + wide : r.left - me[0], r.top - me[1], Math.max(0, avail - wide), r.height());
         int pad = Math.min(had + Math.round(wide / sx), strip.getWidth() / 2);
         if (Math.abs(strip.getPaddingEnd() - pad) <= 1) return true;
         strip.setPaddingRelative(strip.getPaddingStart(), strip.getPaddingTop(), pad, strip.getPaddingBottom());
         return false;
+    }
+
+    /** One of ours over Gboard's, at this place in our own view. */
+    private static void put(View v, int x, int y, int w, int h) {
+        LayoutParams l = (LayoutParams) v.getLayoutParams();
+        if (l.leftMargin == x && l.topMargin == y && l.width == w && l.height == h) return;
+        l.leftMargin = x; l.topMargin = y; l.width = w; l.height = h;
+        v.setLayoutParams(l);
+    }
+
+    /** One more button in Gboard's menu, on the free side of the dots below its pages. */
+    private void menu(int[] me) {
+        Rect r = open >= 0 || busy ? null : gboard.menuFoot();
+        int w = r == null ? 0 : Math.min(dp(132), r.width() - dp(8));
+        entry.setVisibility(w < dp(110) ? GONE : VISIBLE);
+        if (w < dp(110)) return;
+        put(entry, (r.left > place.left + me[0] + place.width() / 2 ? r.right - w : r.left) - me[0], r.top - me[1], w, r.height());
     }
 
     /** One more tab below Gboard's emoji, and one more key beside the space bar of its numbers. */
@@ -287,7 +318,6 @@ final class Deck extends FrameLayout {
             tabs.setLayoutParams(p);
             return false;
         }
-        LayoutParams l = (LayoutParams) more.getLayoutParams();
         int x = r.right - me[0] + Math.round(dp(5) * sx), y = r.top - me[1], w = Math.max(dp(20), wide - Math.round(dp(8) * sx)), h = r.height();
         // a key is drawn smaller than it is, by its padding
         if (dot != null) {
@@ -295,10 +325,9 @@ final class Deck extends FrameLayout {
             int pl = Math.round(dot.getPaddingLeft() * sx), pr = Math.round(dot.getPaddingRight() * sx), pt = Math.round(dot.getPaddingTop() * sy), pb = Math.round(dot.getPaddingBottom() * sy);
             x += pl - Math.round(dp(5) * sx); y += pt; w = Math.max(dp(20), wide - pl - pr); h = Math.max(dp(20), h - pt - pb);
         }
-        if (l.leftMargin == x && l.topMargin == y && l.width == w && l.height == h) return true;
-        l.leftMargin = x; l.topMargin = y; l.width = w; l.height = h;
-        more.setLayoutParams(l);
-        more.setBackground(face(key, dot == null ? 21 : 8));
+        LayoutParams l = (LayoutParams) more.getLayoutParams();
+        if (l.width != w || l.height != h) more.setBackground(face(key, dot == null ? 21 : 8));
+        put(more, x, y, w, h);
         return true;
     }
 
@@ -335,7 +364,7 @@ final class Deck extends FrameLayout {
             case MotionEvent.ACTION_OUTSIDE: terminal.outside(); keys.nothing(); break;
             case MotionEvent.ACTION_DOWN:
                 downX = e.getX(); downY = e.getY();
-                tapped = open >= 0 || gboard == null ? null
+                tapped = open >= 0 || gboard == null || result.isShown() && on(result, x, y) ? null
                     : gboard.hit(Gboard.CLIPBOARD, x, y) ? () -> openFromGboard(0)
                     : gboard.hit(Gboard.EDIT, x, y) ? () -> openFromGboard(1)
                     : gboard.hit(Gboard.SCAN, x, y) ? () -> openFromGboard(SCAN)
@@ -345,6 +374,7 @@ final class Deck extends FrameLayout {
                 if (Math.hypot(e.getX() - downX, e.getY() - downY) > dp(12)) tapped = null;
                 break;
             case MotionEvent.ACTION_UP:
+                result.typed();
                 Runnable go = tapped;
                 tapped = null;
                 if (go == null || e.getEventTime() - e.getDownTime() > ViewConfiguration.getLongPressTimeout()) break;
@@ -449,11 +479,13 @@ final class Deck extends FrameLayout {
 
     // ---- our pages
 
-    private static final String[][] PAGES = { { "Clipboard", "کلیپ‌بورد", Sign.CLIPBOARD }, { "Edit", "ویرایش", Sign.EDIT }, { "Keys", "کلیدها", Sign.KEYS }, { "Symbols", "نمادها", Sign.HEART }, { "Fonts", "فونت‌ها", "Aa" }, { "Scan", "اسکن", Sign.SCAN } };
+    private static final String[][] PAGES = { { "Clipboard", "کلیپ‌بورد", Sign.CLIPBOARD }, { "Edit", "ویرایش", Sign.EDIT }, { "Keys", "کلیدها", Sign.KEYS }, { "Symbols", "نمادها", Sign.HEART }, { "Fonts", "فونت‌ها", Sign.FONTS }, { "Scan", "اسکن", Sign.SCAN }, { "Calculator", "ماشین‌حساب", Sign.CALC } };
     static final int SYMBOLS = 3;
     /** No page of its own: a line to type into, above the keyboard. */
     static final int FONTS = 4;
-    static final int SCAN = 5;
+    static final int SCAN = 5, CALC = 6;
+    /** All of them by name. It has no icon among the others. */
+    static final int ALL = 7;
 
     /** All views, in the colors of now. */
     private void build() {
@@ -470,6 +502,16 @@ final class Deck extends FrameLayout {
         button = new KeysButton(this);
         addView(button, new LayoutParams(0, 0, Gravity.TOP | Gravity.LEFT));
         button.setVisibility(GONE);
+        result = new Result(this);
+        addView(result, new LayoutParams(0, 0, Gravity.TOP | Gravity.LEFT));
+        result.setVisibility(GONE);
+        entry = label("NextBoard", 14, text);
+        entry.setCompoundDrawablesRelativeWithIntrinsicBounds(Sign.before(this, Sign.KEYS, text, 20), null, null, null);
+        entry.setPadding(dp(15), 0, dp(15), 0);
+        entry.setBackground(face(key, 22));
+        entry.setOnClickListener(v -> openFromGboard(ALL));
+        entry.setVisibility(GONE);
+        addView(entry, new LayoutParams(0, 0, Gravity.TOP | Gravity.LEFT));
         more = label(Sign.HEART, 20, text);
         more.setBackground(face(key, 21));
         more.setContentDescription(say("Symbols", "نمادها"));
@@ -495,9 +537,35 @@ final class Deck extends FrameLayout {
         if (page.getChildCount() > 1) page.removeViewAt(1);
         panel.setVisibility(n < 0 ? GONE : VISIBLE);
         tabs.setVisibility(n == SYMBOLS ? GONE : VISIBLE); // it has its own
-        if (n >= 0) page.addView(n == 0 ? clips.page() : n == 1 ? keys.editPage() : n == 2 ? keys.keysPage() : n == SCAN ? scan.page() : symbols.page(), new LinearLayout.LayoutParams(-1, 0, 1));
+        if (n >= 0) page.addView(n == 0 ? clips.page() : n == 1 ? keys.editPage() : n == 2 ? keys.keysPage() : n == SCAN ? scan.page() : n == CALC ? calc.page() : n == ALL ? allPages() : symbols.page(), new LinearLayout.LayoutParams(-1, 0, 1));
         refreshBar();
         changed();
+    }
+    private void go(int n) { if (n != FONTS) { show(n); return; } int from = open; show(-1); editor.search(FONTS, from); }
+    /** As Gboard's menu, two beside each other. */
+    private View allPages() {
+        LinearLayout all = new LinearLayout(getContext());
+        all.setOrientation(LinearLayout.VERTICAL);
+        all.setPadding(dp(14), dp(2), dp(14), dp(2));
+        for (int i = 0; i < PAGES.length; i += 2) {
+            LinearLayout row = new LinearLayout(getContext());
+            for (int n = i; n < i + 2; n++) {
+                TextView t = label(n < PAGES.length ? say(PAGES[n][0], PAGES[n][1]) : "", 15, text);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
+                p.setMargins(dp(4), dp(3), dp(4), dp(3));
+                row.addView(t, p);
+                if (n == PAGES.length) break;
+                int to = n;
+                t.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+                t.setCompoundDrawablesRelativeWithIntrinsicBounds(Sign.before(this, PAGES[n][2], text, 24), null, null, null);
+                t.setCompoundDrawablePadding(dp(12));
+                t.setPadding(dp(16), 0, dp(12), 0);
+                t.setBackground(face(key, 24));
+                t.setOnClickListener(v -> { tick(v); go(to); });
+            }
+            all.addView(row, new LinearLayout.LayoutParams(-1, 0, 1));
+        }
+        return all;
     }
     boolean isOpen(int n) { return open == n; }
     /** Where our page begins on the screen. */
@@ -525,7 +593,7 @@ final class Deck extends FrameLayout {
         LinearLayout pages = new LinearLayout(getContext());
         for (int i = 0; i < PAGES.length; i++) {
             int n = i;
-            TextView t = tab(pages, PAGES[i][2], open == i ? accent : 0, open == i ? onAccent : text, () -> { if (n != FONTS) { show(n); return; } int from = open; show(-1); editor.search(FONTS, from); });
+            TextView t = tab(pages, PAGES[i][2], open == i ? accent : 0, open == i ? onAccent : text, () -> go(n));
             name(t, say(PAGES[i][0], PAGES[i][1]));
             t.setSelected(open == i);
             t.setPadding(0, 0, 0, 0);

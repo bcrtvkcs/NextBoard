@@ -1,4 +1,4 @@
-"""As root. Test clips straight in Gboard's clip list, so that the phone's clipboard stays as it is: put | look | gone"""
+"""As root. Test clips straight in Gboard's clip list, so that the phone's clipboard stays as it is: put [name ...] | look | gone"""
 import random, sqlite3, sys
 
 db = sqlite3.connect('/data/data/com.google.android.inputmethod.latin/databases/nextboard.db', timeout=10)
@@ -10,10 +10,12 @@ CLIPS = {
     'big': 'Hello from a chat, line after line سلام\n' * 35_000,
     'marks': 'z' + '\u0301\u0489\u0336' * 100_000,
     'odd': odd,
+    'lines': 'first line\n' + ''.join('second line has some words, this is number %d\n' % i for i in range(8)),
 }
 n = lambda s: len(s.encode('utf-16-le')) // 2
 if sys.argv[1] == 'put':
     for i, (k, s) in enumerate(CLIPS.items()):
+        if sys.argv[2:] and k not in sys.argv[2:]: continue
         s = 'NBTEST ' + k + ' ' + s
         db.execute('INSERT INTO clips(text, hash, size, time, pin) VALUES(?,?,?,?,1)', (s, -1, n(s), FAR - i))
 elif sys.argv[1] == 'look':

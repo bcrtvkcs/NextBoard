@@ -21,7 +21,7 @@ import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.util.List;
 
-/** The only code of ours that runs as root, for one question of the page Scan (module/service.sh starts it): what is on the screen, or in the app before it.
+/** Runs as root, like Backup, for one question of the page Scan (module/service.sh starts it): what is on the screen, or in the app before it.
  *  The answer goes into the pipe the keyboard reads (Root.java) and is stored nowhere. After the question's number: T a text with its place, P a picture, E the end. */
 public final class See {
     private static final int MOST = 3000;

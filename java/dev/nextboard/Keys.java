@@ -4,6 +4,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.inputmethodservice.InputMethodService;
 import android.os.SystemClock;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
@@ -11,6 +12,8 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.ExtractedText;
+import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputConnectionWrapper;
 import android.view.inputmethod.TextAttribute;
@@ -24,6 +27,8 @@ final class Keys {
     static final int CTRL = KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON, ALT = KeyEvent.META_ALT_ON | KeyEvent.META_ALT_LEFT_ON,
         SHIFT = KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON, WIN = KeyEvent.META_META_ON | KeyEvent.META_META_LEFT_ON;
     static final int[] MODIFIERS = { CTRL, ALT, SHIFT, WIN };
+    /** Of what is copied from a terminal. The test has one that the real keyboard keeps no clip of. */
+    static String label = "";
     static String name(int m) { return m == CTRL ? "Ctrl" : m == ALT ? "Alt" : m == SHIFT ? "Shift" : "Win"; }
 
     private final Deck deck;
@@ -137,7 +142,7 @@ final class Keys {
                 "اول «انتخاب همه» را بزنید. فقط چیزی کپی می‌شود که بعد از آخرین اینتر تایپ کرده‌اید، و پیشنهاد کلمه در ترموکس باید روشن باشد"), Toast.LENGTH_LONG).show();
             return;
         }
-        ime.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("", line));
+        ime.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText(label, line));
         if (cut) over(); else nothing();
     }
 
@@ -345,10 +350,54 @@ final class Keys {
             if (code != 0) send(code, CTRL);
             return;
         }
-        if (!terminal(c)) c.performContextMenuAction(id);
+        if (!terminal(c)) { if (id == android.R.id.copy) copyAll(c); else c.performContextMenuAction(id); }
         else if (id == android.R.id.selectAll) { if (all == null) selectAll(c); else nothing(); }
         else if (id == android.R.id.cut || id == android.R.id.copy) copy(id == android.R.id.cut);
         else if (id == android.R.id.paste) { over(); if (c instanceof Terminal.Line) c.performContextMenuAction(id); else Terminal.paste(c); }
+    }
+
+    /** Copy. With nothing selected all of it, and the cursor stays where it is. */
+    private void copyAll(InputConnection c) {
+        deck.work.execute(() -> { // the app may take its time to answer
+            ExtractedText t = TextUtils.isEmpty(c.getSelectedText(0)) ? c.getExtractedText(new ExtractedTextRequest(), 0) : null;
+            int at = t == null || t.selectionStart != t.selectionEnd ? -1 : t.startOffset + t.selectionEnd;
+            deck.post(() -> {
+                if (c != app()) return;
+                if (at >= 0) c.performContextMenuAction(android.R.id.selectAll);
+                c.performContextMenuAction(android.R.id.copy);
+                if (at >= 0) c.setSelection(at, at);
+            });
+        });
+    }
+    /** The next of: Like This, LIKE THIS, like this. */
+    static String letters(String s) {
+        String up = s.toUpperCase(), low = s.toLowerCase();
+        StringBuilder names = new StringBuilder(low);
+        for (int i = 0; i < low.length(); i++) if (i == 0 || !Character.isLetterOrDigit(low.charAt(i - 1)) && "'’".indexOf(low.charAt(i - 1)) < 0) names.setCharAt(i, Character.toTitleCase(low.charAt(i)));
+        return s.equals(up) ? low : s.contentEquals(names) ? up : names.toString();
+    }
+    /** Of what is selected, or of the word before the cursor. */
+    private void letters() {
+        InputConnection c = app();
+        if (c == null || terminal(c) || moonlight(c)) return;
+        c.finishComposingText();
+        deck.work.execute(() -> {
+            CharSequence marked = c.getSelectedText(0), before = c.getTextBeforeCursor(100, 0);
+            ExtractedText t = c.getExtractedText(new ExtractedTextRequest(), 0);
+            // it has to be sure what is selected: writing takes its place
+            if (t == null || before == null || TextUtils.isEmpty(marked) != (t.selectionStart == t.selectionEnd)) return;
+            boolean word = TextUtils.isEmpty(marked);
+            String was = word ? before.toString().replaceFirst("(?s).*\\s", "") : marked.toString(), now = letters(was);
+            int at = t.startOffset + Math.min(t.selectionStart, t.selectionEnd);
+            if (!was.equals(now)) deck.post(() -> {
+                if (c != app()) return;
+                c.beginBatchEdit();
+                if (word) c.deleteSurroundingText(was.length(), 0);
+                c.commitText(now, 1);
+                if (!word) c.setSelection(at, at + now.length());
+                c.endBatchEdit();
+            });
+        });
     }
 
     // ---- pages
@@ -385,6 +434,10 @@ final class Keys {
         TextView erase = key(Sign.BACK, deck.special, true, () -> { send(KeyEvent.KEYCODE_DEL, 0); select(false); });
         erase.setContentDescription(Deck.say("Delete", "پاک کردن"));
         row(p, m("Line start", "اول خط", KeyEvent.KEYCODE_MOVE_HOME, 0), m("↓", "↓", KeyEvent.KEYCODE_DPAD_DOWN, 0), m("Line end", "آخر خط", KeyEvent.KEYCODE_MOVE_END, 0), erase);
+        TextView letters = key("Aa", deck.special, false, this::letters);
+        letters.setContentDescription(Deck.say("Upper or lower case", "حروف بزرگ یا کوچک"));
+        row(p, m("Text start", "اول متن", KeyEvent.KEYCODE_MOVE_HOME, CTRL), letters, m("Text end", "آخر متن", KeyEvent.KEYCODE_MOVE_END, CTRL),
+            key("Del", deck.special, true, () -> { send(KeyEvent.KEYCODE_FORWARD_DEL, 0); select(false); }));
         return p;
     }
     /** Select: moving selects from here on. In a terminal it can be Enter, a terminal has nothing to select. */
@@ -396,8 +449,8 @@ final class Keys {
     }
     private void select(boolean on) { selecting = on; light(lit[MODIFIERS.length]); }
 
-    private LinearLayout page() { LinearLayout p = new LinearLayout(deck.getContext()); p.setOrientation(LinearLayout.VERTICAL); p.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); return p; }
-    private void row(LinearLayout page, View... keys) {
+    LinearLayout page() { LinearLayout p = new LinearLayout(deck.getContext()); p.setOrientation(LinearLayout.VERTICAL); p.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); return p; }
+    void row(LinearLayout page, View... keys) {
         LinearLayout r = new LinearLayout(deck.getContext());
         for (View k : keys) {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);

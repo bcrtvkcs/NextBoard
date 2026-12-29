@@ -5,6 +5,9 @@
 #   files                the font files on the storage, "font" or "emoji" before each
 #   apps                 installed user app package names, one per line
 #   font | emoji [file]  use this one in the keyboard, or without a file the phone's; Gboard starts again
+#   save [password]      clips, pictures and settings into one file in Download; says its name and how many clips and pictures
+#   saved                the backups on the storage, the newest first
+#   load <file> <0|1> [password]   adds what is in it, with 1 also the settings; says how many are new. Ends with 2: no backup, 3: wrong password, 4: no clips here yet
 # root apps run scripts with tools of their own, and those know no security labels
 [ -z "$ASH_STANDALONE" ] || { unset ASH_STANDALONE; exec /system/bin/sh "$0" "$@"; }
 G=com.google.android.inputmethod.latin; D=${NEXTBOARD_DIR:-/data/data/$G/files}; F=$D/nextboard.conf; S=${NEXTBOARD_STORAGE:-/data/media/0}
@@ -12,7 +15,13 @@ G=com.google.android.inputmethod.latin; D=${NEXTBOARD_DIR:-/data/data/$G/files};
 [ -d $D ] || [ "$(readlink /proc/self/ns/mnt)" = "$(readlink /proc/1/ns/mnt)" ] || exec nsenter -t 1 -m -- /system/bin/sh "$0" "$@"
 [ -d $D ] || exit 1
 P=android.permission.READ_MEDIA_IMAGES; [ $(getprop ro.build.version.sdk) -ge 33 ] || P=android.permission.READ_EXTERNAL_STORAGE
-own() { chown $(stat -c %u:%g $D) $1 && chmod 600 $1 && chcon $(stat -c %C $D) $1; }
+own() { chown $(stat -c %u:%g $D) "$1" && chmod 600 "$1" && chcon $(stat -c %C $D) "$1"; }
+# Backup.java, in a folder only root can see: what is in clips is nobody else's business
+backup() {
+  T=$(mktemp -d ${TMPDIR:-/data/local/tmp}/nextboard.XXXXXX) || exit 1
+  trap 'rm -rf "$T"' EXIT; trap 'exit 1' HUP INT TERM
+  CLASSPATH=${NEXTBOARD_DEX:-${0%/*}/deck.dex} app_process / dev.nextboard.Backup $1 ${D%/files} "$2" $T $3 2>&1
+}
 case $1 in
 get) cat $F 2>/dev/null; for k in font emoji; do [ -f $D/nextboard.$k ] && echo "$k=$(cat $D/nextboard.$k.name)"; done
   # may it see pictures: without that there are no screenshots
@@ -30,6 +39,18 @@ files)
     # by the names of the tables in it: emoji are pictures or have colors
     if head -c 1024 "$f" | grep -qaE 'CBDT|COLR|sbix'; then echo "emoji $f"; else echo "font $f"; fi
   done;;
+save) N="NextBoard backup $(date '+%Y-%m-%d %H.%M')"; [ -n "$2" ] && N="$N.locked" || N="$N.zip"
+  export NEXTBOARD_WORD=$2; mkdir -p $S/Download; O=$(backup save "$S/Download/$N") || exit $?
+  # like a file another app put there, so that everyone may copy it away
+  chown $(stat -c %u:%g $S/Download) "$S/Download/$N"; chmod 660 "$S/Download/$N"; echo "$O $N";;
+saved) find $S -maxdepth 6 -path $S/Android -prune -o -type f -name 'NextBoard backup*' \( -name '*.zip' -o -name '*.locked' \) -print 2>/dev/null | while read -r f; do echo "$(stat -c '%Y %s' "$f") $f"; done | sort -rn | head -n 50;;
+load) [ -f "$2" ] || exit 2
+  export NEXTBOARD_WORD=$4; O=$(backup load "$2" $3); R=$?
+  # written by root; the pictures and settings are the keyboard's
+  chown $(stat -c %u:%g $D) $D/nextboard.pictures; chmod 700 $D/nextboard.pictures; chcon $(stat -c %C $D) $D/nextboard.pictures
+  for f in $D/nextboard.pictures/* $D/nextboard.conf $D/nextboard.recent $D/nextboard.style $D/nextboard.font $D/nextboard.emoji $D/nextboard.*.name ${D%/files}/databases/nextboard.db*; do [ -f "$f" ] && [ "$(stat -c %u "$f")" != "$(stat -c %u $D)" ] && own "$f"; done
+  [ $R = 0 ] || { echo "$O"; exit $R; }
+  rm -f $D/nextboard.tries; [ -n "$NEXTBOARD_DIR" ] || kill $(pidof $G) 2>/dev/null; echo "$O";;
 font|emoji) K=$D/nextboard.$1
   if [ -n "$2" ]; then
     case $(head -c 4 "$2" | od -An -tx1 | tr -d ' \n') in 00010000|4f54544f|74727565) ;; *) exit 2;; esac

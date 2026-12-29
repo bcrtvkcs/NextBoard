@@ -147,6 +147,20 @@ final class Gboard {
         if (v.getAlpha() < 1) v.setAlpha(1);
         if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) light(((ViewGroup) v).getChildAt(i));
     }
+    /** What is free in the lowest row of its menu, beside the dots: across from its pencil, with the same margin. Null: no menu, or one that looks different. */
+    Rect menuFoot() {
+        View all = menuOpen() ? named("keyboard_holder") : null, row = all == null ? null : find(all, v -> child(v, "PageIndicatorView") != null);
+        if (row == null || ((ViewGroup) row).getChildCount() != 2) return null;
+        View dots = child(row, "PageIndicatorView"), pencil = ((ViewGroup) row).getChildAt(1 - ((ViewGroup) row).indexOfChild(dots));
+        if (!pencil.isShown() || pencil.getWidth() == 0) return null;
+        Rect r = at(row), p = at(pencil);
+        int half = dots.isShown() ? Math.round(dots.getWidth() * scaleX(dots)) / 2 : 0;
+        return p.centerX() > r.centerX() ? new Rect(r.left + r.right - p.right, p.top, r.centerX() - half, p.bottom) : new Rect(r.centerX() + half, p.top, r.right - (p.left - r.left), p.bottom);
+    }
+    private static View child(View v, String kind) {
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) if (((ViewGroup) v).getChildAt(i).getClass().getSimpleName().equals(kind)) return ((ViewGroup) v).getChildAt(i);
+        return null;
+    }
     /** The tabs below its emoji: emoji, GIFs, stickers, emoticons. Among its numbers: what the space bar is in. */
     View emojiTabs() {
         View abc = named("key_pos_back_to_prime");

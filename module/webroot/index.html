@@ -8,104 +8,114 @@
 <link rel="stylesheet" href="https://mui.kernelsu.org/internal/insets.css" onerror="this.remove()">
 <style>
 :root {
-  --base: #0E0E11; --card: rgba(255,255,255,.035); --line: rgba(255,255,255,.08); --press: rgba(255,255,255,.06);
-  --text: #EDEDEF; --second: #A1A1A8; --third: #7C7C85; --accent: #4FD8A8; --on: #0E0E11; --off: rgba(255,255,255,.14); --knob: #FFFFFF; --bad: #E5484D;
+  --base: #101211; --card: #181B1A; --key: #232725; --line: rgba(232,240,236,.08);
+  --text: #E9EDEB; --second: #A3ABA7; --third: #838C88; --accent: #4FD8A8; --on: #0C1512; --off: #4A524E; --knob: #FFFFFF; --bad: #F0787C;
+  --top: var(--window-inset-top, env(safe-area-inset-top, 0px)); --bottom: var(--window-inset-bottom, env(safe-area-inset-bottom, 0px));
 }
 @media (prefers-color-scheme: light) { :root {
-  --base: #F5F5F7; --card: #FFFFFF; --line: rgba(17,17,24,.08); --press: #F0F0F3;
-  --text: #16161D; --second: #52525B; --third: #71717A; --accent: #0B7A56; --on: #FFFFFF; --off: rgba(17,17,24,.18); --bad: #DC2626;
+  --base: #F3F5F4; --card: #FFFFFF; --key: #E6EAE8; --line: rgba(16,24,20,.08);
+  --text: #161B19; --second: #505955; --third: #67706C; --accent: #0B7A56; --on: #FFFFFF; --off: #A9B2AE; --bad: #C22F35;
 } }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-body {
-  margin: 0 auto; max-width: 640px; background: var(--base); color: var(--text); font: 15px/1.45 system-ui, sans-serif;
-  padding: calc(var(--window-inset-top, env(safe-area-inset-top, 0px)) + 24px) 16px calc(var(--window-inset-bottom, env(safe-area-inset-bottom, 0px)) + 32px);
-}
-h1 { display: flex; align-items: center; gap: 12px; font-size: 24px; font-weight: 600; margin: 0 4px; }
-h1 img { width: 40px; height: 40px; }
-h2 { font-size: 14px; font-weight: 500; color: var(--second); margin: 28px 4px 8px; }
-.note { margin: 8px 4px 0; color: var(--third); font-size: 13px; }
-#bad { margin: 8px 4px 0; color: var(--bad); }
+[hidden] { display: none !important; }
+body { margin: 0 auto; max-width: 640px; background: var(--base); color: var(--text); font: 16px/1.5 system-ui, sans-serif; padding: calc(var(--top) + 16px) 16px calc(var(--bottom) + 104px); }
+button, input { font: inherit; color: inherit; border: 0; }
+button { background: none; text-align: start; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+h1 { display: flex; align-items: center; gap: 12px; margin: 0 4px 16px; font-size: 24px; line-height: 32px; font-weight: 600; }
+h1 img { width: 32px; height: 32px; }
+h2 { margin: 24px 4px 8px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--second); }
+.note { margin: 8px 4px 0; font-size: 14px; line-height: 20px; color: var(--third); }
+.say { margin: 0 0 16px; padding: 12px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+#bad { color: var(--bad); }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-.more { margin-top: 12px; }
-.long { max-height: 340px; overflow-y: auto; }
-.row { display: flex; align-items: center; gap: 16px; width: 100%; padding: 12px 16px; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: start; }
+.card + .card { margin-top: 12px; }
+.long { max-height: 344px; overflow-y: auto; }
+.row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; padding: 12px 16px; border-top: 1px solid var(--line); }
 .row:first-child { border-top: 0; }
-.row:active { background: var(--press); }
-button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.row:active { background: var(--key); }
 .words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.some { display: block; color: var(--second); font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-.where { display: block; color: var(--third); font-size: 12px; }
-.switch { flex: none; width: 44px; height: 26px; border-radius: 13px; background: var(--off); padding: 3px; transition: background-color .15s; }
-.switch::after { content: ""; display: block; width: 20px; height: 20px; border-radius: 10px; background: var(--knob); transition: transform .15s; }
+.words small { display: block; font-size: 14px; line-height: 20px; color: var(--second); }
+.signs { display: block; direction: ltr; font-size: 17px; line-height: 24px; color: var(--second); white-space: nowrap; overflow: hidden; }
+[dir=rtl] .signs { text-align: right; }
+.switch { flex: none; width: 44px; height: 24px; padding: 4px; border-radius: 12px; background: var(--off); transition: background-color .15s; }
+.switch::after { content: ""; display: block; width: 16px; height: 16px; border-radius: 8px; background: var(--knob); transition: transform .15s; }
 [aria-checked=true] .switch { background: var(--accent); }
-[aria-checked=true] .switch::after { transform: translateX(18px); }
-[dir=rtl] [aria-checked=true] .switch::after { transform: translateX(-18px); }
+[aria-checked=true] .switch::after { transform: translateX(20px); background: var(--on); }
+[dir=rtl] [aria-checked=true] .switch::after { transform: translateX(-20px); }
 .dot { flex: none; width: 20px; height: 20px; border-radius: 10px; border: 2px solid var(--off); }
 [aria-checked=true] .dot { border: 6px solid var(--accent); }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; }
-.chip { min-width: 56px; height: 40px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--press); color: inherit; font: inherit; font-variant-numeric: tabular-nums; }
+.chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; }
+.chips.four { grid-template-columns: repeat(4, 1fr); }
+.chips.wrap { display: flex; flex-wrap: wrap; }
+.chips.wrap .chip { padding: 0 14px; }
+.chip { height: 44px; padding: 0 4px; border-radius: 8px; background: var(--key); text-align: center; font-variant-numeric: tabular-nums; }
 .chip[aria-checked=true] { background: var(--accent); color: var(--on); }
-.two { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
-.link { padding: 12px 20px; border: 0; border-radius: 12px; background: none; color: var(--accent); font: inherit; }
-.link:active { background: var(--press); }
-.ask { padding: 0 16px 8px; }
-.ask p { margin: 0; color: var(--second); font-size: 13px; }
-.ask p + p { margin-top: 8px; }
-.add { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); }
-.field { flex: 1; min-width: 0; height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--press); color: var(--text); font: inherit; }
-.field:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
-.btn { flex: none; height: 38px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on); font: inherit; font-weight: 500; }
+.two { display: flex; gap: 8px; margin-top: 12px; }
+.key { flex: 1; min-height: 48px; padding: 0 16px; border-radius: 12px; background: var(--key); text-align: center; font-weight: 500; }
+.key.main { background: var(--accent); color: var(--on); }
+.form { display: grid; gap: 12px; padding: 16px; border-top: 1px solid var(--line); }
+.form:first-child { border-top: 0; }
+.form p { margin: 0; font-size: 14px; line-height: 20px; color: var(--second); }
+.form label { display: grid; gap: 4px; font-size: 14px; line-height: 20px; color: var(--second); }
+.form input { width: 100%; height: 48px; padding: 0 16px; border-radius: 12px; background: var(--key); font-size: 16px; color: var(--text); }
+.form .row { padding: 0; border: 0; min-height: 48px; }
+.add { display: flex; align-items: center; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+.field { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border-radius: 12px; background: var(--key); color: var(--text); }
+.btn { flex: none; height: 44px; padding: 0 16px; border-radius: 12px; background: var(--accent); color: var(--on); font-weight: 500; text-align: center; }
 .pills { display: flex; gap: 6px; flex: none; }
-.pill { height: 32px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--press); color: var(--second); font: 13px/1 system-ui, sans-serif; }
-.pill[aria-checked=true] { background: var(--accent); color: var(--on); }
-.del { flex: none; width: 32px; height: 32px; border: 0; border-radius: 10px; background: none; color: var(--second); font-size: 20px; line-height: 1; }
-.del:active { background: var(--press); }
-.sub { padding: 12px 16px 6px; }
+.pill { height: 34px; padding: 0 12px; border-radius: 10px; background: var(--key); color: var(--second); font-size: 14px; line-height: 1; text-align: center; }
+.pill[aria-checked=true] { background: var(--accent); color: var(--on); font-weight: 500; }
+.del { flex: none; width: 36px; height: 36px; border-radius: 10px; color: var(--second); font-size: 20px; line-height: 1; text-align: center; }
+.del:active { background: var(--key); }
+.sub { padding: 14px 16px 6px; }
 .sub strong { display: block; font-weight: 500; }
-.empty { margin: 0; padding: 10px 16px; color: var(--third); font-size: 13px; border-top: 1px solid var(--line); }
+.sub small { display: block; font-size: 14px; line-height: 20px; color: var(--second); }
+.empty { margin: 0; padding: 12px 16px; color: var(--third); font-size: 14px; border-top: 1px solid var(--line); }
 .wait { opacity: .5; pointer-events: none; }
+
+/* a piece of the keyboard, as the settings below make it */
+.board { display: grid; gap: 8px; margin-bottom: 8px; padding: 8px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); direction: ltr; font-size: 14px; line-height: 20px; }
+.bar, .clips, .keys { display: flex; gap: 8px; }
+.bar > *, .keys > * { display: grid; place-items: center; height: 40px; border-radius: 8px; }
+.bar .pages { flex: 1; display: flex; justify-content: space-around; border-radius: 20px; background: var(--key); color: var(--second); }
+.bar .abc { width: 56px; font-weight: 500; }
+.bar .word { flex: 1; color: var(--second); }
+.bar .sum { flex: none; padding: 0 16px; border-radius: 20px; background: var(--accent); color: var(--on); font-weight: 500; font-variant-numeric: tabular-nums; }
+.bar .sum.all { background: var(--key); color: var(--text); }
+.bar .gap { flex: 1; }
+.keys > * { flex: 1; min-width: 0; background: var(--key); font-size: 18px; }
+.clip { flex: 1; min-width: 0; height: 72px; padding: 8px 12px; border-radius: 12px; background: var(--key); overflow: hidden; }
+.clip.shot { flex: none; width: 72px; padding: 8px; }
+.clip.shot i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(var(--off) 0 24%, transparent 24% 34%, var(--off) 34% 60%, transparent 60% 70%, var(--off) 70%); opacity: .6; }
+svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+/* the switch between the pages, as in the keyboard and in its place */
+nav { position: fixed; z-index: 1; inset: auto 0 0; padding: 8px 16px calc(var(--bottom) + 12px); background: var(--base); border-top: 1px solid var(--line); }
+nav div { display: flex; gap: 4px; max-width: 608px; margin: 0 auto; padding: 4px; border-radius: 24px; background: var(--key); }
+nav button { flex: 1; min-width: 0; display: grid; justify-items: center; padding: 4px 0; border-radius: 20px; font-size: 12px; line-height: 16px; color: var(--second); }
+nav button[aria-selected=true] { background: var(--accent); color: var(--on); }
 </style>
 </head>
 <body>
 <h1><img src="icon.png" alt="">NextBoard</h1>
-<p id="bad" role="alert" hidden></p>
-<h2 id="t1"></h2><div class="card chips" id="clips" role="radiogroup"></div><p class="note" id="n1"></p>
-<h2 id="t6"></h2><div class="card" id="shots"></div>
-<h2 id="t5"></h2><div class="card" id="paste" role="radiogroup"></div>
-<h2 id="t8"></h2><div class="card" id="left"></div>
-<h2 id="t7"></h2><div class="card" id="term" role="radiogroup"></div><div class="card more" id="mic"></div><div class="card more" id="ctrla"></div><div class="card more" id="enter"></div><div class="card more" id="typing_apps"></div>
-<h2 id="t10"></h2><div class="card" id="space_cursor" role="radiogroup"></div>
-<h2 id="t9"></h2><div class="card" id="keys_opts"></div><div class="card more" id="keys_list"></div>
-<h2 id="t2"></h2><div class="card long" id="font" role="radiogroup"></div>
-<h2 id="t3"></h2><div class="card long" id="emoji" role="radiogroup"></div><p class="note" id="n3"></p>
-<h2 id="t4"></h2><div class="card" id="groups"></div>
-<div class="two"><button class="link" id="all"></button><button class="link" id="none"></button></div>
+<p class="say" id="bad" role="alert" hidden></p>
+<p class="say" id="good" role="status" hidden></p>
+<main id="pages"></main>
+<nav><div id="nav" role="tablist"></div></nav>
 <script src="groups.js"></script>
 <script>
 const lang = new URLSearchParams(location.search).get('lang') || navigator.language || 'en';
 const fa = lang.startsWith('fa');
 const say = (en, per) => fa ? per : en;
+const digits = n => fa ? String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]) : String(n);
 document.documentElement.lang = fa ? 'fa' : 'en';
 document.documentElement.dir = fa ? 'rtl' : 'ltr';
 const $ = id => document.getElementById(id);
-const words = {
-  t1: ['How many clips to keep', 'چند کلیپ بماند'],
-  n1: ['With a limit, the oldest go when you copy something new. Pinned clips always stay.', 'با محدودیت، با هر کپی تازه قدیمی‌ترین‌ها پاک می‌شوند. کلیپ‌های سنجاق‌شده همیشه می‌مانند.'],
-  t6: ['What else goes into it', 'چه چیز دیگری در آن برود'],
-  t5: ['When you tap a clip', 'وقتی روی یک کلیپ می‌زنید'],
-  t8: ['Menu of NextBoard', 'منوی نکست‌بورد'],
-  t7: ['Typing in terminals and remote apps', 'تایپ در ترمینال و برنامه‌های ریموت'],
-  t10: ['Spacebar cursor control', 'جابه‌جایی مکان‌نما با کلید فاصله'],
-  t9: ['PC keys interface per app', 'کلیدهای کامپیوتر برای هر برنامه'],
-  t2: ['Letters of the keyboard', 'فونت کیبورد'],
-  t3: ['Emoji of the keyboard', 'ایموجی کیبورد'],
-  n3: ['Put a .ttf or .otf file into Download, and it is listed here. It changes the keyboard, other apps show what you send in their own look. The keyboard starts anew with each choice.',
-    'یک فایل ttf یا otf در پوشهٔ Download بگذارید تا اینجا بیاید. فقط ظاهر کیبورد عوض می‌شود، برنامه‌های دیگر متن شما را به شکل خودشان نشان می‌دهند. با هر انتخاب، کیبورد از نو باز می‌شود.'],
-  t4: ['Tabs of the symbols page, the heart below the emoji', 'زبانه‌های صفحهٔ نمادها، دکمهٔ قلب زیر ایموجی‌ها'],
-  all: ['Turn all on', 'همه روشن'], none: ['Turn all off', 'همه خاموش'],
-};
-for (const id in words) $(id).textContent = say(...words[id]);
+const make = (tag, name, ...parts) => { const e = document.createElement(tag); if (name) e.className = name; e.append(...parts); return e; };
+const mark = (b, on) => b.setAttribute('aria-checked', !!on);
 
+// ---- the root side: module/settings.sh
 let count = 0;
 const quote = s => "'" + s.replace(/'/g, "'\\''") + "'";
 const run = args => new Promise((ok, no) => {
@@ -114,66 +124,144 @@ const run = args => new Promise((ok, no) => {
   window[name] = (code, out) => { delete window[name]; code === 0 ? ok(out || '') : no(code); };
   ksu.exec('sh /data/adb/modules/nextboard/settings.sh ' + args, '{}', name);
 });
-const fail = s => { $('bad').textContent = s; $('bad').hidden = !s; if (s) scrollTo({ top: 0, behavior: 'smooth' }); };
-const lost = () => fail(say('Not saved. Open this page from your root manager, with Gboard installed.', 'ذخیره نشد. این صفحه را از برنامهٔ مدیریت روت باز کنید و جی‌بورد هم نصب باشد.'));
-const make = (tag, name, text) => { const e = document.createElement(tag); if (name) e.className = name; if (text) e.textContent = text; return e; };
-const pick = (name, role, ...parts) => { const b = make('button', name); b.setAttribute('role', role); b.append(...parts); return b; };
-const mark = (b, on) => b.setAttribute('aria-checked', on);
+const tell = (id, s) => { for (const x of ['bad', 'good']) { $(x).hidden = x !== id || !s; if (x === id) $(x).textContent = s; } if (s) scrollTo({ top: 0, behavior: 'smooth' }); };
+const lost = () => tell('bad', say('Not saved. Open this page from your root app, with Gboard installed', 'ذخیره نشد. این صفحه را از برنامهٔ روت باز کنید و جی‌بورد هم نصب باشد'));
 
-// ---- clips and tabs, in one file
-let clips = 0, shots = 0, mic = 0, left = 0, ctrla = 0, enter = 0, keysOnly = 0, keysAuto = 0;
+// ---- the parts
+const SVG = {
+  clips: '<path d="M9 4.8H7.5Q5 4.8 5 7.3v11q0 2.5 2.5 2.5h9q2.5 0 2.5-2.5v-11q0-2.5-2.5-2.5H15M9 11.8h6M9 15.8h4"/><rect x="9" y="2.8" width="6" height="4" rx="1.2"/>',
+  typing: '<rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="M6.8 9l3 3-3 3M12.5 15H17"/>',
+  symbols: '<path d="M12 20C6.5 15.6 3 12.6 3 8.9 3 6.2 5.1 4.2 7.7 4.2c1.7 0 3.3.8 4.3 2.4 1-1.6 2.6-2.4 4.3-2.4 2.6 0 4.7 2 4.7 4.7 0 3.7-3.5 6.7-9 11.1z"/>',
+  look: '<path d="M2.5 18l5-12 5 12M4.2 14h6.6M21 11.5V18"/><circle cx="17.6" cy="14.7" r="3.3"/>',
+  backup: '<path d="M12 3.5v10.5M8 10.2l4 4 4-4M4 15.5v2.5q0 2.5 2.5 2.5h11q2.5 0 2.5-2.5v-2.5"/>',
+  calc: '<rect x="4.5" y="3" width="15" height="18" rx="2.8"/><path d="M8.3 7.5h7.4M8.5 12.5v.1M12 12.5v.1M15.5 12.5v.1M8.5 16.7v.1M12 16.7v.1M15.5 16.7v.1"/>',
+  edit: '<path d="M9.3 4.5h5.4M12 4.5v15M9.3 19.5h5.4M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
+};
+const icon = id => { const t = document.createElement('template'); t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + SVG[id] + '</svg>'; return t.content.firstChild; };
+const pages = {}, tabs = {};
+for (const [id, name] of [['clips', say('Clipboard', 'کلیپ‌بورد')], ['typing', say('Typing', 'تایپ')], ['symbols', say('Symbols', 'نمادها')], ['look', say('Look', 'ظاهر')], ['backup', say('Backup', 'پشتیبان')]]) {
+  const p = pages[id] = make('section'), t = tabs[id] = make('button', '', icon(id), name);
+  p.id = 'page-' + id; p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-label', name);
+  t.setAttribute('role', 'tab'); t.setAttribute('aria-controls', p.id);
+  t.onclick = () => { tell('good', ''); location.replace('#' + id); };
+  $('pages').append(p); $('nav').append(t);
+}
+const open = () => { const id = location.hash.slice(1) in pages ? location.hash.slice(1) : 'clips'; for (const k in pages) { pages[k].hidden = k !== id; tabs[k].setAttribute('aria-selected', k === id); } scrollTo(0, 0); };
+addEventListener('hashchange', open);
+const head = (page, text) => pages[page].append(make('h2', '', text));
+const card = (page, name = '') => { const c = make('div', 'card ' + name); pages[page].append(c); return c; };
+const note = (page, text) => pages[page].append(make('p', 'note', text));
+const row = (role, name, more, end) => { const w = make('span', 'words', name), b = make('button', 'row', w, make('span', end)); if (more) w.append(more.nodeType ? more : make('small', '', more)); b.setAttribute('role', role); return b; };
+
+// ---- what is set, all of it in one file
+const v = { clips: 0, days: 0, paste: 0, term: 0, mic: 0, ctrla: 0, enter: 0, left: 0, shots: 0, calc: 1 };
+const extra = { space_cursor: 1, keys_only: 0, keys_auto: 0 };
 let termApps = [], remoteApps = [], keysApps = [], installed = [];
 const labels = {};
-const way = { paste: 0, term: 0, space_cursor: 1 };
 const cleanPkg = s => (s || '').trim().replace(/[^a-zA-Z0-9._*]/g, '');
 const parseList = s => [...new Set((s || '').split(',').map(cleanPkg).filter(Boolean))];
-const photo = make('span', 'words', say('Screenshots', 'اسکرین‌شات‌ها'));
-photo.append(make('span', 'where', say('Each new one, right away. Gboard needs to see your pictures for it', 'هر کدام تازه بگیرید، همان لحظه. برای این کار جی‌بورد باید عکس‌هایتان را ببیند')));
-const shot = pick('row', 'switch', photo, make('span', 'switch'));
-shot.onclick = () => { shots = 1 - shots; save(); };
-$('shots').append(shot);
-const side = make('span', 'words', say('ABC on the left', 'دکمهٔ ABC سمت چپ'));
-side.append(make('span', 'where', say('The way back to the letters, for the left hand', 'برگشت به حروف، برای کسانی که با دست چپ تایپ می‌کنند')));
-const hand = pick('row', 'switch', side, make('span', 'switch'));
-hand.onclick = () => { left = 1 - left; save(); };
-$('left').append(hand);
-const voice = make('span', 'words', say('Microphone in terminals and remote apps', 'میکروفون در ترمینال و برنامه‌های ریموت'));
-voice.append(make('span', 'where', say('Gboard then also learns the words you type there, and that can be a password', 'آن‌وقت جی‌بورد کلمه‌هایی را که آنجا تایپ می‌کنید هم یاد می‌گیرد، و شاید رمزی هم میانشان باشد')));
-const talk = pick('row', 'switch', voice, make('span', 'switch'));
-talk.onclick = () => { mic = 1 - mic; save(); };
-$('mic').append(talk);
-const whole = make('span', 'words', say('Ctrl+A selects all in Termux', 'Ctrl+A در ترموکس همه را انتخاب کند'));
-whole.append(make('span', 'where', say('The next key or paste then replaces the whole line. Select all on the Edit page does the same without this', 'کلید یا چسباندن بعدی جای کل خط را می‌گیرد. «انتخاب همه» در صفحهٔ ویرایش بدون این هم همین کار را می‌کند')));
-const grab = pick('row', 'switch', whole, make('span', 'switch'));
+const on = Object.fromEntries(GROUPS.map(g => [g.id, true]));
+const follow = []; // everything that shows a setting
+let ready = false, last = Promise.resolve();
+const show = () => follow.forEach(f => f());
+function save() {
+  if (!ready) return; // else what was set before would be lost
+  show();
+  // one after the other, else the older one may win
+  last = last.then(() => run('set ' + [
+    ...Object.keys(v).map(k => k + '=' + v[k]),
+    ...GROUPS.map(g => g.id + '=' + (on[g.id] ? 1 : 0)),
+    ...Object.keys(extra).map(k => k + '=' + extra[k]),
+    'term_apps=' + quote(termApps.join(',')),
+    'remote_apps=' + quote(remoteApps.join(',')),
+    'keys_apps=' + quote(keysApps.join(',')),
+  ].join(' '))).then(() => tell('bad', ''), lost);
+}
+const toggle = (box, id, name, more, store = v) => { const b = row('switch', name, more, 'switch'); b.onclick = () => { store[id] = 1 - store[id]; save(); }; follow.push(() => mark(b, store[id])); box.append(b); return b; };
+const choose = (box, id, list, store = v) => { box.setAttribute('role', 'radiogroup'); list.forEach(([name, more], i) => { const b = row('radio', name, more, 'dot'); b.onclick = () => { store[id] = i; save(); }; follow.push(() => mark(b, store[id] === i)); box.append(b); }); };
+const board = (page, draw) => { const b = make('div', 'board'); b.setAttribute('aria-hidden', 'true'); pages[page].append(b); follow.push(() => b.replaceChildren(...draw())); };
+
+// ---- clipboard
+board('clips', () => {
+  const shot = make('div', 'clip shot', make('i')), clip = s => { const c = make('div', 'clip', s); c.dir = 'auto'; return c; };
+  return [make('div', 'clips', clip(say('Meet at 18:30 by the blue door', 'ساعت ۱۸:۳۰ جلوی درِ آبی')), clip('git log --oneline'), ...v.shots ? [shot] : [])];
+});
+head('clips', say('How many clips to keep', 'چند کلیپ بماند'));
+const pick = (id, name, list) => {
+  const box = card('clips', name);
+  box.setAttribute('role', 'radiogroup');
+  for (const [n, text] of list) {
+    const b = make('button', 'chip', text);
+    b.setAttribute('role', 'radio');
+    b.onclick = () => { v[id] = n; save(); };
+    follow.push(() => mark(b, v[id] === n));
+    box.append(b);
+  }
+};
+pick('clips', 'chips', [[0, say('No limit', 'بی‌نهایت')], ...[50, 100, 200, 500, 1000].map(n => [n, digits(n)])]);
+note('clips', say('With a limit, the oldest go when you copy something new. Pinned clips always stay.', 'با محدودیت، با هر کپی تازه قدیمی‌ترین‌ها پاک می‌شوند. کلیپ‌های سنجاق‌شده همیشه می‌مانند.'));
+head('clips', say('How long to keep them', 'چه مدت بمانند'));
+pick('days', 'chips four', [[0, say('Always', 'همیشه')], [1, say('1 day', '۱ روز')], [7, say('7 days', '۷ روز')], [30, say('30 days', '۳۰ روز')]]);
+note('clips', say('Older ones are gone the next time you open the clipboard. Pinned clips always stay.', 'قدیمی‌ترها دفعهٔ بعد که کلیپ‌بورد را باز کنید پاک شده‌اند. کلیپ‌های سنجاق‌شده همیشه می‌مانند.'));
+head('clips', say('Screenshots', 'اسکرین‌شات‌ها'));
+toggle(card('clips'), 'shots', say('Keep screenshots too', 'اسکرین‌شات‌ها هم بمانند'), say('Each new one, right away. Gboard needs to see your pictures for it', 'هر کدام تازه بگیرید، همان لحظه. برای این کار جی‌بورد باید عکس‌هایتان را ببیند'));
+head('clips', say('When you tap a clip', 'وقتی روی یک کلیپ می‌زنید'));
+choose(card('clips'), 'paste', [
+  [say('It is typed', 'تایپ می‌شود'), say('Also in apps that do not let you paste', 'حتی در برنامه‌هایی که اجازهٔ چسباندن نمی‌دهند')],
+  [say('It is pasted by Android', 'اندروید آن را می‌چسباند'), say('Apps see a normal paste. The clip is then in Android\'s clipboard too', 'برنامه یک چسباندن معمولی می‌بیند. کلیپ در کلیپ‌بورد اندروید هم قرار می‌گیرد')],
+]);
+
+// ---- typing
+board('typing', () => {
+  const abc = make('span', 'abc', 'ABC');
+  return [make('div', 'bar', ...v.left ? [abc] : [], make('span', 'pages', icon('clips'), icon('edit'), icon('typing'), icon('symbols'), icon('calc')), ...v.left ? [] : [abc]),
+    make('div', 'bar', make('span', 'gap'), ...v.calc ? [make('span', 'sum', digits(96)), make('span', 'sum all', digits('12×8=96'))] : [], make('span', 'gap'), make('span', 'abc', icon('typing')))];
+});
+head('typing', say('In every app', 'در همهٔ برنامه‌ها'));
+const every = card('typing');
+toggle(every, 'calc', say('Calculator', 'ماشین‌حساب'), say('Type a sum and its result stands above the letters, alone and with the sum. Tap one to write it', 'یک حساب بنویسید تا جوابش بالای حروف بیاید، تنها و همراه خود حساب. روی هر کدام بزنید تا نوشته شود'));
+toggle(every, 'left', say('ABC on the left', 'دکمهٔ ABC سمت چپ'), say('The way back to the letters, for the left hand', 'برگشت به حروف، برای کسانی که با دست چپ تایپ می‌کنند'));
+head('typing', say('Spacebar cursor control', 'جابه‌جایی مکان‌نما با کلید فاصله'));
+choose(card('typing'), 'space_cursor', [
+  [say('Off', 'خاموش'), say('Use Gboard\'s own spacebar cursor', 'از جابه‌جایی مکان‌نمای خود جی‌بورد استفاده شود')],
+  [say('In terminals and remote apps', 'در ترمینال و برنامه‌های ریموت'), say('Slide left or right on Space to move the cursor endlessly past what you just typed', 'با کشیدن به چپ یا راست روی کلید فاصله، مکان‌نما بدون محدودیت حرکت می‌کند')],
+  [say('In all apps', 'در همهٔ برنامه‌ها'), say('Use endless spacebar cursor sliding in every app', 'جابه‌جایی بدون محدودیت با کلید فاصله در همهٔ برنامه‌ها فعال باشد')],
+], extra);
+head('typing', say('In terminals and remote apps', 'در ترمینال و برنامه‌های ریموت'));
+choose(card('typing'), 'term', [
+  [say('Only letters', 'فقط حروف'), say('As Gboard does it by itself', 'همان‌طور که خود جی‌بورد هست')],
+  [say('With suggestions', 'با پیشنهاد کلمه'), say('Tap a word to write it. Nothing changes by itself', 'روی کلمه بزنید تا نوشته شود. هیچ چیز خودبه‌خود عوض نمی‌شود')],
+  [say('With suggestions and correction', 'با پیشنهاد و تصحیح'), say('Typing mistakes are corrected after a space, sometimes in commands too', 'غلط‌های تایپی بعد از فاصله درست می‌شوند، گاهی در دستورها هم')],
+]);
+const term = card('typing');
+const mic = toggle(term, 'mic', say('Microphone', 'میکروفون'), say('Gboard then also learns the words you type there, and that can be a password', 'آن‌وقت جی‌بورد کلمه‌هایی را که آنجا تایپ می‌کنید هم یاد می‌گیرد، و شاید رمزی هم میانشان باشد'));
+follow.push(() => { mic.hidden = !v.term; });
+const grab = toggle(term, 'ctrla', say('Ctrl+A selects all in Termux', 'Ctrl+A در ترموکس همه را انتخاب کند'), say('The next key or paste then replaces the whole line. Select all on the Edit page does the same without this', 'کلید یا چسباندن بعدی جای کل خط را می‌گیرد. «انتخاب همه» در صفحهٔ ویرایش بدون این هم همین کار را می‌کند'));
 // what it changes, before it does
-const ask = make('div', 'ask'), yes = make('button', 'link', say('Turn it on', 'روشن کن')), no = make('button', 'link', say('Cancel', 'لغو')), two = make('div', 'two');
-ask.hidden = true;
-ask.setAttribute('role', 'alert');
-two.append(yes, no);
-ask.append(
+const yes = make('button', 'key main', say('Turn it on', 'روشن کن')), no = make('button', 'key', say('Cancel', 'انصراف'));
+const ask = make('div', 'form',
   make('p', '', say('Ctrl+A no longer goes to the start of the line, use Home for that. Programs with a Ctrl+A of their own, like nano and screen, do not get it any more.', 'Ctrl+A دیگر به اول خط نمی‌رود، برای آن از Home استفاده کنید. برنامه‌هایی مثل nano و screen که خودشان Ctrl+A دارند، دیگر آن را نمی‌گیرند.')),
   make('p', '', say('Termux does not show the selection. NextBoard shows All above the letters until your next key.', 'ترموکس انتخاب را نشان نمی‌دهد. نکست‌بورد تا کلید بعدی بالای حروف «همه» را نشان می‌دهد.')),
   make('p', '', say('Only for the line you type in, like in a shell or Claude Code. In vim or nano it selects nothing, and the next key can change your file. Deleted by mistake? Ctrl+Y brings it back in most programs.', 'فقط برای خطی که در آن تایپ می‌کنید، مثل شل یا Claude Code. در vim یا nano چیزی انتخاب نمی‌شود و کلید بعدی ممکن است فایل شما را تغییر دهد. اشتباهی پاک شد؟ Ctrl+Y در بیشتر برنامه‌ها آن را برمی‌گرداند.')),
-  two);
-grab.onclick = () => { if (ctrla) { ctrla = 0; save(); } else { ask.hidden = !ask.hidden; ask.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } };
-yes.onclick = () => { ctrla = 1; ask.hidden = true; save(); };
+  make('div', 'two', yes, no));
+ask.hidden = true;
+ask.setAttribute('role', 'alert');
+term.append(ask);
+grab.onclick = () => { if (v.ctrla) { v.ctrla = 0; save(); } else { ask.hidden = !ask.hidden; ask.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } };
+yes.onclick = () => { v.ctrla = 1; ask.hidden = true; save(); };
 no.onclick = () => { ask.hidden = true; };
-$('ctrla').append(grab, ask);
-const okay = make('span', 'words', say('Select is Enter in terminals', '«انتخاب» در ترمینال کلید Enter باشد'));
-okay.append(make('span', 'where', say('For games and menus in terminals, with the arrows of the Edit page. In remote desktops Select keeps selecting text', 'برای بازی‌ها و منوهای ترمینال همراه با فلش‌های صفحهٔ ویرایش. در برنامه‌های ریموت «انتخاب» همچنان متن را انتخاب می‌کند')));
-const press = pick('row', 'switch', okay, make('span', 'switch'));
-press.onclick = () => { enter = 1 - enter; save(); };
-$('enter').append(press);
+toggle(term, 'enter', say('Select is Enter in terminals', '«انتخاب» در ترمینال کلید Enter باشد'), say('For games and menus in terminals, with the arrows of the Edit page. In remote desktops Select keeps selecting text', 'برای بازی‌ها و منوهای ترمینال همراه با فلش‌های صفحهٔ ویرایش. در برنامه‌های ریموت «انتخاب» همچنان متن را انتخاب می‌کند'));
 
 // ---- extra apps for typing mode (Terminal or Remote / PC)
-const tHead = make('div', 'sub');
-tHead.append(make('strong', '', say('Extra apps for typing mode', 'برنامه‌های بیشتر برای حالت تایپ')),
-  make('span', 'where', say('Built-in: com.termux (Terminal) and com.limelight* (Remote / PC). Add any package or prefix*.', 'پیش‌فرض: com.termux (ترمینال) و com.limelight* (ریموت / کامپیوتر). هر نام بسته یا پیشوند* را اضافه کنید.')));
+const typingApps = card('typing');
+typingApps.append(make('div', 'sub',
+  make('strong', '', say('Extra apps for typing mode', 'برنامه‌های بیشتر برای حالت تایپ')),
+  make('small', '', say('Built-in: com.termux (Terminal) and com.limelight* (Remote / PC). Add any package or prefix*.', 'پیش‌فرض: com.termux (ترمینال) و com.limelight* (ریموت / کامپیوتر). هر نام بسته یا پیشوند* را اضافه کنید.'))));
 const tRules = make('div'), tAdd = make('div', 'add'), tIn = make('input', 'field');
 tIn.dir = 'ltr'; tIn.placeholder = 'com.example.app or com.example*';
 let addMode = 'remote';
 const tMode = make('button', 'pill', say('Remote', 'ریموت'));
-tMode.setAttribute('aria-checked', 'true');
+mark(tMode, true);
 tMode.onclick = () => { addMode = addMode === 'remote' ? 'term' : 'remote'; tMode.textContent = addMode === 'remote' ? say('Remote', 'ریموت') : say('Terminal', 'ترمینال'); };
 const tBtn = make('button', 'btn', say('Add', 'افزودن'));
 const addTypingRule = () => {
@@ -188,7 +276,7 @@ const addTypingRule = () => {
 tBtn.onclick = addTypingRule;
 tIn.onkeydown = e => { if (e.key === 'Enter') addTypingRule(); };
 tAdd.append(tIn, tMode, tBtn);
-const tPickToggle = pick('row', 'button', make('span', 'words', say('Pick from installed apps', 'انتخاب از برنامه‌های نصب‌شده')), make('span', 'where', '▾'));
+const tPickToggle = make('button', 'row', make('span', 'words', say('Pick from installed apps', 'انتخاب از برنامه‌های نصب‌شده')), make('span', '', '▾'));
 const tPickBox = make('div'); tPickBox.hidden = true;
 const tSearchRow = make('div', 'add'), tSearch = make('input', 'field');
 tSearch.placeholder = say('Filter apps...', 'جستجوی برنامه...');
@@ -197,25 +285,22 @@ const tPickList = make('div', 'long');
 tPickBox.append(tSearchRow, tPickList);
 tPickToggle.onclick = () => { tPickBox.hidden = !tPickBox.hidden; if (!tPickBox.hidden) renderPickers(); };
 tSearch.oninput = () => renderTypingPicker();
-$('typing_apps').append(tHead, tRules, tAdd, tPickToggle, tPickBox);
+typingApps.append(tRules, tAdd, tPickToggle, tPickBox);
 
 // ---- PC keys interface per app
-const kOnlyW = make('span', 'words', say('Show Keys button only in selected apps', 'دکمهٔ کلیدها فقط در برنامه‌های انتخاب‌شده باشد'));
-kOnlyW.append(make('span', 'where', say('Hides the keys button in Gboard\'s toolbar elsewhere. When the list is empty, it stays shown everywhere', 'دکمهٔ کلیدها را در بقیهٔ برنامه‌ها پنهان می‌کند. اگر فهرست خالی باشد، همه‌جا نشان داده می‌شود')));
-const kOnly = pick('row', 'switch', kOnlyW, make('span', 'switch'));
-kOnly.onclick = () => { keysOnly = 1 - keysOnly; save(); };
-const kAutoW = make('span', 'words', say('Open Keys page automatically in selected apps', 'صفحهٔ کلیدها در برنامه‌های انتخاب‌شده خودکار باز شود'));
-kAutoW.append(make('span', 'where', say('Opens the PC keys page when the keyboard appears there. Tap ABC to switch to letters', 'با باز شدن کیبورد در این برنامه‌ها صفحهٔ کلیدهای کامپیوتر باز می‌شود. با ABC به حروف برگردید')));
-const kAuto = pick('row', 'switch', kAutoW, make('span', 'switch'));
-kAuto.onclick = () => { keysAuto = 1 - keysAuto; save(); };
-$('keys_opts').append(kOnly, kAuto);
+head('typing', say('PC keys interface per app', 'کلیدهای کامپیوتر برای هر برنامه'));
+const keysOpts = card('typing');
+toggle(keysOpts, 'keys_only', say('Show Keys button only in selected apps', 'دکمهٔ کلیدها فقط در برنامه‌های انتخاب‌شده باشد'), say('Hides the keys button in Gboard\'s toolbar elsewhere. When the list is empty, it stays shown everywhere', 'دکمهٔ کلیدها را در بقیهٔ برنامه‌ها پنهان می‌کند. اگر فهرست خالی باشد، همه‌جا نشان داده می‌شود'), extra);
+toggle(keysOpts, 'keys_auto', say('Open Keys page automatically in selected apps', 'صفحهٔ کلیدها در برنامه‌های انتخاب‌شده خودکار باز شود'), say('Opens the PC keys page when the keyboard appears there. Tap ABC to switch to letters', 'با باز شدن کیبورد در این برنامه‌ها صفحهٔ کلیدهای کامپیوتر باز می‌شود. با ABC به حروف برگردید'), extra);
 
-const kHead = make('div', 'sub');
-kHead.append(make('strong', '', say('Apps for PC keys', 'برنامه‌های کلید کامپیوتر')),
-  make('span', 'where', say('Choose apps from your device or add a package name / prefix* (such as com.limelight*)', 'برنامه را از گوشی انتخاب کنید یا نام بسته / پیشوند* (مثل com.limelight*) اضافه کنید')));
-const kQuick = make('div', 'chips'), kQuickBtns = {};
+const keysList = card('typing');
+keysList.append(make('div', 'sub',
+  make('strong', '', say('Apps for PC keys', 'برنامه‌های کلید کامپیوتر')),
+  make('small', '', say('Choose apps from your device or add a package name / prefix* (such as com.limelight*)', 'برنامه را از گوشی انتخاب کنید یا نام بسته / پیشوند* (مثل com.limelight*) اضافه کنید'))));
+const kQuick = make('div', 'chips wrap'), kQuickBtns = {};
 for (const p of ['com.termux', 'com.limelight*']) {
-  const b = kQuickBtns[p] = pick('chip', 'checkbox', p);
+  const b = kQuickBtns[p] = make('button', 'chip', p);
+  b.setAttribute('role', 'checkbox');
   b.dir = 'ltr';
   b.onclick = () => {
     keysApps = keysApps.includes(p) ? keysApps.filter(x => x !== p) : [...keysApps, p];
@@ -236,7 +321,7 @@ const addKeysRule = () => {
 kBtn.onclick = addKeysRule;
 kIn.onkeydown = e => { if (e.key === 'Enter') addKeysRule(); };
 kAdd.append(kIn, kBtn);
-const kPickToggle = pick('row', 'button', make('span', 'words', say('Pick from installed apps', 'انتخاب از برنامه‌های نصب‌شده')), make('span', 'where', '▾'));
+const kPickToggle = make('button', 'row', make('span', 'words', say('Pick from installed apps', 'انتخاب از برنامه‌های نصب‌شده')), make('span', '', '▾'));
 const kPickBox = make('div'); kPickBox.hidden = true;
 const kSearchRow = make('div', 'add'), kSearch = make('input', 'field');
 kSearch.placeholder = say('Filter apps...', 'جستجوی برنامه...');
@@ -245,7 +330,7 @@ const kPickList = make('div', 'long');
 kPickBox.append(kSearchRow, kPickList);
 kPickToggle.onclick = () => { kPickBox.hidden = !kPickBox.hidden; if (!kPickBox.hidden) renderPickers(); };
 kSearch.oninput = () => renderKeysPicker();
-$('keys_list').append(kHead, kQuick, kRules, kAdd, kPickToggle, kPickBox);
+keysList.append(kQuick, kRules, kAdd, kPickToggle, kPickBox);
 
 function appTitle(pkg) { return labels[pkg] ? labels[pkg] : pkg; }
 function renderApps() {
@@ -253,12 +338,11 @@ function renderApps() {
   const both = [...remoteApps.map(p => [p, 'remote']), ...termApps.map(p => [p, 'term'])];
   if (!both.length) tRules.append(make('p', 'empty', say('No extra apps added yet.', 'هنوز برنامهٔ اضافه‌ای افزوده نشده است.')));
   for (const [p, mode] of both) {
-    const r = make('div', 'row'), w = make('span', 'words');
+    const r = make('div', 'row'), w = make('span', 'words', appTitle(p));
     w.dir = 'ltr';
-    w.textContent = appTitle(p);
-    if (labels[p]) w.append(make('span', 'where', p));
+    if (labels[p]) w.append(make('small', '', p));
     const m = make('button', 'pill', mode === 'remote' ? say('Remote', 'ریموت') : say('Terminal', 'ترمینال'));
-    m.setAttribute('aria-checked', 'true');
+    mark(m, true);
     m.onclick = () => {
       termApps = termApps.filter(x => x !== p);
       remoteApps = remoteApps.filter(x => x !== p);
@@ -274,10 +358,9 @@ function renderApps() {
   kRules.replaceChildren();
   if (!keysApps.length) kRules.append(make('p', 'empty', say('No apps selected yet.', 'هنوز برنامه‌ای انتخاب نشده است.')));
   for (const p of keysApps) {
-    const r = make('div', 'row'), w = make('span', 'words');
+    const r = make('div', 'row'), w = make('span', 'words', appTitle(p));
     w.dir = 'ltr';
-    w.textContent = appTitle(p);
-    if (labels[p]) w.append(make('span', 'where', p));
+    if (labels[p]) w.append(make('small', '', p));
     const x = make('button', 'del', '×');
     x.setAttribute('aria-label', say('Remove', 'حذف'));
     x.onclick = () => { keysApps = keysApps.filter(a => a !== p); renderApps(); save(); };
@@ -293,12 +376,11 @@ function renderTypingPicker() {
   tPickList.replaceChildren();
   const q = tSearch.value.trim().toLowerCase();
   const list = installed.filter(p => matchFilter(p, q));
-  if (!list.length) { tPickList.append(make('p', 'empty', installed.length ? say('No matching apps.', 'برنامه‌ای پیدا نشد.') : say('Open this page from your root manager to load installed apps.', 'برای دیدن برنامه‌های نصب‌شده این صفحه را از مدیریت روت باز کنید.'))); return; }
+  if (!list.length) { tPickList.append(make('p', 'empty', installed.length ? say('No matching apps.', 'برنامه‌ای پیدا نشد.') : say('Open this page from your root app to load installed apps.', 'برای دیدن برنامه‌های نصب‌شده این صفحه را از برنامهٔ روت باز کنید.'))); return; }
   for (const p of list) {
-    const r = make('div', 'row'), w = make('span', 'words');
+    const r = make('div', 'row'), w = make('span', 'words', appTitle(p));
     w.dir = 'ltr';
-    w.textContent = appTitle(p);
-    if (labels[p]) w.append(make('span', 'where', p));
+    if (labels[p]) w.append(make('small', '', p));
     const pills = make('span', 'pills');
     const rm = make('button', 'pill', say('Remote', 'ریموت'));
     const tm = make('button', 'pill', say('Terminal', 'ترمینال'));
@@ -327,13 +409,10 @@ function renderKeysPicker() {
   kPickList.replaceChildren();
   const q = kSearch.value.trim().toLowerCase();
   const list = installed.filter(p => matchFilter(p, q));
-  if (!list.length) { kPickList.append(make('p', 'empty', installed.length ? say('No matching apps.', 'برنامه‌ای پیدا نشد.') : say('Open this page from your root manager to load installed apps.', 'برای دیدن برنامه‌های نصب‌شده این صفحه را از مدیریت روت باز کنید.'))); return; }
+  if (!list.length) { kPickList.append(make('p', 'empty', installed.length ? say('No matching apps.', 'برنامه‌ای پیدا نشد.') : say('Open this page from your root app to load installed apps.', 'برای دیدن برنامه‌های نصب‌شده این صفحه را از برنامهٔ روت باز کنید.'))); return; }
   for (const p of list) {
-    const w = make('span', 'words');
-    w.dir = 'ltr';
-    w.textContent = appTitle(p);
-    if (labels[p]) w.append(make('span', 'where', p));
-    const b = pick('row', 'switch', w, make('span', 'switch'));
+    const b = row('switch', appTitle(p), labels[p] ? p : '', 'switch');
+    b.firstChild.dir = 'ltr';
     mark(b, keysApps.includes(p));
     b.onclick = () => {
       keysApps = keysApps.includes(p) ? keysApps.filter(x => x !== p) : [...keysApps, p];
@@ -343,87 +422,118 @@ function renderKeysPicker() {
   }
 }
 function renderPickers() { if (!tPickBox.hidden) renderTypingPicker(); if (!kPickBox.hidden) renderKeysPicker(); }
-const on = Object.fromEntries(GROUPS.map(g => [g.id, true]));
-const chips = {}, rows = {};
-for (const n of [0, 50, 100, 200, 500, 1000]) {
-  const b = chips[n] = pick('chip', 'radio', n ? n.toLocaleString(fa ? 'fa' : 'en') : say('No limit', 'بی‌نهایت'));
-  b.onclick = () => { clips = n; save(); };
-  $('clips').append(b);
-}
-const ways = (id, list) => list.map(([name, more], i) => {
-  const w = make('span', 'words', name);
-  w.append(make('span', 'where', more));
-  const b = pick('row', 'radio', w, make('span', 'dot'));
-  b.onclick = () => { way[id] = i; save(); };
-  $(id).append(b);
-  return b;
-});
-const dots = { paste: ways('paste', [
-  [say('It is typed', 'تایپ می‌شود'), say('Also in apps that do not let you paste', 'حتی در برنامه‌هایی که اجازهٔ چسباندن نمی‌دهند')],
-  [say('It is pasted by Android', 'اندروید آن را می‌چسباند'), say('Apps see a normal paste. The clip is then in Android\'s clipboard too', 'برنامه یک چسباندن معمولی می‌بیند. کلیپ در کلیپ‌بورد اندروید هم قرار می‌گیرد')],
-]), term: ways('term', [
-  [say('Only letters', 'فقط حروف'), say('As Gboard does it by itself', 'همان‌طور که خود جی‌بورد هست')],
-  [say('With suggestions', 'با پیشنهاد کلمه'), say('Tap a word to write it. Nothing changes by itself', 'روی کلمه بزنید تا نوشته شود. هیچ چیز خودبه‌خود عوض نمی‌شود')],
-  [say('With suggestions and correction', 'با پیشنهاد و تصحیح'), say('Typing mistakes are corrected after a space, sometimes in commands too', 'غلط‌های تایپی بعد از فاصله درست می‌شوند، گاهی در دستورها هم')],
-]), space_cursor: ways('space_cursor', [
-  [say('Off', 'خاموش'), say('Use Gboard\'s own spacebar cursor', 'از جابه‌جایی مکان‌نمای خود جی‌بورد استفاده شود')],
-  [say('In terminals and remote apps', 'در ترمینال و برنامه‌های ریموت'), say('Slide left or right on Space to move the cursor endlessly past what you just typed', 'با کشیدن به چپ یا راست روی کلید فاصله، مکان‌نما بدون محدودیت حرکت می‌کند')],
-  [say('In all apps', 'در همهٔ برنامه‌ها'), say('Use endless spacebar cursor sliding in every app', 'جابه‌جایی بدون محدودیت با کلید فاصله در همهٔ برنامه‌ها فعال باشد')],
-]) };
-for (const g of GROUPS) {
-  const w = make('span', 'words'), s = make('span', 'some', g.some.join('  '));
-  s.dir = 'ltr'; s.style.textAlign = fa ? 'right' : 'left';
-  w.append(say(g.en, g.fa), s);
-  const b = rows[g.id] = pick('row', 'switch', w, make('span', 'switch'));
-  b.onclick = () => { on[g.id] = !on[g.id]; save(); };
-  $('groups').append(b);
-}
-const show = () => { for (const g of GROUPS) mark(rows[g.id], on[g.id]); for (const n in chips) mark(chips[n], +n === clips); for (const id in dots) dots[id].forEach((b, i) => mark(b, i === way[id])); mark(shot, !!shots); mark(talk, !!mic); mark(grab, !!ctrla); mark(press, !!enter); mark(hand, !!left); mark(kOnly, !!keysOnly); mark(kAuto, !!keysAuto); $('mic').hidden = !way.term; };
-let last = Promise.resolve();
-function save() {
-  show();
-  // one after the other, else the older one may win
-  last = last.then(() => run('set clips=' + clips + ' paste=' + way.paste + ' term=' + way.term + ' space_cursor=' + way.space_cursor + ' mic=' + mic + ' ctrla=' + ctrla + ' enter=' + enter + ' left=' + left + ' shots=' + shots + ' keys_only=' + keysOnly + ' keys_auto=' + keysAuto + ' term_apps=' + quote(termApps.join(',')) + ' remote_apps=' + quote(remoteApps.join(',')) + ' keys_apps=' + quote(keysApps.join(',')) + ' ' + GROUPS.map(g => g.id + '=' + (on[g.id] ? 1 : 0)).join(' '))).then(() => fail(''), lost);
-}
-const every = v => () => { for (const g of GROUPS) on[g.id] = v; save(); };
-$('all').onclick = every(true);
-$('none').onclick = every(false);
+follow.push(renderApps);
 
-// ---- fonts
-const used = { font: '', emoji: '' }, files = { font: [], emoji: [] };
+// ---- symbols
+board('symbols', () => { const some = GROUPS.filter(g => on[g.id]).slice(0, 8).map(g => make('span', '', g.some[0])); return [make('div', 'keys', ...some.length ? some : [make('span', '', ' ')])]; });
+head('symbols', say('Tabs behind the heart below the emoji', 'زبانه‌های دکمهٔ قلب زیر ایموجی‌ها'));
+const groups = card('symbols');
+for (const g of GROUPS) {
+  const b = row('switch', say(g.en, g.fa), make('span', 'signs', g.some.join('  ')), 'switch');
+  b.onclick = () => { on[g.id] = !on[g.id]; save(); };
+  follow.push(() => mark(b, on[g.id]));
+  groups.append(b);
+}
+const all = x => { const b = make('button', 'key', x ? say('Turn all on', 'همه روشن') : say('Turn all off', 'همه خاموش')); b.onclick = () => { for (const g of GROUPS) on[g.id] = x; save(); }; return b; };
+pages.symbols.append(make('div', 'two', all(true), all(false)));
+
+// ---- look
+const used = { font: '', emoji: '' }, files = { font: [], emoji: [] }, boxes = {};
+head('look', say('Letters', 'فونت حروف'));
+boxes.font = card('look', 'long');
+head('look', say('Emoji', 'ایموجی'));
+boxes.emoji = card('look', 'long');
+note('look', say('Put a .ttf or .otf file into Download, and it is listed here. It changes the keyboard, other apps show what you send in their own look. The keyboard starts anew with each choice.',
+  'یک فایل ttf یا otf در پوشهٔ Download بگذارید تا اینجا بیاید. فقط ظاهر کیبورد عوض می‌شود، برنامه‌های دیگر متن شما را به شکل خودشان نشان می‌دهند. با هر انتخاب، کیبورد از نو باز می‌شود.'));
+const folder = p => p.replace('/data/media/0/', '').split('/').slice(0, -1).join('/');
 function fonts(kind) {
-  const box = $(kind);
+  const box = boxes[kind];
+  box.setAttribute('role', 'radiogroup');
   box.replaceChildren();
-  const list = [['', say('As it was', 'مثل قبل')], ...files[kind].map(p => [p, p.split('/').pop()])];
+  const list = [['', say('The phone\'s own', 'همان که گوشی دارد')], ...files[kind].map(p => [p, p.split('/').pop()])];
   // in use, and its file is gone from the storage
   if (used[kind] && !files[kind].some(p => p.split('/').pop() === used[kind])) list.splice(1, 0, [null, used[kind]]);
   let found = false;
   for (const [path, name] of list) {
-    const w = make('span', 'words', name);
-    if (path) w.append(make('span', 'where', path.replace('/data/media/0/', '').split('/').slice(0, -1).join('/')));
-    const b = pick('row', 'radio', w, make('span', 'dot'));
-    const now = !found && (used[kind] ? name === used[kind] && path !== '' : path === '');
+    const b = row('radio', name, path ? folder(path) : '', 'dot'), now = !found && (used[kind] ? name === used[kind] && path !== '' : path === '');
     found = found || now;
     mark(b, now);
     if (path !== null) b.onclick = () => {
       box.classList.add('wait');
-      run(kind + (path ? ' ' + quote(path) : '')).then(() => { used[kind] = path ? name : ''; fail(''); },
-        code => code === 2 ? fail(say('This file is no font the keyboard can use.', 'این فایل فونتی نیست که کیبورد بتواند استفاده کند.')) : lost()).then(() => { box.classList.remove('wait'); fonts(kind); });
+      run(kind + (path ? ' ' + quote(path) : '')).then(() => { used[kind] = path ? name : ''; tell('bad', ''); },
+        code => code === 2 ? tell('bad', say('This file is no font the keyboard can use', 'این فایل فونتی نیست که کیبورد بتواند استفاده کند')) : lost()).then(() => { box.classList.remove('wait'); fonts(kind); });
     };
     box.append(b);
   }
 }
-fonts('font'); fonts('emoji');
-renderApps();
-show();
-run('get').then(out => {
+
+// ---- backup
+const secret = text => { const i = make('input'); i.type = 'password'; i.autocomplete = 'off'; i.maxLength = 200; i.dir = 'auto'; return [i, make('label', '', text, i)]; };
+head('backup', say('New backup', 'پشتیبان تازه'));
+const [word, wordBox] = secret(say('Password, if you want one', 'رمز، اگر می‌خواهید')), keep = make('button', 'key main', say('Save to Download', 'ذخیره در Download'));
+card('backup').append(make('div', 'form', make('p', '', say('One file with your clips, pictures, pins, settings and fonts. Without a password anyone who gets the file can read them. A forgotten password cannot be found again.',
+  'یک فایل با کلیپ‌ها، عکس‌ها، سنجاق‌ها، تنظیمات و فونت‌ها. بدون رمز هر کس فایل را داشته باشد می‌تواند آن‌ها را بخواند. رمز فراموش‌شده دیگر پیدا نمی‌شود.')), wordBox, keep));
+head('backup', say('Backups on this phone', 'پشتیبان‌های این گوشی'));
+const saved = card('backup');
+note('backup', say('From another phone? Put its file into Download. What is here stays, only new clips are added, and the keyboard starts anew.', 'از گوشی دیگر؟ فایلش را در پوشهٔ Download بگذارید. هر چه اینجا هست می‌ماند، فقط کلیپ‌های تازه اضافه می‌شوند و کیبورد از نو باز می‌شود.'));
+const refused = code => tell('bad', code === 2 ? say('This file is no backup, or it is damaged', 'این فایل پشتیبان نیست یا خراب شده است') : code === 3 ? say('Wrong password', 'رمز درست نیست')
+  : code === 4 ? say('Open the keyboard once first, then try again', 'اول یک بار کیبورد را باز کنید و دوباره امتحان کنید') : say('It did not work. Is there enough free storage?', 'نشد. جای خالی کافی در حافظه هست؟'));
+const much = out => { const [clips, pictures] = out.trim().split(' '); return say(clips + (clips === '1' ? ' clip and ' : ' clips and ') + pictures + (pictures === '1' ? ' picture' : ' pictures'), digits(clips) + ' کلیپ و ' + digits(pictures) + ' عکس'); };
+const size = n => { const mb = n / 1048576, s = mb < 1 ? Math.ceil(n / 1024) : mb.toFixed(mb < 10 ? 1 : 0); return digits(s).replace('.', fa ? '٫' : '.') + (mb < 1 ? say(' KB', ' کیلوبایت') : say(' MB', ' مگابایت')); };
+keep.onclick = () => {
+  keep.classList.add('wait');
+  run('save' + (word.value ? ' ' + quote(word.value) : '')).then(out => { word.value = ''; tell('good', say('Saved, ', 'ذخیره شد، ') + much(out)); return list(); }, refused).then(() => keep.classList.remove('wait'));
+};
+const list = () => run('saved').then(out => {
+  const rows = out.split('\n').map(l => /^(\d+) (\d+) (.+)$/.exec(l)).filter(Boolean);
+  saved.replaceChildren(...rows.flatMap(([, time, bytes, path]) => {
+    const locked = path.endsWith('.locked'), when = new Date(time * 1000).toLocaleString(fa ? 'fa' : 'en', { dateStyle: 'medium', timeStyle: 'short' });
+    const b = make('button', 'row', make('span', 'words', when, make('small', '', size(+bytes) + (locked ? say(', with a password', '، با رمز') : ''))));
+    const [i, box] = secret(say('Its password', 'رمز آن')), both = row('switch', say('Settings and fonts too', 'تنظیمات و فونت‌ها هم'), say('In place of what is set here', 'به‌جای آنچه اینجا تنظیم شده'), 'switch'), go = make('button', 'key main', say('Bring back', 'برگردان'));
+    let choices = 0;
+    mark(both, 0);
+    both.onclick = () => { choices = 1 - choices; mark(both, choices); };
+    go.onclick = () => {
+      if (locked && !i.value) { i.focus(); return; }
+      go.classList.add('wait');
+      run('load ' + quote(path) + ' ' + choices + (locked ? ' ' + quote(i.value) : '')).then(out => { tell('good', say('Added, ', 'اضافه شد، ') + much(out)); form.hidden = true; b.setAttribute('aria-expanded', false); if (choices) return get(); }, refused).then(() => go.classList.remove('wait'));
+    };
+    const form = make('div', 'form', ...locked ? [box] : [], both, go);
+    form.hidden = true;
+    b.setAttribute('aria-expanded', false);
+    b.onclick = () => { form.hidden = !form.hidden; b.setAttribute('aria-expanded', !form.hidden); };
+    return [b, form];
+  }));
+  if (!rows.length) saved.append(make('div', 'form', make('p', '', say('None yet', 'هنوز هیچ'))));
+});
+
+// ---- now
+const get = () => run('get').then(out => {
+  for (const k in used) used[k] = '';
   // on as long as nobody turned it off, but only with the permission
-  shots = /^photos=1$/m.test(out) && !/^shots=0$/m.test(out) ? 1 : 0;
+  const photos = /^photos=1$/m.test(out);
+  v.shots = 1;
+  extra.space_cursor = 1;
+  extra.keys_only = 0;
+  extra.keys_auto = 0;
+  termApps = []; remoteApps = []; keysApps = [];
   for (const l of out.split('\n')) {
-    const i = l.indexOf('='), id = l.slice(0, i), v = l.slice(i + 1).trim();
-    if (id === 'clips') clips = +v || 0; else if (id === 'mic') mic = +v || 0; else if (id === 'left') left = +v || 0; else if (id === 'ctrla') ctrla = +v || 0; else if (id === 'enter') enter = +v || 0; else if (id === 'keys_only') keysOnly = +v || 0; else if (id === 'keys_auto') keysAuto = +v || 0; else if (id === 'term_apps') termApps = parseList(v); else if (id === 'remote_apps') remoteApps = parseList(v); else if (id === 'keys_apps') keysApps = parseList(v); else if (id in way) way[id] = +v || 0; else if (id in used) used[id] = v; else if (id in on) on[id] = v === '1';
+    const i = l.indexOf('='), id = l.slice(0, i), x = l.slice(i + 1).trim();
+    if (id in v) v[id] = +x || 0;
+    else if (id in extra) extra[id] = +x || 0;
+    else if (id === 'term_apps') termApps = parseList(x);
+    else if (id === 'remote_apps') remoteApps = parseList(x);
+    else if (id === 'keys_apps') keysApps = parseList(x);
+    else if (id in used) used[id] = x;
+    else if (id in on) on[id] = x === '1';
   }
-  renderApps(); show(); fonts('font'); fonts('emoji');
+  if (!photos) v.shots = 0;
+  ready = true;
+  show(); fonts('font'); fonts('emoji');
+});
+open(); show(); fonts('font'); fonts('emoji');
+get().then(() => {
+  list().catch(() => {});
   run('apps').then(out => {
     installed = parseList(out.split('\n').join(','));
     try {
@@ -434,11 +544,11 @@ run('get').then(out => {
     } catch (_) {}
     renderApps();
   }).catch(() => {});
-  return run('files').then(out => {
-    for (const l of out.split('\n')) { const i = l.indexOf(' '), k = l.slice(0, i); if (k in files) files[k].push(l.slice(i + 1)); }
-    fonts('font'); fonts('emoji');
-  });
-}).catch(() => fail(say('Open this page from your root manager to change something.', 'برای تغییر، این صفحه را از برنامهٔ مدیریت روت باز کنید.')));
+  return run('files');
+}).then(out => {
+  for (const l of out.split('\n')) { const i = l.indexOf(' '), k = l.slice(0, i); if (k in files) files[k].push(l.slice(i + 1)); }
+  fonts('font'); fonts('emoji');
+}).catch(() => tell('bad', say('Open this page from your root app to change something', 'برای تغییر، این صفحه را از برنامهٔ روت باز کنید')));
 </script>
 </body>
 </html>

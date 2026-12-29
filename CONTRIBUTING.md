@@ -21,10 +21,11 @@ On a rooted phone with Gboard. They run on a screen nobody sees, so the phone ca
 
     bash test/probe.sh                                      # the start code alone
     bash test/open.sh                                       # after it: does the panel get at all it needs on phones that hide more than yours
-    su -c "bash test/settings.sh"                           # what the settings page has done as root, in folders of its own
-    su -c "sh test/page.sh <folder>"                        # pictures of the settings page
-    bash test/texts.sh                                      # clips that are huge or hard to draw
+    su -c "bash test/settings.sh"                           # what the settings page has done as root, also backups, in folders of its own
+    su -c "sh test/page.sh <folder>"                        # pictures of the settings page, and what it asks root for
+    bash test/texts.sh                                      # clips that are huge or hard to draw, and sums
     su -c "sh test/stand.sh <folder>"                       # the whole panel in the test app: taps, symbols, the clip editor, how long it holds up
+    su -c "sh test/stand.sh <folder> edit"                  # pulling the pointers in the clip editor, cut and paste there, the calculator and other newer things
     su -c "sh test/stand.sh <folder> demo"                  # no test, the pictures of the pages above, with texts made up for them
     su -c "sh test/stand.sh <folder> scan"                  # the page Scan, with its root half for the test app; the camera goes on for a second
     su -c "sh test/reads.sh"                                # only the readers for text and codes, on a picture with known content
@@ -35,7 +36,8 @@ The last one puts the panel from `out/` into Gboard, waits for a moment when nob
 ## Folders
 
 * `java/`: the panel. `Start` finds Gboard's keyboard, `Gboard` is all we know of its window, `Deck` holds the pages, `Keys`, `Clips`, `Editor`, `Symbols`, `Styles`, `Emoji` and `Terminal` (suggestions in Termux) do the work, `Strip` is the row of what was found, `Sign` puts a sign in the middle by what is seen of it, `Back` is Android's Back in them, `Fonts` puts in own letters and emoji, `Settings` reads what the page wrote.
-  For the page `Scan`: `Google` calls the readers in Play services, `Camera` is the camera's picture, `Root` asks the root half, and `See` is the answer, the only code of ours that runs as root.
+  For the page `Scan`: `Google` calls the readers in Play services, `Camera` is the camera's picture, `Root` asks the root half, and `See` is the answer. It runs as root, like `Backup`, which the settings page starts.
+  `Sum` works out what stands before the cursor, `Result` shows it in the toolbar, and `Calc` is the page.
 * `zygisk/`: the small part that loads the panel into Gboard, in Rust.
 * `symbols/groups.txt`: the groups of symbols, for the panel and the settings page. `symbols/fonts.txt`: the styles of the Fonts tab.
 * `module/`: what else is in the zip, `webroot` is the settings page, `service.sh` the root half of the page Scan.

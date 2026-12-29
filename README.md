@@ -98,6 +98,13 @@ Take any font file from your storage and the whole keyboard wears it. Your own e
 
 <br>
 
+<img src="art/show/calculator.png" alt="Sums, right where you type. The calculator page with 12 times 8, and the sum in a chat above it">
+
+Type 12*8 in any app and the result stands above the letters, alone or with the sum. Tap the one you want to write. There is a page with roots,
+powers, π and sin too.
+
+<br>
+
 ## Gboard alone, and with NextBoard
 
 | | Gboard | With NextBoard |
@@ -112,6 +119,8 @@ Take any font file from your storage and the whole keyboard wears it. Your own e
 | Symbols | The common ones | All your phone can draw, with search |
 | Emoji where an app refuses them | No | Yes |
 | Your own font and emoji set | No | Yes |
+| Calculator | No | While you type 12*8, and on a page of its own with √, π and sin |
+| Your clips in a backup | No | Yes, with a password if you like |
 | Languages, themes, typing, updates | Yes | Yes, it is the same Gboard |
 
 And a few things you find on the way:
@@ -149,6 +158,9 @@ And a few things you find on the way:
 In KernelSU and APatch, tap NextBoard in the list of modules. In Magisk, open it with
 [KsuWebUI](https://github.com/5ec1cff/KsuWebUIStandalone).
 
+Going to a new phone? Save a backup there, copy the file into Download on the new one, and bring it back on its settings page. A backup without
+a password can be read by anyone who gets the file.
+
 ### If the keys button is missing
 
 * Zygisk is on, and NextBoard is on in the list of modules.
@@ -175,7 +187,8 @@ You should not have to believe me, so here is the whole source, and GitHub build
 * Gboard itself is still Google's app. What it learns and sends is up to you in its own settings.
 
 Look for yourself: [the clipboard](java/dev/nextboard/Clips.java), [the scanner](java/dev/nextboard/Scan.java),
-[typing in Termux](java/dev/nextboard/Terminal.java) and [the part that runs with root](module/service.sh).
+[typing in Termux](java/dev/nextboard/Terminal.java), [backups](java/dev/nextboard/Backup.java) and
+the parts that run with root, for [Scan](module/service.sh) and for [the settings page](module/settings.sh).
 
 ## Questions
 

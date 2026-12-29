@@ -73,7 +73,7 @@ public class Stand extends Activity {
         @Override public void onStart() {
             Bundle out = new Bundle();
             android.content.ClipboardManager board = getTargetContext().getSystemService(android.content.ClipboardManager.class);
-            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
+            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("edit")) newer(); else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
             // only now: what the user had copied belongs in no picture of a test
             if (before != null) try { on(() -> { board.setPrimaryClip(before); return 0; }); } catch (Exception e) { say("BAD the clipboard is not as before"); }
             say(good + " good, " + bad + " bad");
@@ -355,12 +355,166 @@ public class Stand extends Activity {
             on(() -> { deck.show(Deck.SCAN); return 0; }); SystemClock.sleep(400);
             on(() -> { deck.scan.result(List.of(new Found("https://example.com/menu?table=12", null, true), new Found("Table 12 is ready", new Rect(0, 0, 9, 9), false), new Found("Point your phone at", new Rect(0, 20, 9, 29), false), new Found("the code for the menu", new Rect(0, 40, 9, 49), false))); return 0; });
             SystemClock.sleep(400); picture("scan");
+            on(() -> { deck.show(Deck.CALC); return 0; }); SystemClock.sleep(300);
+            for (String s : "1 2 × 8".split(" ")) tap(s);
+            find("12×8=96"); SystemClock.sleep(400); picture("calculator");
             on(() -> { deck.show(0); return 0; }); tap("Fonts"); SystemClock.sleep(300); type("Good morning"); SystemClock.sleep(400); picture("fonts");
             on(() -> deck.goBack());
             on(() -> { deck.show(0); return 0; }); SystemClock.sleep(400);
             on(() -> { ((android.widget.ListView) Gboard.find(deck, v -> v instanceof android.widget.ListView)).setSelection(4); return 0; }); SystemClock.sleep(200);
             tap(on(() -> (View) Gboard.find(deck, y -> y instanceof TextView && ((TextView) y).getText().toString().startsWith("The whole")).getParent()), 600); SystemClock.sleep(250);
             tap("Edit"); find("Save"); SystemClock.sleep(300); picture("editor");
+        }
+
+        /** Down at the first place of the view, held so long, then over all others and up. */
+        private void finger(View v, int hold, float... at) throws Exception {
+            long t = SystemClock.uptimeMillis();
+            int steps = 8;
+            for (int i = 0; i <= (at.length / 2 - 1) * steps + 1; i++) {
+                int leg = Math.min(at.length / 2 - 1, i / steps), next = Math.min(at.length / 2 - 1, leg + 1), a = i == 0 ? MotionEvent.ACTION_DOWN : i > (at.length / 2 - 1) * steps ? MotionEvent.ACTION_UP : MotionEvent.ACTION_MOVE;
+                float part = i % steps / (float) steps, x = at[leg * 2] + (at[next * 2] - at[leg * 2]) * part, y = at[leg * 2 + 1] + (at[next * 2 + 1] - at[leg * 2 + 1]) * part;
+                on(() -> {
+                    int[] p = new int[2], s = new int[2];
+                    v.getLocationInWindow(p); v.getLocationOnScreen(s);
+                    if (a == MotionEvent.ACTION_DOWN) { fingerX = p[0]; fingerY = p[1]; }
+                    MotionEvent e = MotionEvent.obtain(t, SystemClock.uptimeMillis(), a, fingerX + x, fingerY + y, 0);
+                    v.getRootView().dispatchTouchEvent(e);
+                    e.recycle();
+                    return 0;
+                });
+                SystemClock.sleep(i == 0 ? 30 + hold : 12);
+            }
+            SystemClock.sleep(150);
+        }
+        private int fingerX, fingerY;
+        /** The pointers in the editor, pulled as with a finger. */
+        private void pointers(EditText shown, InputConnection typing) throws Exception {
+            on(() -> { shown.setText("one two three\nfour five"); shown.setSelection(0); return 0; }); SystemClock.sleep(100);
+            Grips g = on(() -> (Grips) Gboard.find(shown.getRootView(), v -> v instanceof Grips));
+            java.util.function.IntFunction<float[]> spot = i -> { android.text.Layout l = shown.getLayout(); int n = l.getLineForOffset(i); return new float[] { l.getPrimaryHorizontal(i) + shown.getTotalPaddingLeft(), (l.getLineTop(n) + l.getLineBottom(n)) / 2f + shown.getTotalPaddingTop() }; };
+            Callable<String> is = () -> shown.getSelectionStart() + "-" + shown.getSelectionEnd() + " " + (g.grips[0].isShown() ? "|" : "") + (g.grips[1].isShown() ? "<" : "") + (g.grips[2].isShown() ? ">" : "");
+            float[] a = spot.apply(5), b = spot.apply(11), c = spot.apply(18), d = spot.apply(1);
+            String was = on(is);
+            finger(shown, 0, a[0], a[1]); picture("pointer");
+            check("a tap brings the pointer: " + was + ", " + on(is), was.equals("0-0 ") && on(is).equals("5-5 |"));
+            View one = g.grips[Grips.CURSOR];
+            float w = one.getWidth() / 2f, h = one.getHeight() / 2f;
+            finger(one, 0, w, h, w + b[0] - a[0], h + 6);
+            check("pulled along the line: " + on(is) + ", the keyboard has " + typing.getTextBeforeCursor(99, 0), on(is).equals("11-11 |") && "one two thr".contentEquals(typing.getTextBeforeCursor(99, 0)));
+            finger(one, 0, w, h, w + c[0] - b[0], h + c[1] - b[1]);
+            check("and into the next one: " + on(is), on(is).equals("18-18 |"));
+            finger(shown, 0, d[0], d[1], a[0], a[1] + 4);
+            check("a finger along the text takes the cursor with it: " + on(is), on(is).equals("5-5 |"));
+            finger(shown, 700, a[0], a[1]); picture("selected");
+            check("a held word is selected, a pointer at each end: " + on(is), on(is).equals("4-7 <>"));
+            View end = g.grips[Grips.END], start = g.grips[Grips.START];
+            float[] f = spot.apply(7), z = spot.apply(4), o = spot.apply(0);
+            finger(end, 0, 20, h, 20 + c[0] - f[0], h + c[1] - f[1]);
+            String more = on(is);
+            finger(start, 0, 60, h, 60 + o[0] - z[0], h);
+            check("both can be pulled: " + more + ", " + on(is), more.equals("4-18 <>") && on(is).equals("0-18 <>"));
+            finger(end, 0, 20, h, -900, h - 200);
+            check("one letter stays selected: " + on(is), on(is).equals("0-1 <>"));
+            typing.commitText("O", 1); on(() -> 0); SystemClock.sleep(100);
+            check("what is typed takes its place, and no pointer is in the way: " + on(() -> shown.getText().toString()) + " " + on(is), on(() -> shown.getText().toString()).equals("One two three\nfour five") && on(is).equals("1-1 "));
+            on(() -> { shown.setText("سلام دنیا خوب"); shown.setSelection(0); return 0; }); SystemClock.sleep(100);
+            float[] fa = spot.apply(6), first = spot.apply(5), after = spot.apply(9);
+            finger(shown, 700, fa[0], fa[1]); picture("selected-persian");
+            check("in Persian the first pointer is on the right, and they look away from each other: " + on(is), on(is).equals("5-9 <>") && first[0] > after[0] && start.getTranslationX() + start.getWidth() / 2f > first[0] && end.getTranslationX() + end.getWidth() / 2f < after[0]);
+            finger(end, 0, 60, h, 60 + spot.apply(13)[0] - after[0], h);
+            check("and pull the right way: " + on(is), on(is).equals("5-13 <>"));
+            on(() -> { shown.setText("line\n".repeat(60)); shown.setSelection(0); return 0; }); SystemClock.sleep(100);
+            finger(shown, 0, d[0], d[1]);
+            long t = SystemClock.uptimeMillis();
+            on(() -> { int[] p = new int[2]; one.getLocationInWindow(p); fingerX = p[0]; fingerY = p[1]; return 0; });
+            for (int i = 0; i < 2; i++) { int k = i; on(() -> { one.getRootView().dispatchTouchEvent(MotionEvent.obtain(t, SystemClock.uptimeMillis(), k == 0 ? 0 : 2, fingerX + w, fingerY + h + k * 3000, 0)); return 0; }); }
+            SystemClock.sleep(1200);
+            int line = on(() -> shown.getLayout().getLineForOffset(shown.getSelectionStart()));
+            on(() -> { one.getRootView().dispatchTouchEvent(MotionEvent.obtain(t, SystemClock.uptimeMillis(), 1, fingerX + w, fingerY + h, 0)); return 0; }); SystemClock.sleep(100);
+            int there = on(shown::getScrollY);
+            check("held below the text it goes on by itself: line " + line + ", scrolled " + there, line > 10 && there > 0);
+            float[] low = { d[0], shown.getHeight() / 2f };
+            finger(shown, 0, low[0], low[1], low[0] + 5, low[1] + 200);
+            check("up and down it scrolls: " + on(shown::getScrollY), on(shown::getScrollY) < there);
+        }
+
+        /** The calculator, all pages by name, letters large and small, copy without a selection, and clips that go by themselves. */
+        private void newer() throws Exception {
+            Deck deck = open();
+            EditText app = on(() -> new EditText(me));
+            on(() -> { Keys.start(me.ime, app.onCreateInputConnection(new EditorInfo()), new EditorInfo(), false); return 0; });
+            on(() -> { app.setText(""); deck.show(Deck.ALL); return 0; }); SystemClock.sleep(300); picture("all");
+            tap("Calculator"); SystemClock.sleep(200);
+            for (String s : "2 π × ( 3 + 1".split(" ")) tap(s);
+            find("2π×(3+1)=25.1327412287"); picture("calculator"); tap("2π×(3+1)=25.1327412287"); SystemClock.sleep(300);
+            check("the calculator writes the sum with its result: " + app.getText(), app.getText().toString().equals("2π×(3+1)=25.1327412287"));
+            on(() -> { app.setText(""); return 0; });
+            for (String s : "sin 3 0 Delete Delete Delete √ 1 6".split(" ")) tap(s);
+            find("√16=4"); tap("4"); // the key, as the result has the same name and comes after it
+            boolean key = on(() -> find(deck, "√164=12.8062484749")) != null;
+            tap("12.8062484749"); SystemClock.sleep(300);
+            check("or the result alone, and sin( goes at once: " + app.getText(), key && app.getText().toString().equals("12.8062484749") && on(() -> find(deck, "0")) != null);
+            tap("+"); tap("−"); SystemClock.sleep(100);
+            check("half a sum has no result", on(() -> find(deck, "+-")) != null);
+            tap("Delete"); tap("Delete");
+
+            on(() -> { app.setText("one two"); app.setSelection(7); deck.show(1); return 0; });
+            String[] want = { "one Two", "one TWO", "one two" };
+            StringBuilder was = new StringBuilder();
+            boolean ok = true;
+            for (String w : want) { tap("Upper or lower case"); deck.work.submit(() -> { }).get(); SystemClock.sleep(80); was.append(app.getText()).append(", "); ok &= app.getText().toString().equals(w); }
+            on(() -> { app.setSelection(0, 7); return 0; });
+            for (String w : new String[] { "One Two", "ONE TWO" }) { tap("Upper or lower case"); deck.work.submit(() -> { }).get(); SystemClock.sleep(80); was.append(app.getText()).append(", "); ok &= app.getText().toString().equals(w) && app.getSelectionStart() == 0 && app.getSelectionEnd() == 7; }
+            check("letters large and small, of the word and of what is selected: " + was, ok);
+            // what is copied goes no further than here: the real keyboard would keep it among the user's clips
+            String[] copied = { "" };
+            EditorInfo info = on(() -> me.ime.getCurrentInputEditorInfo());
+            InputConnection real = on(() -> Keys.unwrap(Keys.started(me.ime)));
+            on(() -> { Keys.start(me.ime, new android.view.inputmethod.InputConnectionWrapper(real, false) {
+                @Override public boolean performContextMenuAction(int id) { if (id != android.R.id.copy) return super.performContextMenuAction(id); copied[0] = getSelectedText(0) + ""; return true; }
+            }, info, false); return 0; });
+            on(() -> { app.setSelection(3); return 0; }); tap("Copy"); deck.work.submit(() -> { }).get(); SystemClock.sleep(150);
+            check("Copy with nothing selected takes all, the cursor stays: " + copied[0] + " " + app.getSelectionStart(), "ONE TWO".equals(copied[0]) && app.getSelectionStart() == 3 && app.getSelectionEnd() == 3);
+            on(() -> { app.setSelection(1, 2); return 0; }); tap("Copy"); deck.work.submit(() -> { }).get(); SystemClock.sleep(150);
+            check("and with a selection only that", "N".equals(copied[0]));
+            on(() -> { Keys.start(me.ime, real, info, false); deck.show(-1); return 0; });
+
+            StringBuilder board = new StringBuilder();
+            deck.editor.copied = s -> { board.setLength(0); board.append(s); };
+            deck.editor.held = () -> board;
+            on(() -> { deck.editor.open(-1, "one two three"); return 0; }); find("Save"); SystemClock.sleep(400);
+            View bar = find("Save");
+            EditText f = on(() -> (EditText) Gboard.find(bar.getRootView(), v -> v instanceof EditText));
+            boolean off = on(() -> !find(f.getRootView(), "Cut").isEnabled() && !find(f.getRootView(), "Copy").isEnabled());
+            on(() -> { f.setSelection(4, 7); return 0; }); picture("editor-actions"); tap("Copy");
+            String one = f.getText() + "|" + board;
+            tap("Cut"); String two = f.getText() + "|" + board;
+            on(() -> { f.setSelection(0); return 0; }); tap("Paste"); String three = f.getText() + "|" + f.getSelectionStart();
+            tap("Select all"); tap("Paste"); String four = f.getText().toString();
+            check("cut, copy and paste in the editor: " + off + " " + one + ", " + two + ", " + three + ", " + four, off && one.equals("one two three|two") && two.equals("one  three|two") && three.equals("twoone  three|3") && four.equals("two"));
+            pointers(f, on(() -> Keys.unwrap(Keys.started(me.ime))));
+            on(() -> { f.setText("two"); return 0; });
+            InputConnection types = on(() -> Keys.unwrap(Keys.started(me.ime)));
+            tap("Select all"); types.commitText("x", 1); tap("Paste"); SystemClock.sleep(100);
+            check("and the keyboard goes on behind it: " + types.getTextBeforeCursor(99, 0), "xtwo".contentEquals(types.getTextBeforeCursor(99, 0)));
+            on(() -> { deck.editor.open(-1, "word ".repeat(3000)); return 0; }); View nav = find("1 / 5"); SystemClock.sleep(300); picture("editor-parts");
+            int high = on(() -> nav.getRootView().getHeight());
+            check("a long one has a line more, for its parts: " + high + " px", high == deck.dp(298));
+            tap("Cancel"); on(() -> { deck.show(1); return 0; });
+            picture("edit");
+
+            File conf = new File(getTargetContext().getFilesDir(), "nextboard.conf");
+            on(() -> { deck.show(-1); return 0; });
+            deck.work.submit(() -> { try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) {
+                db.execSQL("DELETE FROM clips"); long day = 86_400_000, now = System.currentTimeMillis();
+                for (int i = 0; i < 6; i++) db.execSQL("INSERT INTO clips(hash,size,time,pin,text,head) VALUES(?,1,?,?,?,?)", new Object[] { i, now - i * 2 * day, i == 5 ? 1 : 0, "t" + i, "t" + i });
+            } }).get();
+            java.nio.file.Files.write(conf.toPath(), "days=0\n".getBytes()); on(() -> { deck.show(0); return 0; }); deck.work.submit(() -> { }).get();
+            String all = one("SELECT count(*) FROM clips");
+            on(() -> { deck.show(-1); return 0; }); java.nio.file.Files.write(conf.toPath(), "days=7\n".getBytes()); on(() -> { deck.show(0); return 0; }); deck.work.submit(() -> { }).get();
+            check("clips stay for a week when the user says so, pinned ones always: " + all + ", " + one("SELECT group_concat(text) FROM (SELECT text FROM clips ORDER BY _id)"), "6".equals(all) && "t0,t1,t2,t3,t5".equals(one("SELECT group_concat(text) FROM (SELECT text FROM clips ORDER BY _id)")));
+            SystemClock.sleep(200); picture("clips");
+            conf.delete();
         }
 
         private Deck open() throws Exception {
@@ -373,7 +527,11 @@ public class Stand extends Activity {
             Clips.shotsIn = new String[] { "Pictures/NBTEST/%", "-" };
             c.startActivity(new Intent(c, Stand.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK), ActivityOptions.makeBasic().setLaunchDisplayId(Integer.parseInt(args.getString("display", "0"))).toBundle());
             for (int i = 0; i < 100 && (me == null || !on(() -> me.deck.isShown() && me.deck.place() != null)); i++) SystemClock.sleep(50);
-            before = on(() -> me.getSystemService(android.content.ClipboardManager.class).getPrimaryClip());
+            android.content.ClipboardManager board = me.getSystemService(android.content.ClipboardManager.class);
+            before = on(board::getPrimaryClip);
+            Keys.label = "NextBoard"; // the real keyboard would keep it among the user's clips
+            // stand.sh ends a run after 80 seconds, then nobody would put it back
+            main.postDelayed(() -> { if (before != null) board.setPrimaryClip(before); }, 72_000);
             return me.deck;
         }
 
@@ -899,7 +1057,7 @@ public class Stand extends Activity {
             long s = stall();
             picture("cards");
             check("every page has an icon with a name, all on the screen", on(() -> {
-                for (String n : new String[] { "Clipboard", "Edit", "Keys", "Symbols", "Fonts", "Scan" }) {
+                for (String n : new String[] { "Clipboard", "Edit", "Keys", "Symbols", "Fonts", "Scan", "Calculator" }) {
                     View v = find(deck, n);
                     android.graphics.Rect at = new android.graphics.Rect();
                     if (v == null || v.getTooltipText() == null || !v.getGlobalVisibleRect(at) || at.width() < v.getWidth() || v.isSelected() != n.equals("Clipboard")) return false;
@@ -961,6 +1119,61 @@ public class Stand extends Activity {
             on(() -> { deck.editor.attach(); return 0; });
             SystemClock.sleep(200);
             check("back: the edit is still there", on(() -> Gboard.find(roots().get(0), v -> v instanceof EditText && ((EditText) v).getText().toString().endsWith("KEPT")) != null));
+            {
+            EditText shown = on(() -> (EditText) Gboard.find(roots().get(0), v -> v instanceof EditText));
+            // Gboard asks on a thread of its own, and its main one waits for the answer
+            String[] said = { "" };
+            long held = on(() -> {
+                InputConnection i = me.ime.getCurrentInputConnection();
+                long t = SystemClock.uptimeMillis();
+                Thread x = new Thread(() -> {
+                    i.setSelection(0, 5);
+                    for (int k : new int[] { 0, 1 }) i.sendKeyEvent(Keys.event(k, android.view.KeyEvent.KEYCODE_DEL, 0));
+                    i.setComposingText("hel", 1); i.commitText("hello 👩‍💻", 1);
+                    for (int k : new int[] { 0, 1 }) i.sendKeyEvent(Keys.event(k, android.view.KeyEvent.KEYCODE_DEL, 0));
+                    said[0] = i.getTextBeforeCursor(600, 0) + "|" + i.getTextAfterCursor(4, 0);
+                });
+                x.start(); x.join(8000);
+                return SystemClock.uptimeMillis() - t;
+            });
+            SystemClock.sleep(150);
+            check("a word deleted while the main thread waits: " + held + " ms, " + said[0], held < 300 && said[0].equals("hello | one") && on(() -> shown.getText().toString()).startsWith("hello  one"));
+            // whatever is written from there, the field ends up as one that Android serves itself
+            EditText own = on(() -> { EditText e = new EditText(me); e.setInputType(shown.getInputType()); e.setText(shown.getText().toString()); e.setSelection(shown.getSelectionStart()); return e; });
+            InputConnection typing = me.ime.getCurrentInputConnection(), real = on(() -> own.onCreateInputConnection(new EditorInfo()));
+            java.util.Random dice = new java.util.Random(5);
+            String[] words = { "a", "word", "سلام", "👩‍💻", " ", "\n", "é", "x👍🏽y" };
+            String wrong = "";
+            for (int i = 0; i < 500 && wrong.isEmpty(); i++) {
+                int k = dice.nextInt(9), n = on(own::length), from = dice.nextInt(n + 1), to = Math.min(n, from + dice.nextInt(4));
+                String w = words[dice.nextInt(words.length)];
+                for (InputConnection x : new InputConnection[] { typing, real }) {
+                    Callable<Object> go = () -> {
+                        switch (k) {
+                            case 0: return x.commitText(w, 1);
+                            case 1: case 2: return x.setComposingText(w, 1);
+                            case 3: return x.finishComposingText();
+                            case 4: return x.deleteSurroundingText(from % 3, to % 2);
+                            case 5: return x.setSelection(from, to);
+                            case 6: return x.setComposingRegion(from, to);
+                            case 7: x.beginBatchEdit(); x.deleteSurroundingText(1, 0); x.commitText(w, 1); return x.endBatchEdit();
+                            default: return x == typing ? x.sendKeyEvent(Keys.event(0, android.view.KeyEvent.KEYCODE_DEL, 0)) : own.onKeyDown(android.view.KeyEvent.KEYCODE_DEL, Keys.event(0, android.view.KeyEvent.KEYCODE_DEL, 0));
+                        }
+                    };
+                    if (x == typing) go.call(); else on(go);
+                }
+                String now = typing.getTextBeforeCursor(9999, 0) + "|" + typing.getTextAfterCursor(9999, 0), is = on(() -> real.getTextBeforeCursor(9999, 0) + "|" + real.getTextAfterCursor(9999, 0));
+                if (!now.equals(is)) wrong = i + " after " + k + ": [" + now + "] and not [" + is + "]";
+            }
+            SystemClock.sleep(150);
+            if (wrong.isEmpty() && !on(() -> shown.getText().toString() + shown.getSelectionStart() + "-" + shown.getSelectionEnd()).equals(on(() -> own.getText().toString() + own.getSelectionStart() + "-" + own.getSelectionEnd()))) wrong = "what is seen is not what was written";
+            check("500 changes from another thread, the same as in a field of Android's: " + wrong, wrong.isEmpty());
+            // and the other way: a paste and a tap in the field itself
+            on(() -> { shown.setText("one two"); shown.setSelection(3); return 0; });
+            check("the keyboard knows of a tap in it: " + typing.getTextBeforeCursor(99, 0), "one".contentEquals(typing.getTextBeforeCursor(99, 0)));
+            typing.commitText("!", 1); on(() -> 0);
+            check("and writes there: " + on(() -> shown.getText().toString()), on(() -> shown.getText().toString().equals("one! two")));
+            }
             tap("Cancel");
 
             tap("Search clips"); SystemClock.sleep(300); stall();
