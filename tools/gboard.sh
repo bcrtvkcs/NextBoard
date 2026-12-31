@@ -11,6 +11,15 @@ cp $H/out/test.apk /data/local/tmp/nbtest.apk; pm install -r /data/local/tmp/nbt
 M=/data/adb/modules/nextboard/deck.dex; G=com.google.android.inputmethod.latin
 # a run that was cut off left the user's settings here, and the steps would write over them
 W=/data/data/$G/files/nextboard.conf; [ -f $W.was ] && mv $W.was $W
+# whom Fix it asks, the keys and the versions of texts are the user's own: a step that needs them puts them away, all or none, and they always come back. By links, so nothing is copied and nothing can be half
+D0=/data/data/$G/files; A0=$D0/nextboard.own
+own_back() { [ -d $A0 ] || return 0; rm -f $D0/nextboard.ai* $D0/nextboard.key* $D0/nextboard.versions; for f in $A0/*; do [ ! -f $f ] || ln -f $f $D0/ || return 1; done; rm -rf $A0; }
+own_away() {
+  own_back || exit 1; rm -rf $A0.new; mkdir $A0.new || exit 1
+  for f in $D0/nextboard.ai* $D0/nextboard.key* $D0/nextboard.versions; do [ ! -f $f ] || ln $f $A0.new/ || exit 1; done
+  mv $A0.new $A0 && rm -f $D0/nextboard.ai* $D0/nextboard.key* $D0/nextboard.versions
+}
+own_back
 T0=$(date '+%m-%d %H:%M:%S.000')
 # a new panel: only Gboard starts again
 if ! cmp -s $H/out/deck.dex $M; then
@@ -20,6 +29,7 @@ fi
 trap '$K stop; am force-stop $P; rm -f $F /data/local/tmp/nbu.xml; end' EXIT; trap 'exit 1' TERM INT HUP
 $K start </dev/null 2>/dev/null; D=$(sed -n 's/^display //p' /data/local/tmp/nbt/log)
 end() {
+  own_back
   logcat -d -v raw -T "$T0" -s nbfield:I > $O/try.log; logcat -d -T "$T0" -s nextboard:V AndroidRuntime:E Choreographer:I ActivityManager:E > $O/own.log; chmod 666 $O/*.log
   grep -q "Process: $G" $O/own.log && { echo "GBOARD CRASHED"; [ -f $O/old.dex ] && { cat $O/old.dex > $M; kill $(pidof $G); echo "old panel is back"; }; }
 }

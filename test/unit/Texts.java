@@ -44,6 +44,8 @@ public final class Texts {
         check(make("Stretched far", "سلام دنیا").equals("ســـلـــام دنـــیـــا"), "stretched: " + make("Stretched far", "سلام دنیا"));
         check(make("Old letters", "سلام، نان Hi").equals("ܢܚܠߊ\u200cܩܢ، ܝ\u0307ߊ\u200cߎ\u07ed Hi"), "old letters: " + make("Old letters", "سلام، نان Hi"));
         check(make("Without dots", "جن نَه نـ ح").equals("حں ٮَه ٮـ ح"), "without dots: " + make("Without dots", "جن نَه نـ ح"));
+        for (String[] s : new String[][] { { " a  b \r\n\n\n c\u00a0d\t", "a b\n c d" }, { "می‌روم", "می‌روم" }, { "if x:\n    y", "if x:\n    y" }, { "\u200b\n ", "" }, { "\ufeffa\u200fb", "ab" } }) check(Clips.same(s[0]).equals(s[1]), "same: " + Clips.same(s[0]));
+        for (String s : all) { long t = System.nanoTime(); Clips.same(s); check((System.nanoTime() - t) / 1_000_000 < 500, "same takes long"); }
         // no letter forgotten
         for (String s : new String[] { "Old letters", "Cuneiform", "Avestan" }) check(make(s, "ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی آأإؤئةۀيك").codePoints().noneMatch(c -> c >= 0x620 && c < 0x700), s + ": " + make(s, "ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی آأإؤئةۀيك")); check(make("Spaced", "abc").equals("a b c"), "spaced");
         System.out.println("good");

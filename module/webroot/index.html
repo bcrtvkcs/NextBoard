@@ -19,7 +19,7 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 body { margin: 0 auto; max-width: 640px; background: var(--base); color: var(--text); font: 16px/1.5 system-ui, sans-serif; padding: calc(var(--top) + 16px) 16px calc(var(--bottom) + 104px); }
-button, input { font: inherit; color: inherit; border: 0; }
+button, input, textarea { font: inherit; color: inherit; border: 0; }
 button { background: none; text-align: start; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 header { display: flex; align-items: center; justify-content: space-between; margin: 0 0 16px 4px; }
@@ -27,13 +27,14 @@ h1 { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 24px; 
 h1 img { width: 32px; height: 32px; }
 h2 { margin: 24px 4px 8px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--second); }
 .note { margin: 8px 4px 0; font-size: 14px; line-height: 20px; color: var(--third); }
+.note + .card { margin-top: 20px; }
 /* below the card that was tapped; when that is out of view, above the switch between the pages */
 .say { position: sticky; bottom: calc(var(--bottom) + 88px); display: flex; gap: 12px; margin: 8px 0 0; padding: 12px 16px; border-radius: 16px; background: var(--key); overflow-wrap: anywhere; }
 header + .say { margin: 0 0 16px; }
 .say svg { flex: none; color: var(--accent); }
 .say small { display: block; font-size: 14px; line-height: 20px; color: var(--second); }
 #bad svg { color: var(--bad); }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; overflow: clip; }
 .card + .card { margin-top: 12px; }
 .long { max-height: 344px; overflow-y: auto; }
 .row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; padding: 12px 16px; border-top: 1px solid var(--line); }
@@ -64,6 +65,7 @@ header + .say { margin: 0 0 16px; }
 .form p { margin: 0; font-size: 14px; line-height: 20px; color: var(--second); }
 .form label { display: grid; gap: 4px; font-size: 14px; line-height: 20px; color: var(--second); }
 .form input { width: 100%; height: 48px; padding: 0 16px; border-radius: 12px; background: var(--key); font-size: 16px; color: var(--text); }
+.form textarea { width: 100%; height: 96px; padding: 12px 16px; border-radius: 12px; background: var(--key); font-size: 16px; line-height: 24px; color: var(--text); resize: none; }
 .form .row { padding: 0; border: 0; min-height: 48px; }
 .add { display: flex; align-items: center; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
 .field { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border-radius: 12px; background: var(--key); color: var(--text); }
@@ -77,6 +79,17 @@ header + .say { margin: 0 0 16px; }
 .sub strong { display: block; font-weight: 500; }
 .sub small { display: block; font-size: 14px; line-height: 20px; color: var(--second); }
 .empty { margin: 0; padding: 12px 16px; color: var(--third); font-size: 14px; border-top: 1px solid var(--line); }
+.turn { flex: none; color: var(--third); }
+.turn svg { display: block; width: 20px; height: 20px; transition: transform .15s; }
+[aria-expanded=true] .turn svg { transform: rotate(180deg); }
+.card .note { margin: 0 16px; }
+/* a choice, and beside it what it is set with */
+.pair { display: flex; border-top: 1px solid var(--line); }
+.pair:first-child, .pair .row { border-top: 0; }
+.chips + div > .row { border-top: 1px solid var(--line); }
+.pair .more { flex: none; display: grid; place-items: center; width: 56px; border-inline-start: 1px solid var(--line); }
+::placeholder { color: var(--third); opacity: 1; }
+[dir=rtl] .form :placeholder-shown { direction: rtl; }
 .wait { opacity: .5; pointer-events: none; }
 #about { flex: none; display: grid; place-items: center; width: 48px; height: 48px; margin: -8px 0; border-radius: 24px; color: var(--second); }
 #about[aria-pressed=true] { background: var(--key); color: var(--accent); }
@@ -164,6 +177,7 @@ const SVG = {
   about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.7v.1"/>',
   good: '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7 5.3-5.6"/>',
   bad: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.3M12 16.2v.1"/>',
+  turn: '<path d="M6 9.5l6 6 6-6"/>',
   out: '<path d="M8 16.5l8.5-9M9.5 7.5h7v7"/>',
   edit: '<path d="M9.3 4.5h5.4M12 4.5v15M9.3 19.5h5.4M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
 };
@@ -191,8 +205,25 @@ const card = (page, name = '') => { const c = make('div', 'card ' + name); pages
 const note = (page, text) => pages[page].append(make('p', 'note', text));
 const row = (role, name, more, end) => { const w = make('span', 'words', name), b = make('button', 'row', w, make('span', end)); if (more) w.append(more.nodeType ? more : make('small', '', more)); b.setAttribute('role', role); return b; };
 
+// a row that shows how it stands, and opens what it is set with
+const fold = (name, more, body) => {
+  const b = make('button', 'row', make('span', 'words', name, make('small', '', more)), make('span', 'turn', icon('turn')));
+  const turn = to => { body.hidden = !to; b.setAttribute('aria-expanded', to); };
+  b.onclick = () => turn(body.hidden);
+  turn(false);
+  return [b, body];
+};
+const link = (box, name, more, url) => {
+  const b = row('link', name, more, 'out');
+  b.lastChild.append(icon('out'));
+  // the address, when no app opens it
+  b.onclick = () => run('open ' + quote(url)).then(() => tell('bad', ''), () => tell('bad', url));
+  box.append(b);
+  return b;
+};
+
 // ---- what is set, all of it in one file
-const v = { clips: 0, days: 0, paste: 0, term: 0, mic: 0, ctrla: 0, enter: 0, left: 0, shots: 0, calc: 1, again: 1 };
+const v = { clips: 0, days: 0, paste: 0, term: 0, mic: 0, ctrla: 0, enter: 0, left: 0, shots: 0, calc: 1, again: 1, twins: 0, dates: 1 };
 const extra = { space_cursor: 1, keys_only: 0, keys_auto: 0 };
 let termApps = [], remoteApps = [], keysApps = [], installed = [];
 const labels = {};
@@ -225,8 +256,7 @@ board('clips', () => {
   return [make('div', 'clips', clip(say('Meet at 18:30 by the blue door', 'ساعت ۱۸:۳۰ جلوی درِ آبی')), clip('git log --oneline'), ...v.shots ? [shot] : [])];
 });
 head('clips', say('How many clips to keep', 'چند کلیپ بماند'));
-const pick = (id, name, list) => {
-  const box = card('clips', name);
+const pick = (id, box, list) => {
   box.setAttribute('role', 'radiogroup');
   for (const [n, text] of list) {
     const b = make('button', 'chip', text);
@@ -235,14 +265,16 @@ const pick = (id, name, list) => {
     follow.push(() => mark(b, v[id] === n));
     box.append(b);
   }
+  return box;
 };
-pick('clips', 'chips', [[0, say('No limit', 'بی‌نهایت')], ...[50, 100, 200, 500, 1000].map(n => [n, digits(n)])]);
+pick('clips', card('clips', 'chips'), [[0, say('No limit', 'بی‌نهایت')], ...[50, 100, 200, 500, 1000].map(n => [n, digits(n)])]);
 note('clips', say('With a limit, the oldest go when you copy something new.', 'با محدودیت، با هر کپی تازه قدیمی‌ترین‌ها پاک می‌شوند.'));
 head('clips', say('How long to keep them', 'چه مدت بمانند'));
-pick('days', 'chips four', [[0, say('Always', 'همیشه')], [1, say('1 day', '۱ روز')], [7, say('7 days', '۷ روز')], [30, say('30 days', '۳۰ روز')]]);
+pick('days', card('clips', 'chips four'), [[0, say('Always', 'همیشه')], [1, say('1 day', '۱ روز')], [7, say('7 days', '۷ روز')], [30, say('30 days', '۳۰ روز')]]);
 note('clips', say('Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay.', 'قدیمی‌ترها دفعهٔ بعد که کلیپ‌بورد را باز کنید پاک شده‌اند. کلیپ‌های سنجاق‌شده، قفل‌شده و آن‌هایی که کلمهٔ کوتاه دارند همیشه می‌مانند.'));
-head('clips', say('Screenshots', 'اسکرین‌شات‌ها'));
-toggle(card('clips'), 'shots', say('Keep screenshots too', 'اسکرین‌شات‌ها هم بمانند'), say('Each new one, right away. Gboard needs to see your pictures for it', 'هر کدام تازه بگیرید، همان لحظه. برای این کار جی‌بورد باید عکس‌هایتان را ببیند'));
+const kept = card('clips');
+toggle(kept, 'twins', say('Remove doubles', 'تکراری‌ها پاک شوند'), say('When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay', 'وقتی فرق دو کلیپ فقط فاصله یا خط خالی است، قدیمی‌تر پاک می‌شود. کلیپ‌های سنجاق‌شده، قفل‌شده و دارای کلمهٔ کوتاه می‌مانند'));
+toggle(kept, 'shots', say('Keep screenshots too', 'اسکرین‌شات‌ها هم بمانند'), say('Each new one, right away. Gboard needs to see your pictures for it', 'هر کدام تازه بگیرید، همان لحظه. برای این کار جی‌بورد باید عکس‌هایتان را ببیند'));
 head('clips', say('When you tap a clip', 'وقتی روی یک کلیپ می‌زنید'));
 choose(card('clips'), 'paste', [
   [say('It is typed', 'تایپ می‌شود'), say('Also in apps that do not let you paste', 'حتی در برنامه‌هایی که اجازهٔ چسباندن نمی‌دهند')],
@@ -259,13 +291,117 @@ head('typing', say('In every app', 'در همهٔ برنامه‌ها'));
 const every = card('typing');
 toggle(every, 'calc', say('Calculator', 'ماشین‌حساب'), say('Type a sum and its result stands above the letters, alone and with the sum. Tap one to write it', 'یک حساب بنویسید تا جوابش بالای حروف بیاید، تنها و همراه خود حساب. روی هر کدام بزنید تا نوشته شود'));
 toggle(every, 'again', say('Typed in the wrong language', 'نوشته با زبان اشتباه'), say('Change the language right after, and one tap types the last words again with the right letters', 'بلافاصله زبان را عوض کنید تا با یک ضربه کلمه‌های آخر دوباره با حروف درست نوشته شود'));
+// from 2 on as in Moment.java
+const DATES = [[0, say('Off', 'خاموش')], [1, say('Auto', 'خودکار')], ...'English,فارسی,العربية,Deutsch,Español,Français,हिन्दी,Indonesia,Português,Русский,Türkçe,中文'.split(',').map((l, i) => [i + 2, l])];
+const dates = fold(say('Dates and times in another language', 'تاریخ و ساعت به زبان دیگر'), '', make('div', '', make('p', 'note', say('Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one.', '۹ دی ۱۴۰۵ یا ۵:۳۰ عصر را بنویسید تا بالای حروف به زبان دیگر کیبوردتان بیاید، تاریخ با تقویم همان زبان. روی آن بزنید تا نوشته شود. اگر اینجا زبانی انتخاب کنید، همیشه به همان زبان می‌آید.')), pick('dates', make('div', 'chips'), DATES)));
+follow.push(() => { dates[0].querySelector('small').textContent = DATES[v.dates]?.[1]; });
+every.append(...dates);
 toggle(every, 'left', say('ABC on the left', 'دکمهٔ ABC سمت چپ'), say('The way back to the letters, for the left hand', 'برگشت به حروف، برای کسانی که با دست چپ تایپ می‌کنند'));
+head('typing', say('Fix it', 'اصلاح متن'));
+note('typing', say('A page in the keyboard that puts your text right. Tidy only takes out stray spaces and broken lines and needs nothing. Fix and Cleaner ask an AI, with a key of your own.', 'صفحه‌ای در کیبورد که متن شما را درست می‌کند. «مرتب» فقط فاصله‌ها و خط‌های شکسته را درست می‌کند و چیزی نمی‌خواهد. «اصلاح» و «روان‌تر» با کلید خودتان از یک هوش مصنوعی می‌پرسند.'));
+// whom it asks: address, a model to begin with, where the key is from, whether it may learn from what is sent there for free
+const ASKED = [
+  ['Groq', 'https://api.groq.com/openai/v1', 'openai/gpt-oss-120b', 'https://console.groq.com/keys'],
+  ['Gemini', 'https://generativelanguage.googleapis.com/v1beta/openai', 'gemini-flash-latest', 'https://aistudio.google.com/apikey', 1],
+  ['OpenRouter', 'https://openrouter.ai/api/v1', 'openrouter/free', 'https://openrouter.ai/keys', 1],
+  ['OpenAI', 'https://api.openai.com/v1', 'gpt-6-luna', 'https://platform.openai.com/api-keys'],
+  ['Claude', 'https://api.anthropic.com/v1', 'claude-haiku-5-5', 'https://platform.claude.com/settings/keys'],
+  [say('Other', 'دیگر'), '', '', '']];
+// all that are saved, the one in use, and the one that is open: 0 is a new one
+let ais = [], aiUsed = 0, aiOpen = null;
+const field = (kind, text, hint = '') => { const i = make(kind); i.autocomplete = 'off'; i.spellcheck = false; i.placeholder = hint; i.maxLength = 2000; i.dir = 'auto'; return [i, make('label', '', text, i)]; };
+const who = make('div'), chips = make('div', 'chips'), get_ = make('div');
+const [aiKey, aiKeyBox] = field('input', say('Key', 'کلید')), [aiUrl, aiUrlBox] = field('input', say('Address', 'نشانی'), 'https://…/v1'), [aiModel, aiModelBox] = field('input', say('Model', 'مدل')), [aiName, aiNameBox] = field('input', say('Name', 'نام'));
+const [aiSay, aiSayBox] = field('textarea', say('Your wishes, if you have any', 'خواسته‌های شما، اگر دارید'), say('For example: keep my style, not too formal', 'مثلاً: سبک من بماند، زیاد رسمی نشود'));
+aiKey.type = 'password';
+aiName.maxLength = 40;
+let asked = 0;
+const aiSave = make('button', 'key main', say('Save', 'ذخیره')), aiDrop = make('button', 'key');
+const learns = make('p', '', say('Free models there may learn from what you send.', 'مدل‌های رایگان آنجا ممکن است از متن شما یاد بگیرند.'));
+chips.setAttribute('role', 'radiogroup');
+ASKED.forEach(([name, url, model, keys], i) => {
+  const b = make('button', 'chip', name);
+  b.setAttribute('role', 'radio');
+  b.onclick = () => { asked = i; aiUrl.value = url; aiModel.value = model; aiShow(); };
+  chips.append(b);
+  if (keys) link(get_, say('Get a key', 'گرفتن کلید'), keys.slice(8), keys);
+});
+who.append(chips, get_, make('div', 'form', learns, aiUrlBox, aiKeyBox, aiModelBox, aiNameBox, aiSayBox, make('div', 'two', aiSave, aiDrop), make('p', '', say('Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup.', 'متن شما فقط به همین نشانی می‌رود، فقط وقتی «اصلاح» یا «روان‌تر» را بزنید. هیچ‌وقت از کادر رمز یا در حالت خصوصی. کلید روی همین گوشی می‌ماند و در پشتیبان نیست.'))));
+const aiCard = card('typing'), host = url => url.split('/')[2];
+const aiAdd = make('button', 'row', make('span', 'words', say('Add an AI', 'افزودن هوش مصنوعی'), make('small', '', say('Groq, Gemini, OpenRouter, OpenAI, Claude, or any other by its address', 'Groq، Gemini، OpenRouter، OpenAI، Claude یا هر هوش مصنوعی دیگر با نشانی‌اش'))), make('span', 'turn', icon('turn')));
+aiAdd.onclick = () => aiTurn(0);
+const aiThis = () => ais.find(a => a.id === aiOpen);
+const aiFree = (want, a) => { let name = want; for (let i = 2; ais.some(x => x !== a && x.name === name); i++) name = want + ' ' + i; return name; };
+const aiCalled = () => aiFree(aiName.value.trim() || (ASKED[asked][1] ? ASKED[asked][0] : host(aiUrl.value.trim()) || ''), aiThis());
+function aiShow() {
+  const a = aiThis();
+  [...chips.children].forEach((b, i) => mark(b, i === asked));
+  [...get_.children].forEach((b, i) => { b.hidden = i !== asked; });
+  learns.hidden = !ASKED[asked][4];
+  aiKey.placeholder = a && a.key && host(aiUrl.value.trim()) === host(a.url) ? say('Saved. Type a new one to change it', 'ذخیره شده. برای تغییر، کلید تازه بنویسید') : '';
+  aiName.placeholder = aiName.value ? '' : aiCalled();
+}
+aiUrl.oninput = aiName.oninput = aiShow;
+// opens one of them below its row, or closes it. An open one is the only one
+function aiTurn(id) {
+  aiOpen = aiOpen === id ? null : id;
+  const rows = [...aiCard.querySelectorAll('[aria-expanded]')], at = [...ais.map(a => a.id), 0];
+  rows.forEach((b, i) => b.setAttribute('aria-expanded', at[i] === aiOpen));
+  who.remove();
+  if (aiOpen === null) return;
+  const a = aiThis(), like = ais.find(x => x.id === aiUsed);
+  asked = a ? ASKED.findIndex(x => host(x[1]) === host(a.url)) : 0;
+  if (asked < 0) asked = ASKED.length - 1;
+  aiUrl.value = a ? a.url : ASKED[0][1]; aiModel.value = a ? a.model : ASKED[0][2]; aiName.value = a ? a.name : ''; aiKey.value = '';
+  // a new one begins with the same wishes
+  aiSay.value = (a || like || { say: '' }).say;
+  chips.hidden = !!a;
+  aiDrop.hidden = !a; aiDrop.textContent = say('Remove', 'حذف'); aiSure = false;
+  aiShow();
+  const row = rows[at.indexOf(aiOpen)];
+  (row.closest('.pair') || row).after(who);
+}
+const aiMark = () => aiCard.querySelectorAll('.pair > .row').forEach((b, i) => mark(b, ais[i].id === aiUsed));
+function aiList() {
+  aiOpen = null;
+  aiAdd.setAttribute('aria-expanded', false);
+  aiCard.setAttribute('role', 'radiogroup');
+  aiCard.replaceChildren(...ais.map(a => {
+    const known = ASKED.some(x => host(x[1]) === host(a.url)), b = row('radio', a.name, known || a.name === host(a.url) ? a.model : host(a.url) + ', ' + a.model, 'dot');
+    b.onclick = () => { aiUsed = a.id; aiMark(); run('use ' + a.id).then(() => tell('bad', ''), lost); };
+    const more = make('button', 'more', make('span', 'turn', icon('turn')));
+    more.setAttribute('aria-label', say('Edit %s', 'ویرایش %s').replace('%s', a.name));
+    more.setAttribute('aria-expanded', false);
+    more.onclick = () => aiTurn(a.id);
+    return make('div', 'pair', b, more);
+  }), aiAdd);
+  aiMark();
+}
+// what is open closes with it, so what comes of it is told below the card
+const aiDo = (what, done) => {
+  who.classList.add('wait');
+  run(what).then(get).then(() => { near = aiCard; aiCard.scrollIntoView({ block: 'nearest' }); tell('good', done); }, lost).then(() => who.classList.remove('wait'));
+};
+const flat = s => s.trim().replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n');
+aiSave.onclick = () => {
+  const a = aiThis(), url = aiUrl.value.trim().replace(/\/+$/, ''), model = aiModel.value.trim(), key = aiKey.value.trim();
+  if (!/^https:\/\/[^\/@\s]+(\/\S*)?$/.test(url)) { tell('bad', say('The address has to begin with https://', 'نشانی باید با https:// شروع شود')); return; }
+  // a key is for one provider and never goes to the next, but its path may change
+  const open = key || a && a.key && host(url) === host(a.url);
+  if (!model || !open) { tell('bad', say('It needs a key and a model', 'کلید و مدل هر دو لازم است')); (open ? aiModel : aiKey).focus({ preventScroll: true }); return; }
+  aiDo('ai ' + [a ? '' + a.id : 'new', url, model, flat(aiSay.value), flat(aiCalled()), ...key ? [key] : []].map(quote).join(' '), say('Saved', 'ذخیره شد'));
+};
+let aiSure = false;
+aiDrop.onclick = () => { if (aiSure) aiDo('drop ' + aiOpen, ''); else { aiSure = true; aiDrop.textContent = say('Tap again to remove', 'برای حذف دوباره بزنید'); } };
+aiList();
+
 head('typing', say('Spacebar cursor control', 'جابه‌جایی مکان‌نما با کلید فاصله'));
 choose(card('typing'), 'space_cursor', [
   [say('Off', 'خاموش'), say('Use Gboard\'s own spacebar cursor', 'از جابه‌جایی مکان‌نمای خود جی‌بورد استفاده شود')],
   [say('In terminals and remote apps', 'در ترمینال و برنامه‌های ریموت'), say('Slide left or right on Space to move the cursor endlessly past what you just typed', 'با کشیدن به چپ یا راست روی کلید فاصله، مکان‌نما بدون محدودیت حرکت می‌کند')],
   [say('In all apps', 'در همهٔ برنامه‌ها'), say('Use endless spacebar cursor sliding in every app', 'جابه‌جایی بدون محدودیت با کلید فاصله در همهٔ برنامه‌ها فعال باشد')],
 ], extra);
+
 head('typing', say('In terminals and remote apps', 'در ترمینال و برنامه‌های ریموت'));
 choose(card('typing'), 'term', [
   [say('Only letters', 'فقط حروف'), say('As Gboard does it by itself', 'همان‌طور که خود جی‌بورد هست')],
@@ -515,14 +651,6 @@ card('backup').append(make('div', 'form', make('p', '', say('One file with your 
 head('backup', say('Backups on this phone', 'پشتیبان‌های این گوشی'));
 const saved = card('backup');
 note('backup', say('From another phone? Put its file into Download. What is here stays, only new clips are added, and the keyboard starts anew.', 'از گوشی دیگر؟ فایلش را در پوشهٔ Download بگذارید. هر چه اینجا هست می‌ماند، فقط کلیپ‌های تازه اضافه می‌شوند و کیبورد از نو باز می‌شود.'));
-head('backup', say('Something does not work', 'چیزی کار نمی‌کند'));
-const report = make('button', 'key main', say('Write a report', 'گزارش بساز'));
-card('backup').append(make('div', 'form', make('p', '', say('One text file in Download, to send with your words: versions, settings, Zygisk modules and errors. No clips and nothing you typed. The keyboard starts anew for it. Look through it before you send it.',
-  'یک فایل متنی در Download تا همراه توضیحتان بفرستید: نسخه‌ها، تنظیمات، ماژول‌های Zygisk و خطاها. نه کلیپی در آن هست و نه چیزی که تایپ کرده‌اید. کیبورد برای آن از نو باز می‌شود. پیش از فرستادن نگاهی به آن بیندازید.')), report));
-report.onclick = () => {
-  report.classList.add('wait');
-  run('report').then(out => tell('good', say('In Download now:', 'حالا در Download است:'), out.trim()), refused).then(() => report.classList.remove('wait'));
-};
 const refused = code => tell('bad', code === 2 ? say('This file is no backup, or it is damaged', 'این فایل پشتیبان نیست یا خراب شده است') : code === 3 ? say('Wrong password', 'رمز درست نیست')
   : code === 4 ? say('Open the keyboard once first, then try again', 'اول یک بار کیبورد را باز کنید و دوباره امتحان کنید') : say('It did not work. Is there enough free storage?', 'نشد. جای خالی کافی در حافظه هست؟'));
 const much = out => { const [clips, pictures] = out.trim().split(' '); return say('Clips: %1, pictures: %2', '%1 کلیپ و %2 عکس').replace('%1', digits(clips)).replace('%2', digits(pictures)); };
@@ -535,7 +663,6 @@ const list = () => run('saved').then(out => {
   const rows = out.split('\n').map(l => /^(\d+) (\d+) (.+)$/.exec(l)).filter(Boolean);
   saved.replaceChildren(...rows.flatMap(([, time, bytes, path]) => {
     const locked = path.endsWith('.locked'), when = new Date(time * 1000).toLocaleString(known, { dateStyle: 'medium', timeStyle: 'short' });
-    const b = make('button', 'row', make('span', 'words', when, make('small', '', size(+bytes) + (locked ? say(', with a password', '، با رمز') : ''))));
     const [i, box] = secret(say('Its password', 'رمز آن')), both = row('switch', say('Settings and fonts too', 'تنظیمات و فونت‌ها هم'), say('In place of what is set here', 'به‌جای آنچه اینجا تنظیم شده'), 'switch'), go = make('button', 'key main', say('Bring back', 'برگردان'));
     let choices = 0;
     mark(both, 0);
@@ -543,26 +670,15 @@ const list = () => run('saved').then(out => {
     go.onclick = () => {
       if (locked && !i.value) { i.focus(); return; }
       go.classList.add('wait');
-      run('load ' + quote(path) + ' ' + choices + (locked ? ' ' + quote(i.value) : '')).then(out => { tell('good', say('Added.', 'اضافه شد:'), much(out)); form.hidden = true; b.setAttribute('aria-expanded', false); if (choices) return get(); }, refused).then(() => go.classList.remove('wait'));
+      run('load ' + quote(path) + ' ' + choices + (locked ? ' ' + quote(i.value) : '')).then(out => { tell('good', say('Added.', 'اضافه شد:'), much(out)); row_[0].onclick(); if (choices) return get(); }, refused).then(() => go.classList.remove('wait'));
     };
-    const form = make('div', 'form', ...locked ? [box] : [], both, go);
-    form.hidden = true;
-    b.setAttribute('aria-expanded', false);
-    b.onclick = () => { form.hidden = !form.hidden; b.setAttribute('aria-expanded', !form.hidden); };
-    return [b, form];
+    const row_ = fold(when, size(+bytes) + (locked ? say(', with a password', '، با رمز') : ''), make('div', 'form', ...locked ? [box] : [], both, go));
+    return row_;
   }));
   if (!rows.length) saved.append(make('div', 'form', make('p', '', say('None yet', 'هنوز هیچ'))));
 });
 
 // ---- about
-const link = (box, name, more, url) => {
-  const b = row('link', name, more, 'out');
-  b.lastChild.append(icon('out'));
-  // the address, when no app opens it
-  b.onclick = () => run('open ' + quote(url)).then(() => tell('bad', ''), () => tell('bad', url));
-  box.append(b);
-  return b;
-};
 const home = 'https://github.com/bcrtvkcs/NextBoard';
 head('about', say('Telegram', 'تلگرام'));
 const chats = card('about');
@@ -572,7 +688,16 @@ head('about', say('On GitHub', 'در گیت‌هاب'));
 const git = card('about');
 const news = link(git, say('What is new', 'تازه‌ها'), ' ', home + '/blob/main/changelog.md').querySelector('small');
 link(git, say('Source', 'کد منبع'), say('Free and open source', 'رایگان و متن‌باز'), home);
-link(git, say('Report a problem', 'گزارش مشکل'), say('Write a report under Backup first, and add it', 'اول در بخش پشتیبان گزارش بسازید و همراهش بفرستید'), home + '/issues/new/choose');
+head('about', say('Something does not work', 'چیزی کار نمی‌کند'));
+const report = make('button', 'key main', say('Write a report', 'گزارش بساز'));
+const wrong = card('about');
+wrong.append(make('div', 'form', make('p', '', say('One text file in Download, to send with your words: versions, settings, Zygisk modules and errors. No clips and nothing you typed. The keyboard starts anew for it. Look through it before you send it.',
+  'یک فایل متنی در Download تا همراه توضیحتان بفرستید: نسخه‌ها، تنظیمات، ماژول‌های Zygisk و خطاها. نه کلیپی در آن هست و نه چیزی که تایپ کرده‌اید. کیبورد برای آن از نو باز می‌شود. پیش از فرستادن نگاهی به آن بیندازید.')), report));
+report.onclick = () => {
+  report.classList.add('wait');
+  run('report').then(out => tell('good', say('In Download now:', 'حالا در Download است:'), out.trim()), refused).then(() => report.classList.remove('wait'));
+};
+link(wrong, say('Report a problem', 'گزارش مشکل'), say('On GitHub. Add the file to it', 'در گیت‌هاب. فایل را هم بفرستید'), home + '/issues/new/choose');
 
 // ---- now
 const get = () => run('get').then(out => {
@@ -584,6 +709,8 @@ const get = () => run('get').then(out => {
   extra.keys_only = 0;
   extra.keys_auto = 0;
   termApps = []; remoteApps = []; keysApps = [];
+  let one;
+  ais = [];
   for (const l of out.split('\n')) {
     const i = l.indexOf('='), id = l.slice(0, i), x = l.slice(i + 1).trim();
     if (id === 'version') news.textContent = 'NextBoard ' + digits(x);
@@ -593,11 +720,15 @@ const get = () => run('get').then(out => {
     else if (id === 'remote_apps') remoteApps = parseList(x);
     else if (id === 'keys_apps') keysApps = parseList(x);
     else if (id in used) used[id] = x;
+    else if (id === 'ai') aiUsed = +x;
+    else if (one = /^ai\.(\d+)\.(\w+)$/.exec(id)) { let a = ais.find(y => y.id === +one[1]); if (!a) ais.push(a = { id: +one[1], name: one[1], url: '', model: '', say: '' }); a[one[2]] = x.replace(/\\(.)/g, (_, c) => c === 'n' ? '\n' : c); }
     else if (id in on) on[id] = x === '1';
   }
   if (!photos) v.shots = 0;
   ready = true;
-  show(); fonts('font'); fonts('emoji');
+  ais.sort((a, b) => a.id - b.id);
+  if (!ais.some(a => a.id === aiUsed)) aiUsed = ais.length ? ais[0].id : 0;
+  aiList(); show(); fonts('font'); fonts('emoji');
 });
 open(); show(); fonts('font'); fonts('emoji');
 get().then(() => {

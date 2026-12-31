@@ -89,6 +89,7 @@ That did not work | Tidak berhasil
 There is no picture of the app before. It was closed, or it allows none | Tidak ada gambar aplikasi tadi. Sudah ditutup, atau tidak mengizinkannya
 No code and no text found. In pictures only Latin letters can be read | Tidak ada kode dan teks. Di gambar hanya huruf Latin yang bisa dibaca
 Tap to write | Ketuk untuk menulis
+Copied | Disalin
 Code | Kode
 Recent | Terbaru
 Type a name, like heart or arrow | Ketik nama dalam bahasa Inggris, seperti heart atau arrow
@@ -140,7 +141,6 @@ Always | Selalu
 7 days | 7 hari
 30 days | 30 hari
 Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | Yang lebih lama hilang saat papan klip dibuka berikutnya. Klip yang disematkan, terkunci, dan yang punya kata singkat selalu tetap ada.
-Screenshots | Tangkapan layar
 Keep screenshots too | Simpan tangkapan layar juga
 Each new one, right away. Gboard needs to see your pictures for it | Setiap yang baru, langsung. Untuk itu Gboard perlu melihat gambarmu
 When you tap a clip | Saat kamu mengetuk klip
@@ -209,9 +209,73 @@ What is new | Yang baru
 Source | Kode sumber
 Free and open source | Gratis dan sumber terbuka
 Report a problem | Laporkan masalah
-Write a report under Backup first, and add it | Buat dulu laporan di Cadangan, lalu lampirkan
-Spacebar cursor control | Kontrol kursor dengan spasi
+On GitHub. Add the file to it | Di GitHub. Lampirkan berkasnya
+Deleted. Short words are kept | Dihapus. Kata singkat tetap ada
+Remove doubles | Hapus yang ganda
+When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay | Bila dua klip hanya berbeda spasi atau baris kosong, yang lama dihapus. Klip yang disematkan, dikunci, atau punya kata singkat tetap ada
+Dates and times in another language | Tanggal dan jam dalam bahasa lain
 Off | Mati
+Auto | Otomatis
+Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one. | Ketik 30 Dec 2026 atau 5:30 PM, lalu muncul di atas huruf dalam bahasa lain di keyboard Anda, tanggal juga dalam kalendernya. Ketuk untuk menulisnya. Jika bahasa dipilih di sini, selalu bahasa itu.
+No internet | Tidak ada internet
+Too long for the AI. Select a part of it | Terlalu panjang untuk AI. Pilih sebagian
+The AI does not answer. Try again later | AI tidak menjawab. Coba lagi nanti
+The key is not accepted | Kunci tidak diterima
+Not found. Check the address and the model in the settings | Tidak ditemukan. Periksa alamat dan model di pengaturan
+The AI says: %s | Kata AI: %s
+The limit of this model is reached. Try again later, or choose another one in the settings | Batas model ini sudah habis. Coba lagi nanti, atau pilih yang lain di pengaturan
+Not used: the AI wrote something else. Try again | Tidak dipakai: AI menulis hal lain. Coba lagi
+Paste tidy | Tempel rapi
+Fix it | Perbaiki teks
+Original | Asli
+One version back | Satu versi mundur
+One version on | Satu versi maju
+Spaces and lines | Spasi dan baris
+Mistakes only | Hanya kesalahan
+Clearer, ready to send | Lebih jelas, siap dikirim
+Yours | Milik Anda
+Tidy | Rapikan
+Fix | Perbaiki
+Cleaner | Lebih jelas
+Stop | Berhenti
+The AI is writing… | AI sedang menulis…
+The AI is busy. Trying again… | AI sedang sibuk. Mencoba lagi…
+The whole text, or what you selected | Seluruh teks, atau yang Anda pilih
+This does not work in this field | Ini tidak bisa di kolom ini
+Nothing written here yet | Belum ada tulisan di sini
+Nothing to tidy here | Tidak ada yang perlu dirapikan
+In private mode nothing is sent | Dalam mode privat tidak ada yang dikirim
+Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing | Perbaiki dan Lebih jelas perlu AI dan kuncinya. Tambahkan di aplikasi root Anda: NextBoard, Mengetik
+It was fine already | Sudah benar dari awal
+Look again: %s is missing | Periksa lagi: %s hilang
+Your text changed meanwhile. The answer is the last version | Teks Anda berubah sementara itu. Jawabannya menjadi versi terakhir
+A page in the keyboard that puts your text right. Tidy only takes out stray spaces and broken lines and needs nothing. Fix and Cleaner ask an AI, with a key of your own. | Halaman di keyboard yang membetulkan teks Anda. Rapikan hanya membuang spasi berlebih dan baris terputus, tanpa perlu apa pun. Perbaiki dan Lebih jelas bertanya kepada AI, dengan kunci Anda sendiri.
+Other | Lainnya
+Key | Kunci
+Address | Alamat
+Model | Model
+Your wishes, if you have any | Keinginan Anda, kalau ada
+For example: keep my style, not too formal | Misalnya: pertahankan gaya saya, jangan terlalu formal
+Free models there may learn from what you send. | Model gratis di sana mungkin belajar dari yang Anda kirim.
+Get a key | Dapatkan kunci
+Add an AI | Tambah AI
+Groq, Gemini, OpenRouter, OpenAI, Claude, or any other by its address | Groq, Gemini, OpenRouter, OpenAI, Claude, atau yang lain lewat alamatnya
+Edit %s | Ubah %s
+Name | Nama
+Remove | Hapus
+Tap again to remove | Ketuk lagi untuk menghapus
+It needs a key and a model | Perlu kunci dan model
+Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Teks Anda hanya dikirim ke alamat ini, dan hanya saat Anda mengetuk Perbaiki atau Lebih jelas. Tidak pernah dari kolom sandi atau dalam mode privat. Kunci tetap di ponsel ini dan tidak ada di cadangan mana pun.
+Saved. Type a new one to change it | Tersimpan. Ketik yang baru untuk menggantinya
+The address has to begin with https:// | Alamat harus diawali https://
+Saved | Tersimpan
+Refused. Maybe this AI is not offered in your country | Ditolak. Mungkin AI ini tidak tersedia di negara Anda
+Your last clip | Klip terakhir Anda
+Your last clip. For what you type here, turn on suggestions in Termux in the settings | Klip terakhir Anda. Untuk yang Anda ketik di sini, nyalakan saran di Termux di pengaturan
+One word alone is not sent from a terminal, it could be a password | Satu kata saja tidak dikirim dari terminal, bisa jadi itu kata sandi
+Pasted. Empty the line yourself before you paste another version | Ditempel. Kosongkan barisnya sendiri sebelum menempel versi lain
+Unlock the phone first | Buka kunci ponsel dulu
+Spacebar cursor control | Kontrol kursor dengan spasi
 Use Gboard's own spacebar cursor | Gunakan kursor spasi bawaan Gboard
 In terminals and remote apps | Di terminal dan aplikasi jarak jauh
 Slide left or right on Space to move the cursor endlessly past what you just typed | Geser kiri atau kanan di Spasi untuk memindahkan kursor tanpa batas melewati teks yang baru diketik
@@ -234,7 +298,6 @@ Opens the PC keys page when the keyboard appears there. Tap ABC to switch to let
 Apps for PC keys | Aplikasi untuk tombol PC
 Choose apps from your device or add a package name / prefix* (such as com.limelight*) | Pilih aplikasi dari perangkat Anda atau tambahkan nama paket / awalan* (seperti com.limelight*)
 No extra apps added yet. | Belum ada aplikasi tambahan.
-Remove | Hapus
 No apps selected yet. | Belum ada aplikasi dipilih.
 No matching apps. | Tidak ada aplikasi cocok.
 Open this page from your root app to load installed apps. | Buka halaman ini dari aplikasi root Anda untuk memuat aplikasi terpasang.

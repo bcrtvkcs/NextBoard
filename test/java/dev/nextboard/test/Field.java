@@ -40,6 +40,12 @@ public class Field extends Activity {
             });
             if (getIntent().hasExtra("pictures")) t.postDelayed(this::copy, 900);
         }
+        // like a chat: a touch in the app takes the keyboard away, the next one brings it back
+        if (getIntent().hasExtra("hides")) t.setOnTouchListener((v, e) -> {
+            if (!v.getRootWindowInsets().isVisible(WindowInsets.Type.ime())) return false;
+            if (e.getAction() == MotionEvent.ACTION_UP) v.getWindowInsetsController().hide(WindowInsets.Type.ime());
+            return true;
+        });
         if (getIntent().hasExtra("heights")) heights(f, t);
         f.addView(t, new FrameLayout.LayoutParams(-1, -1));
         setContentView(f);

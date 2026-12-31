@@ -1,5 +1,23 @@
 # NextBoard changelog
 
+## v1.0.17
+### New page: Fix it
+* **Tidy** repairs copied commands with broken lines (offline, no AI needed)
+* **Fix** corrects your mistakes and adds nothing
+* **Cleaner** makes your text ready to send
+* Works in every app (including Termux with suggestions on, and Moonlight with safe text replacement), with support for saving multiple AI providers (Groq, Gemini, OpenRouter, OpenAI, Claude, or custom)
+
+### Also new
+* **Dates:** type a date or time and tap it in your other language and calendar
+* **Scan:** copy button on every code, link, number or email it finds
+* **Clipboard:** optional automatic duplicate removal, and short-word clips stay when cleaning up
+
+### Fixed
+* Improved boot reliability on ReZygisk and Direct Boot phones (reads exact announced size instead of waiting for EOF, waits for unlock and restarts cleanly)
+* While the phone is locked, nobody can open your clips, Scan or Fix it
+* Tapping "Write a report" many times no longer turns NextBoard off
+* Undo always brings back the newest clip even after copying something else
+
 ## v1.0.16
 ### Clipboard
 * **Only the link:** links, numbers and emails have a button on their clip. One tap pastes just that

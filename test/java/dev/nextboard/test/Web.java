@@ -13,7 +13,8 @@ public class Web extends Activity {
         w.addJavascriptInterface(new Object() {
             @JavascriptInterface public void exec(String c, String o, String name) {
                 Log.i("nbfield", "root: " + c);
-                String out = c.endsWith(" get") ? "clips=100\\ngreek=0\\nemoji=Twemoji.ttf\\nphotos=1\\nversion=1.0.7\\n" : c.endsWith(" files") ? "font /data/media/0/Download/Vazirmatn[wght].ttf\\nemoji /data/media/0/Download/Telegram/Twemoji.ttf\\n"
+                boolean none = getIntent().hasExtra("none");
+                String out = c.endsWith(" get") ? none ? "photos=1\\n" : "clips=100\\ngreek=0\\nemoji=Twemoji.ttf\\nphotos=1\\nversion=1.0.7\\nai.10.name=My own\\nai.10.url=https://ai.example.com/v1\\nai.10.model=big one\\nai.10.say=\\nai.10.key=1\\nai.2.name=Groq\\nai.2.url=https://api.groq.com/openai/v1\\nai.2.model=openai/gpt-oss-120b\\nai.2.say=keep my style\\\\nno formal words\\nai.2.key=1\\nai=2\\n" : c.endsWith(" files") ? "font /data/media/0/Download/Vazirmatn[wght].ttf\\nemoji /data/media/0/Download/Telegram/Twemoji.ttf\\n"
                     : c.endsWith(" saved") ? "1798480000 2411724 /data/media/0/Download/NextBoard backup 2026-12-28 18.30.locked\\n1797900000 734003 /data/media/0/Download/NextBoard backup 2026-12-22 01.10.zip\\n" : c.contains(" save") || c.contains(" load ") ? "132 14 x\\n" : c.endsWith(" report") ? "NextBoard report 2026-12-29 17.40.txt\\n" : "";
                 int code = c.contains("wrong") ? 3 : 0;
                 w.post(() -> w.evaluateJavascript(name + "(" + code + ", '" + out + "', '')", null));

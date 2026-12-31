@@ -44,6 +44,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -51,6 +52,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 /** Everything copied, whole and for good, in a database of our own in the keyboard's private folder. */
 final class Clips {
@@ -73,7 +75,7 @@ final class Clips {
     private final ClipboardManager board;
     private final ClipboardManager.OnPrimaryClipChangedListener copied = () -> copied(null);
     private CursorAdapter list;
-    /** What is not there for good by the user's word, so a limit may take it. */
+    /** What is not there for good by the user's word, so a limit may take it. "off" is one that has a short word and was deleted from the list. */
     private static final String LOOSE = "pin=0 AND lock=0 AND name IS NULL";
     private static final String CARD = "_id, head, size, time, pin, name, "
         // its links, numbers and addresses, see bits()
@@ -219,7 +221,7 @@ final class Clips {
         try {
             Set<String> has = new HashSet<>();
             try (Cursor c = db.rawQuery("PRAGMA table_info(clips)", null)) { while (c.moveToNext()) has.add(c.getString(1)); }
-            for (String s : new String[] { "head TEXT", "name TEXT", "lock INTEGER NOT NULL DEFAULT 0" }) if (!has.contains(s.split(" ")[0])) db.execSQL("ALTER TABLE clips ADD COLUMN " + s);
+            for (String s : new String[] { "head TEXT", "name TEXT", "lock INTEGER NOT NULL DEFAULT 0", "off INTEGER NOT NULL DEFAULT 0" }) if (!has.contains(s.split(" ")[0])) db.execSQL("ALTER TABLE clips ADD COLUMN " + s);
             // links and the like, and which clips were looked at for them. They go with their clip, whoever deletes it
             db.execSQL("CREATE TABLE IF NOT EXISTS parts(clip INTEGER NOT NULL, kind INTEGER NOT NULL, text TEXT NOT NULL)");
             db.execSQL("CREATE TABLE IF NOT EXISTS looked(clip INTEGER PRIMARY KEY)");
@@ -236,7 +238,8 @@ final class Clips {
             db.execSQL("DELETE FROM clips WHERE " + LOOSE + " AND EXISTS (SELECT 1 FROM clips b WHERE b.hash=clips.hash AND b._id<>clips._id AND b.text=clips.text AND (b.pin>0 OR b._id>clips._id))");
             db.execSQL("DROP INDEX IF EXISTS by_time");
             db.execSQL("DROP INDEX IF EXISTS cards");
-            db.execSQL("CREATE INDEX IF NOT EXISTS shown ON clips(lock, pin DESC, time DESC, size, head, name)");
+            db.execSQL("DROP INDEX IF EXISTS shown");
+            db.execSQL("CREATE INDEX IF NOT EXISTS listed ON clips(lock, off, pin DESC, time DESC, size, head, name)");
             db.execSQL("CREATE INDEX IF NOT EXISTS names ON clips(name) WHERE name IS NOT NULL");
             old();
             sweep();
@@ -286,13 +289,14 @@ final class Clips {
     private void save(String text) {
         try {
             long now = System.currentTimeMillis();
-            try (android.database.sqlite.SQLiteStatement s = db.compileStatement("UPDATE clips SET time=? WHERE hash=? AND text=?")) {
+            try (android.database.sqlite.SQLiteStatement s = db.compileStatement("UPDATE clips SET time=?, off=0 WHERE hash=? AND text=?")) {
                 s.bindLong(1, now); s.bindLong(2, text.hashCode()); s.bindString(3, text);
                 if (s.executeUpdateDelete() > 0) return;
             }
             ContentValues v = values(text);
             v.put("time", now);
             db.insertOrThrow("clips", null, v);
+            twins(text);
             parts();
         } catch (Throwable e) { Log.e(Start.TAG, "save", e); }
     }
@@ -304,6 +308,42 @@ final class Clips {
             old();
             sweep();
         } catch (Throwable e) { Log.e(Start.TAG, "limit", e); }
+    }
+    /** The user may want each only once: the older one goes when only spaces and empty lines differ. [text]: a new one, null: look through all. */
+    private void twins(String text) {
+        boolean on = "1".equals(Settings.read(deck.ime).get("twins"));
+        if (!on || text == null && single) { single = on; return; }
+        String like = text == null || !single ? null : same(text);
+        List<Long> old = new ArrayList<>();
+        Set<UUID> had = new HashSet<>();
+        // a text of quite another length is not the same, and pictures have none
+        try (Cursor c = db.rawQuery("SELECT _id, text FROM clips WHERE " + LOOSE + " AND size BETWEEN " + (like == null ? 1 : Math.max(1, like.length())) + " AND " + (like == null ? MOST : Math.min(MOST, 2 * text.length() + 50)) + " ORDER BY time DESC, _id DESC", null)) {
+            while (c.moveToNext()) {
+                String s = same(c.getString(1));
+                if ((like == null || like.equals(s)) && !had.add(UUID.nameUUIDFromBytes(s.getBytes(StandardCharsets.UTF_8)))) old.add(c.getLong(0));
+            }
+        }
+        for (long id : old) db.delete("clips", "_id=" + id, null);
+        single = true;
+    }
+    /** All were looked through since the user wants it. */
+    private boolean single;
+    /** Without what nobody sees: spaces at the ends of lines, empty lines, hidden signs. How far a line is moved in stays, it means something in code. */
+    static String same(String s) {
+        StringBuilder b = new StringBuilder();
+        int spaces = 0;
+        boolean line = false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if ("\u200b\u200e\u200f\u2060\ufeff".indexOf(c) >= 0) continue;
+            if (c == '\n') { line = true; spaces = 0; continue; }
+            if (Character.isWhitespace(c) || Character.isSpaceChar(c)) { spaces++; continue; }
+            if (b.length() > 0) b.append(line ? "\n" + " ".repeat(spaces) : spaces > 0 ? " " : "");
+            line = false;
+            spaces = 0;
+            b.append(c);
+        }
+        return b.toString();
     }
     /** Nor any that is older than so many days. */
     private void old() {
@@ -318,7 +358,7 @@ final class Clips {
     /** Edited. It keeps its place; if it was deleted meanwhile it is a new one. */
     void update(long id, String text) {
         deck.work.execute(() -> {
-            try { if (db.update("clips", values(text), "_id=" + id, null) == 0) save(text); else parts(); } catch (Throwable e) { Log.e(Start.TAG, "update", e); }
+            try { if (db.update("clips", values(text), "_id=" + id, null) == 0) save(text); else { twins(text); parts(); } } catch (Throwable e) { Log.e(Start.TAG, "update", e); }
             refresh();
         });
     }
@@ -334,6 +374,21 @@ final class Clips {
                 from += part.codePointCount(0, part.length());
             }
         }
+    }
+
+    /** The text copied last, null when there is none. Not one that is locked, and not on the main thread. */
+    String newest() {
+        try (Cursor c = db.rawQuery("SELECT _id FROM clips WHERE lock=0 AND off=0 AND size BETWEEN 1 AND 100000 ORDER BY time DESC LIMIT 1", null)) { return c.moveToFirst() ? read(c.getLong(0)) : null; }
+    }
+    /** A text that was put right. In a terminal several lines go in as one paste, typed they would run one by one. */
+    void put(String text) {
+        InputConnection to = deck.keys.app();
+        if (to == null) return;
+        if (text.indexOf('\n') < 0 || !deck.keys.terminal(to)) { write(text); return; }
+        deck.keys.over();
+        boolean alone = to instanceof Terminal.Line && ((Terminal.Line) to).empty();
+        paste(to, ClipData.newPlainText(OURS, text));
+        if (alone) ((Terminal.Line) to).pasted(text);
     }
 
     /** Typed, or the way Android's own Paste does it, as the user wants. [picture]: its file, null for a text. */
@@ -424,6 +479,7 @@ final class Clips {
     /** Delete was tapped once: the next time it does. */
     private boolean sure;
     boolean selecting() { return picked != null; }
+    int count() { return picked == null ? 0 : picked.size(); }
     /** False: there was nothing to end. */
     boolean stop() {
         if (picked == null) return false;
@@ -475,20 +531,32 @@ final class Clips {
     private static final int REGRET = 6000;
     private LinearLayout undo;
     private final Runnable forget = this::forget;
+    /** One with a short word goes for good only where the short words are. Elsewhere it is only no longer in the list. */
     private void delete(List<Long> ids) {
+        boolean all = shown == NAMED || shown == LOCKED;
         work(() -> {
+            int kept = 0;
             empty();
             db.beginTransaction();
             try {
                 // only in memory: it is gone with the keyboard
                 db.execSQL("CREATE TEMP TABLE bin AS SELECT * FROM clips WHERE 0");
-                for (long id : ids) { db.execSQL("INSERT INTO bin SELECT * FROM clips WHERE _id=" + id); db.delete("clips", "_id=" + id, null); }
+                for (long id : ids) {
+                    db.execSQL("INSERT INTO bin SELECT * FROM clips WHERE _id=" + id);
+                    ContentValues v = new ContentValues();
+                    v.put("off", 1); v.put("pin", 0);
+                    int is = all ? 0 : db.update("clips", v, "name IS NOT NULL AND _id=" + id, null);
+                    if (is == 0) db.delete("clips", "_id=" + id, null);
+                    kept += is;
+                }
                 db.setTransactionSuccessful();
             } catch (Throwable e) { Log.e(Start.TAG, "delete", e); }
             finally { db.endTransaction(); }
             refresh();
+            boolean some = kept > 0;
             deck.post(() -> {
                 if (undo == null || !undo.isAttachedToWindow()) { forget(); return; }
+                ((TextView) undo.getChildAt(0)).setText(some ? Deck.say("Deleted. Short words are kept", "حذف شد. کلمه‌های کوتاه می‌مانند") : Deck.say("Deleted", "حذف شد"));
                 undo.setVisibility(View.VISIBLE);
                 deck.removeCallbacks(forget);
                 deck.postDelayed(forget, REGRET);
@@ -515,8 +583,13 @@ final class Clips {
         undo.setVisibility(View.GONE);
         work(() -> {
             // not what was copied again meanwhile
-            try { db.execSQL("INSERT INTO clips SELECT * FROM bin b WHERE NOT EXISTS (SELECT 1 FROM clips c WHERE c.hash=b.hash AND c.text=b.text AND (c.size>0 OR c.head=b.head))"); parts(); }
-            catch (Throwable e) { Log.e(Start.TAG, "undo", e); }
+            try {
+                db.execSQL("UPDATE clips SET off=0, pin=(SELECT pin FROM bin b WHERE b._id=clips._id) WHERE off=1 AND _id IN (SELECT _id FROM bin WHERE off=0)");
+                // the database gives the number of the newest once more, to what was copied meanwhile
+                db.execSQL("UPDATE bin SET _id=NULL WHERE _id IN (SELECT _id FROM clips)");
+                db.execSQL("INSERT INTO clips SELECT * FROM bin b WHERE NOT EXISTS (SELECT 1 FROM clips c WHERE c.hash=b.hash AND c.text=b.text AND (c.size>0 OR c.head=b.head))");
+                parts();
+            } catch (Throwable e) { Log.e(Start.TAG, "undo", e); }
             empty();
             refresh();
         });
@@ -526,7 +599,7 @@ final class Clips {
         undo.setGravity(Gravity.CENTER_VERTICAL);
         undo.setBackground(deck.face(deck.text, 12));
         undo.setClickable(true);
-        TextView t = deck.label(Deck.say("Deleted", "حذف شد"), 14, deck.base), b = deck.label(Deck.say("Undo", "برگرداندن"), 14, deck.base);
+        TextView t = deck.label("", 14, deck.base), b = deck.label(Deck.say("Undo", "برگرداندن"), 14, deck.base);
         t.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         t.setPadding(deck.dp(16), 0, deck.dp(8), 0);
         b.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -564,11 +637,11 @@ final class Clips {
     }
     private static boolean part(int kind) { return kind >= Parts.LINK && kind <= Parts.MAIL; }
     private static String where(int kind) {
-        return "lock=" + (kind == LOCKED ? 1 : 0) + (kind == PICTURES ? " AND head >= char(1) AND head < char(2)" : kind == PINNED ? " AND pin>0" : kind == NAMED ? " AND name IS NOT NULL" : "");
+        return "lock=" + (kind == LOCKED ? 1 : 0) + (kind == NAMED ? "" : " AND off=0") + (kind == PICTURES ? " AND head >= char(1) AND head < char(2)" : kind == PINNED ? " AND pin>0" : kind == NAMED ? " AND name IS NOT NULL" : "");
     }
     private List<Integer> kinds() {
         List<Integer> all = new ArrayList<>(List.of(EVERY));
-        try (Cursor c = db.rawQuery("SELECT DISTINCT kind FROM parts WHERE clip NOT IN (SELECT _id FROM clips WHERE lock=1) ORDER BY kind", null)) { while (c.moveToNext()) all.add(c.getInt(0)); }
+        try (Cursor c = db.rawQuery("SELECT DISTINCT kind FROM parts WHERE clip NOT IN (SELECT _id FROM clips WHERE lock=1 OR off=1) ORDER BY kind", null)) { while (c.moveToNext()) all.add(c.getInt(0)); }
         for (int k : new int[] { PICTURES, PINNED, NAMED, LOCKED }) try (Cursor c = db.rawQuery("SELECT 1 FROM clips WHERE " + where(k) + " LIMIT 1", null)) { if (c.moveToFirst()) all.add(k); }
         return all;
     }
@@ -613,7 +686,7 @@ final class Clips {
     private void lock(long id, boolean on) {
         if (on && !lock.possible.getAsBoolean()) { toast(Deck.say("Set a PIN or fingerprint on your phone first", "اول روی گوشی رمز یا اثر انگشت بگذارید")); return; }
         chosen = -1;
-        work(() -> { db.execSQL("UPDATE clips SET lock=? WHERE _id=?", new Object[] { on ? 1 : 0, id }); refresh(); });
+        work(() -> { db.execSQL("UPDATE clips SET lock=?, off=0 WHERE _id=?", new Object[] { on ? 1 : 0, id }); refresh(); });
         if (on) toast(Deck.say("Only behind Locked now, with your fingerprint or PIN", "حالا فقط در «قفل‌شده» است، با اثر انگشت یا رمز گوشی"));
     }
 
@@ -624,7 +697,7 @@ final class Clips {
     /** [before]: the text left of the cursor. Its last word may be the name of a clip. Not on the main thread. */
     Named named(String word) {
         if (word.length() < 2 || word.length() > NAME) return null;
-        try (Cursor c = db.rawQuery("SELECT _id, head FROM clips WHERE name=? AND lock=0", new String[] { name(word) })) { return c.moveToFirst() ? new Named(c.getLong(0), c.getString(1)) : null; }
+        try (Cursor c = db.rawQuery("SELECT _id, head FROM clips WHERE name=? AND lock=0", new String[] { name(word) })) { return c.moveToFirst() && !lock.closed.getAsBoolean() ? new Named(c.getLong(0), c.getString(1)) : null; }
         catch (Throwable e) { Log.e(Start.TAG, "named", e); return null; }
     }
     static final int NAME = 24;
@@ -660,8 +733,8 @@ final class Clips {
         if (s.length() == 1 || s.length() > NAME || s.codePoints().anyMatch(Character::isWhitespace)) return false;
         work(() -> {
             try {
-                if (!s.isEmpty()) db.execSQL("UPDATE clips SET name=NULL WHERE name=?", new Object[] { s });
-                db.execSQL("UPDATE clips SET name=? WHERE _id=?", new Object[] { s.isEmpty() ? null : s, id });
+                if (!s.isEmpty()) db.execSQL("UPDATE clips SET name=NULL, off=0 WHERE name=?", new Object[] { s });
+                db.execSQL("UPDATE clips SET name=?" + (s.isEmpty() ? ", off=0" : "") + " WHERE _id=?", new Object[] { s.isEmpty() ? null : s, id });
             } catch (Throwable e) { Log.e(Start.TAG, "rename", e); }
             refresh();
         });
@@ -718,7 +791,7 @@ final class Clips {
             if (page && !now.contains(kind)) kind = EVERY; // the last one of them is gone
             int k = page ? kind : EVERY;
             // the same link in several clips is one, the newest
-            Cursor c = part(k) ? db.rawQuery("SELECT p.clip AS _id, p.text, length(p.text), max(c.time), c.pin, NULL, min(p.rowid) FROM parts p JOIN clips c ON c._id=p.clip WHERE p.kind=" + k + " AND p.clip NOT IN (SELECT _id FROM clips WHERE lock=1) GROUP BY p.text ORDER BY 4 DESC, 7", null)
+            Cursor c = part(k) ? db.rawQuery("SELECT p.clip AS _id, p.text, length(p.text), max(c.time), c.pin, NULL, min(p.rowid) FROM parts p JOIN clips c ON c._id=p.clip WHERE p.kind=" + k + " AND p.clip NOT IN (SELECT _id FROM clips WHERE lock=1 OR off=1) GROUP BY p.text ORDER BY 4 DESC, 7", null)
                 : db.rawQuery("SELECT " + CARD + " FROM clips WHERE " + where(k) + (q.isEmpty() ? "" : " AND text LIKE ? ESCAPE '!'") + (first ? " ORDER BY time DESC LIMIT 12" : " ORDER BY pin DESC, time DESC"),
                 q.isEmpty() ? null : new String[] { "%" + q.replaceAll("[!%_]", "!$0") + "%" });
             c.getCount();
@@ -741,7 +814,7 @@ final class Clips {
     void find(String q) { wanted = q; refresh(); }
 
     View page() {
-        deck.work.execute(() -> { try { old(); } catch (Throwable e) { Log.e(Start.TAG, "old", e); } });
+        deck.work.execute(() -> { try { old(); twins(null); } catch (Throwable e) { Log.e(Start.TAG, "old", e); } });
         look(); // Android tells of a new screenshot ten seconds late while no keyboard is open
         TextView look = deck.label(Deck.say("Search clips", "جستجوی کلیپ‌ها"), 14, deck.dim);
         look.setCompoundDrawablesRelativeWithIntrinsicBounds(Sign.before(deck, Sign.SEARCH, deck.dim, 18), null, null, null);
@@ -980,11 +1053,12 @@ final class Clips {
             });
             boolean locked = shown == LOCKED;
             if (picture == null) button(buttons, Deck.say("Edit", "ویرایش"), () -> edit(id));
-            button(buttons, pinned ? Deck.say("Unpin", "برداشتن سنجاق") : Deck.say("Pin", "سنجاق"), () -> { long one = id; chosen = -1; deck.work.execute(() -> { db.execSQL("UPDATE clips SET pin=1-pin WHERE _id=" + one); refresh(); }); });
+            button(buttons, pinned ? Deck.say("Unpin", "برداشتن سنجاق") : Deck.say("Pin", "سنجاق"), () -> { long one = id; chosen = -1; deck.work.execute(() -> { db.execSQL("UPDATE clips SET pin=1-pin, off=0 WHERE _id=" + one); refresh(); }); });
             button(buttons, Deck.say("Delete", "حذف"), () -> { chosen = -1; delete(List.of(id)); });
             button(buttons, Deck.say("Select", "انتخاب"), () -> { chosen = -1; picked = new LinkedHashSet<>(); pick(id); });
             // a locked one is not offered above the letters, so a word would do nothing
             if (picture == null && !locked) button(more, Deck.say("Short word", "کلمهٔ کوتاه"), () -> { long one = id; deck.show(-1); deck.editor.name(one, name == null ? "" : name); });
+            if (picture == null && s != null && (s.length() > 60 || s.indexOf('\n') >= 0)) button(more, Deck.say("Paste tidy", "چسباندن مرتب"), () -> { long one = id; chosen = -1; list.notifyDataSetChanged(); deck.work.execute(() -> { String now = Tidy.of(read(one)); deck.post(() -> put(now)); }); });
             button(more, locked ? Deck.say("Unlock", "باز کردن قفل") : Deck.say("Lock", "قفل"), () -> lock(id, !locked));
         }
         /** A link or a number of this clip, a tap writes only that. */

@@ -245,37 +245,63 @@ final class Scan {
         java.util.Set<String> had = new java.util.HashSet<>();
         for (Found f : all) if (had.add(f.text.trim())) rows.add(f);
         if (rows.isEmpty()) { say("", Deck.say("No code and no text found. In pictures only Latin letters can be read", "نه کدی پیدا شد نه متنی. در عکس‌ها فقط حروف لاتین خوانده می‌شود")); return; }
+        // below each what one may want out of it alone, unless that has a row already
+        List<Found> each = new ArrayList<>();
+        for (Found f : rows) {
+            each.add(f);
+            for (Parts p : Parts.of(f.text)) if (had.add(p.text)) each.add(new Found(p));
+        }
         ListView l = new ListView(deck.getContext());
         l.setDivider(null);
         l.setSelector(new android.graphics.drawable.ColorDrawable(0));
         l.setAdapter(new BaseAdapter() {
-            @Override public int getCount() { return rows.size(); }
-            @Override public Object getItem(int i) { return rows.get(i); }
+            @Override public int getCount() { return each.size(); }
+            @Override public Object getItem(int i) { return each.get(i); }
             @Override public long getItemId(int i) { return i; }
-            @Override public View getView(int i, View had, ViewGroup in) { return row(rows.get(i)); }
+            @Override public View getView(int i, View had, ViewGroup in) { return row(each.get(i)); }
         });
         show(l, Deck.say("Tap to write", "برای نوشتن بزنید"), rows, null);
     }
     private View row(Found f) {
-        LinearLayout out = new LinearLayout(deck.getContext()), card = new LinearLayout(deck.getContext());
-        out.setPadding(deck.dp(2), deck.dp(2), deck.dp(2), deck.dp(2));
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(deck.dp(12), deck.dp(8), deck.dp(12), deck.dp(8));
+        LinearLayout out = new LinearLayout(deck.getContext()), card = new LinearLayout(deck.getContext()), words = new LinearLayout(deck.getContext());
+        out.setPaddingRelative(deck.dp(f.kind == 0 ? 2 : 20), deck.dp(2), deck.dp(2), deck.dp(2));
+        card.setMinimumHeight(deck.dp(44));
         card.setBackground(deck.face(f.code ? deck.special : deck.key, 10));
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.setGravity(Gravity.CENTER_VERTICAL);
+        words.setPaddingRelative(deck.dp(12), deck.dp(8), 0, deck.dp(8));
         if (f.code) {
             TextView n = deck.label(Deck.say("Code", "کد"), 11, deck.dim);
             n.setGravity(Gravity.START);
-            card.addView(n, new LinearLayout.LayoutParams(-1, -2));
+            words.addView(n, new LinearLayout.LayoutParams(-1, -2));
         }
         TextView t = deck.label(Clips.head(f.text), 14, deck.text);
         t.setSingleLine(false);
-        t.setMaxLines(4);
+        t.setMaxLines(f.kind == 0 ? 4 : 1);
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setGravity(Gravity.START);
-        t.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
-        card.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        t.setTextDirection(f.kind == 0 ? View.TEXT_DIRECTION_FIRST_STRONG : View.TEXT_DIRECTION_LTR);
+        if (f.kind != 0) {
+            t.setCompoundDrawablesRelativeWithIntrinsicBounds(Sign.before(deck, f.kind == Parts.LINK ? Sign.LINK : f.kind == Parts.MAIL ? Sign.MAIL : Sign.NUMBER, deck.dim, 15), null, null, null);
+            t.setCompoundDrawablePadding(deck.dp(8));
+        }
+        words.addView(t, new LinearLayout.LayoutParams(f.kind == 0 ? -1 : -2, -2));
+        card.addView(words, new LinearLayout.LayoutParams(0, -1, 1));
+        TextView copy = deck.label(Sign.COPY, 20, deck.text);
+        copy.setContentDescription(Deck.say("Copy", "کپی") + " " + f.text);
+        copy.setOnClickListener(v -> { Deck.tick(v); copy(f.text); });
+        card.addView(copy, new LinearLayout.LayoutParams(deck.dp(48), -1));
         card.setOnClickListener(v -> { Deck.tick(v); deck.clips.write(f.text); });
         out.addView(card, new LinearLayout.LayoutParams(-1, -2));
         return out;
+    }
+    /** For any app, and it is among our own clips too. */
+    private void copy(String s) {
+        deck.editor.copied.accept(s);
+        String was = Deck.say("Tap to write", "برای نوشتن بزنید");
+        int mine = turn;
+        title = Deck.say("Copied", "کپی شد");
+        deck.refreshBar();
+        deck.postDelayed(() -> { if (mine != turn || was.equals(title)) return; title = was; if (deck.isOpen(Deck.SCAN)) deck.refreshBar(); }, 1500);
     }
 }

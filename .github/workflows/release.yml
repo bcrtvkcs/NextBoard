@@ -32,6 +32,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.version.outputs.version }}
+      name: ${{ steps.version.outputs.name }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -41,12 +42,17 @@ jobs:
         id: version
         env:
           V: ${{ inputs.custom_version }}
+          PUBLISH: ${{ inputs.publish }}
         run: |
           # 1.0.0 or v1.0.0 both work; the tag adds the v
           v="${V#v}"
           [[ "$v" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "::error::not a version: $v"; exit 1; }
           echo "VERSION=$v" >> "$GITHUB_ENV"
           echo "version=$v" >> "$GITHUB_OUTPUT"
+          # each test build has a number, in the file and in the root app: two files with one name, and a phone opens the older one
+          name="$v"; [ "$PUBLISH" = true ] || name="$v-test$GITHUB_RUN_NUMBER"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
 
       - name: may it go out
         run: |
@@ -74,19 +80,19 @@ jobs:
           export PATH="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1):$PATH"
           export CARGO_BUILD_TARGET=aarch64-linux-android
           export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android31-clang"
-          bash build.sh zip
-          mv out/NextBoard.zip "NextBoard-$VERSION.zip"
+          VERSION="$NAME" bash build.sh zip
+          mv out/NextBoard.zip "NextBoard-$NAME.zip"
 
       - name: check the zip
         run: |
-          bash .github/check-zip.sh "NextBoard-$VERSION.zip"
-          new=$(unzip -p "NextBoard-$VERSION.zip" module.prop | sed -n 's/^versionCode=//p')
+          bash .github/check-zip.sh "NextBoard-$NAME.zip"
+          new=$(unzip -p "NextBoard-$NAME.zip" module.prop | sed -n 's/^versionCode=//p')
           old=$(python3 -c 'import json; print(json.load(open("update.json"))["versionCode"])' 2>/dev/null || echo 0)
           [ "$new" -gt "$old" ] || { echo "::error::version code $new is not above $old, root apps would not offer it"; exit 1; }
 
       - uses: actions/upload-artifact@v7
         with:
-          path: NextBoard-${{ env.VERSION }}.zip
+          path: NextBoard-${{ env.NAME }}.zip
           archive: false
 
   # apart from the build, so that only this may write to the repo
@@ -102,7 +108,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: NextBoard-${{ needs.build.outputs.version }}.zip
+          name: NextBoard-${{ needs.build.outputs.name }}.zip
           path: ${{ runner.temp }}/new
           skip-decompress: true
 
@@ -138,11 +144,12 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       VERSION: ${{ needs.build.outputs.version }}
+      NAME: ${{ needs.build.outputs.name }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: NextBoard-${{ needs.build.outputs.version }}.zip
+          name: NextBoard-${{ needs.build.outputs.name }}.zip
           path: ${{ runner.temp }}/new
           skip-decompress: true
       - name: send
@@ -153,5 +160,5 @@ jobs:
           if [ -z "$TELEGRAM_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then echo "Telegram secrets not configured, skipping"; exit 0; fi
           sed -n "/^## v${VERSION}\$/,/^## v/p" changelog.md | sed '1d;/^## v/d' > "$RUNNER_TEMP/notes.md"
           python3 -m pip install --quiet --break-system-packages requests==2.32.5
-          [ "${{ inputs.publish }}" = true ] || export TEST=true
-          ZIP="$RUNNER_TEMP/new/NextBoard-$VERSION.zip" NOTES="$RUNNER_TEMP/notes.md" python3 .github/telegram.py
+          [ "${{ inputs.publish }}" = true ] || export TEST="$GITHUB_RUN_NUMBER"
+          ZIP="$RUNNER_TEMP/new/NextBoard-$NAME.zip" NOTES="$RUNNER_TEMP/notes.md" python3 .github/telegram.py

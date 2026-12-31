@@ -63,6 +63,7 @@ final class Deck extends FrameLayout {
     final Terminal terminal;
     final SpaceCursor spaceCursor;
     private final Calc calc;
+    final Fix fix;
     private final Back back;
     Gboard gboard;
     private LinearLayout page, tabs;
@@ -90,6 +91,8 @@ final class Deck extends FrameLayout {
     /** Below Gboard's emoji. */
     private TextView more;
     private int open = -1;
+    /** The phone is locked, and this page would show what is the user's own: clips, pictures, the app before. */
+    private boolean closed;
     /** The page before this one. */
     int used = 2;
     private Rect place = new Rect();
@@ -135,6 +138,7 @@ final class Deck extends FrameLayout {
         spaceCursor = new SpaceCursor(this);
         again = new Again(this);
         calc = new Calc(this);
+        fix = new Fix(this);
         back = new Back(ime, this::goBack);
         try {
             File f = new File(ime.getFilesDir(), "nextboard.bar");
@@ -190,8 +194,8 @@ final class Deck extends FrameLayout {
         super.onWindowVisibilityChanged(v);
         keysSeen = null;
         keysPkg = null;
-        if (v == VISIBLE) { postDelayed(this::matchColor, 300); postDelayed(this::again, 250); clips.back(); }
-        else { busy = false; cover.setVisibility(GONE); spaceCursor.stop(); show(-1); editor.detach(); keys.release(); result.show(null, null, null); emoji.back(); again.clear(); }
+        if (v == VISIBLE) { postDelayed(this::matchColor, 300); postDelayed(this::again, 250); postDelayed(fix::back, 300); clips.back(); }
+        else { fix.gone(); busy = false; cover.setVisibility(GONE); spaceCursor.stop(); show(-1); editor.detach(); keys.release(); result.show(null, null, null, null); emoji.back(); again.clear(); }
     }
 
     /** The keyboard went away in the middle of an edit: nothing is lost. */
@@ -524,13 +528,13 @@ final class Deck extends FrameLayout {
 
     // ---- our pages
 
-    private static final String[][] PAGES = { { "Clipboard", "کلیپ‌بورد", Sign.CLIPBOARD }, { "Edit", "ویرایش", Sign.EDIT }, { "Keys", "کلیدها", Sign.KEYS }, { "Symbols", "نمادها", Sign.HEART }, { "Fonts", "فونت‌ها", Sign.FONTS }, { "Scan", "اسکن", Sign.SCAN }, { "Calculator", "ماشین‌حساب", Sign.CALC } };
+    private static final String[][] PAGES = { { "Clipboard", "کلیپ‌بورد", Sign.CLIPBOARD }, { "Edit", "ویرایش", Sign.EDIT }, { "Keys", "کلیدها", Sign.KEYS }, { "Symbols", "نمادها", Sign.HEART }, { "Fonts", "فونت‌ها", Sign.FONTS }, { "Scan", "اسکن", Sign.SCAN }, { "Calculator", "ماشین‌حساب", Sign.CALC }, { "Fix it", "اصلاح متن", Sign.FIX } };
     static final int SYMBOLS = 3;
     /** No page of its own: a line to type into, above the keyboard. */
     static final int FONTS = 4;
-    static final int SCAN = 5, CALC = 6;
+    static final int SCAN = 5, CALC = 6, FIX = 7;
     /** All of them by name. It has no icon among the others. */
-    static final int ALL = 7;
+    static final int ALL = 8;
 
     /** All views, in the colors of now. */
     private void build() {
@@ -578,6 +582,7 @@ final class Deck extends FrameLayout {
         if (n >= 0) spaceCursor.stop();
         Log.i(Start.TAG, "page " + n);
         open = n;
+        closed = (n == 0 || n == SCAN || n == FIX) && clips.lock.closed.getAsBoolean();
         choosing = false;
         twice = null;
         if (n == ALL) inBar();
@@ -585,7 +590,7 @@ final class Deck extends FrameLayout {
         if (page.getChildCount() > 1) page.removeViewAt(1);
         panel.setVisibility(n < 0 ? GONE : VISIBLE);
         tabs.setVisibility(n == SYMBOLS ? GONE : VISIBLE); // it has its own
-        if (n >= 0) page.addView(n == 0 ? clips.page() : n == 1 ? keys.editPage() : n == 2 ? keys.keysPage() : n == SCAN ? scan.page() : n == CALC ? calc.page() : n == ALL ? allPages() : symbols.page(), new LinearLayout.LayoutParams(-1, 0, 1));
+        if (n >= 0) page.addView(closed ? label(say("Unlock the phone first", "اول قفل گوشی را باز کنید"), 15, dim) : n == 0 ? clips.page() : n == 1 ? keys.editPage() : n == 2 ? keys.keysPage() : n == SCAN ? scan.page() : n == CALC ? calc.page() : n == FIX ? fix.page() : n == ALL ? allPages() : symbols.page(), new LinearLayout.LayoutParams(-1, 0, 1));
         refreshBar();
         changed();
     }
@@ -616,15 +621,16 @@ final class Deck extends FrameLayout {
             t.setSelected(on);
             t.setOnClickListener(v -> { tick(v); bar(FIRST); });
             all.addView(t, p);
-        } else if (high) {
+        } else if (high && !clips.lock.closed.getAsBoolean()) {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(56));
             p.setMargins(-dp(5), 0, -dp(5), 0); // the row has room at its ends, and is to begin where the tiles do
             all.addView(clips.results(), p);
             clips.find("");
         }
-        for (int i = 0; i < 8; i += 4) {
+        int half = (PAGES.length + 2) / 2;
+        for (int i = 0; i <= PAGES.length; i += half) {
             LinearLayout row = new LinearLayout(getContext());
-            for (int n = i; n < i + 4; n++) {
+            for (int n = i; n < Math.min(i + half, PAGES.length + 1); n++) {
                 String tool = n < PAGES.length ? PAGES[n][0] : SMILES; // Gboard's own, also where the app says no to it
                 boolean on = choosing && bar.equals(tool);
                 LinearLayout t = new LinearLayout(getContext());
@@ -635,7 +641,13 @@ final class Deck extends FrameLayout {
                 LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(dp(28), dp(28));
                 at.bottomMargin = dp(5);
                 t.addView(icon, at);
-                t.addView(label(name(tool), 13, on ? onAccent : text));
+                // smaller where the name is a long one
+                TextView says = label(name(tool), 13, on ? onAccent : text);
+                says.setSingleLine(false);
+                says.setMaxLines(1);
+                says.setAutoSizeTextTypeUniformWithConfiguration(9, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+                says.setPadding(dp(3), 0, dp(3), 0);
+                t.addView(says, new LinearLayout.LayoutParams(-1, dp(19)));
                 t.setBackground(face(on ? accent : key, 14));
                 t.setContentDescription(name(tool));
                 t.setSelected(on);
@@ -674,7 +686,7 @@ final class Deck extends FrameLayout {
         page.addView(allPages(), new LinearLayout.LayoutParams(-1, 0, 1));
         refreshBar();
     }
-    boolean isOpen(int n) { return open == n; }
+    boolean isOpen(int n) { return open == n && !closed; }
     /** Where our page begins on the screen. */
     int top() { int[] p = new int[2]; panel.getLocationOnScreen(p); return p[1]; }
     /** A page of ours or a text above the keyboard came or went. */

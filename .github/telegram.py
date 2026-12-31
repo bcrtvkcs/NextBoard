@@ -7,11 +7,11 @@ import sys
 BUTTON = 'https://github.com/AlirezaParsi/NextBoard/releases/tag/v'
 
 
-def text(version, notes, test=False):
-    """The post in Markdown. No commit in it, also not for a test build."""
+def text(version, notes, test=''):
+    """The post in Markdown, [test]: the number of a test build. No commit in it, also not for a test build."""
     parts = ['![](tg://photo?id=banner)', '![](tg://document?id=zip "For KernelSU, APatch and Magisk, with Zygisk")', f'## NextBoard {version}']
     if test:
-        parts.append('**Test build**')
+        parts.append(f'**Test build {test}**')
     if notes.strip():
         # without the blank lines Telegram does not read Markdown inside <details>
         parts.append(f"<details><summary>What's new</summary>\n\n{notes.strip()}\n\n</details>")
@@ -46,7 +46,7 @@ def send(markdown, module, buttons):
 
 
 if __name__ == '__main__':
-    version, module, test = os.environ['VERSION'], os.environ['ZIP'], os.environ.get('TEST') == 'true'
+    version, module, test = os.environ['VERSION'], os.environ['ZIP'], os.environ.get('TEST', '')
     with open(os.environ['NOTES'], encoding='utf-8') as f:
         notes = f.read()
     send(text(version, notes, test), module, [] if test else [('Release page', BUTTON + version)])

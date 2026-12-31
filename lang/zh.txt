@@ -89,6 +89,7 @@ That did not work | 没有成功
 There is no picture of the app before. It was closed, or it allows none | 没有上一个应用的画面。它已关闭，或者不允许截取
 No code and no text found. In pictures only Latin letters can be read | 没有找到码或文字。图片中只能识别拉丁字母
 Tap to write | 点一下写入
+Copied | 已复制
 Code | 码
 Recent | 最近
 Type a name, like heart or arrow | 输入英文名称，比如 heart 或 arrow
@@ -140,7 +141,6 @@ Always | 一直
 7 days | 7 天
 30 days | 30 天
 Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | 更旧的会在下次打开剪贴板时移除。置顶的、上锁的和有短词的内容会一直保留。
-Screenshots | 截图
 Keep screenshots too | 也保留截图
 Each new one, right away. Gboard needs to see your pictures for it | 每张新截图都马上保存。为此 Gboard 需要查看你的图片
 When you tap a clip | 点一条内容时
@@ -209,9 +209,73 @@ What is new | 更新内容
 Source | 源代码
 Free and open source | 免费且开源
 Report a problem | 反馈问题
-Write a report under Backup first, and add it | 先在“备份”里生成报告，再一起附上
-Spacebar cursor control | 空格键光标控制
+On GitHub. Add the file to it | 在 GitHub 上。请附上文件
+Deleted. Short words are kept | 已删除，短词仍保留
+Remove doubles | 去除重复
+When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay | 两条内容只有空格或空行不同时，删除较旧的一条。已固定、已锁定和有短词的会保留
+Dates and times in another language | 用另一种语言写日期和时间
 Off | 关闭
+Auto | 自动
+Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one. | 输入 30 Dec 2026 或 5:30 PM，字母上方会显示键盘另一种语言的写法，日期也会换成该语言的历法。点一下即可写入。在这里选了语言，就总是用那一种。
+No internet | 没有网络
+Too long for the AI. Select a part of it | 对 AI 来说太长了。请选中一部分
+The AI does not answer. Try again later | AI 没有回应。请稍后再试
+The key is not accepted | 密钥无效
+Not found. Check the address and the model in the settings | 未找到。请在设置中检查地址和模型
+The AI says: %s | AI 说：%s
+The limit of this model is reached. Try again later, or choose another one in the settings | 这个模型的额度已用完。请稍后再试，或在设置中选择其他模型
+Not used: the AI wrote something else. Try again | 未采用：AI 写了别的内容。请再试一次
+Paste tidy | 整理后粘贴
+Fix it | 修正文字
+Original | 原文
+One version back | 上一个版本
+One version on | 下一个版本
+Spaces and lines | 空格和换行
+Mistakes only | 只改错误
+Clearer, ready to send | 更清楚，可直接发送
+Yours | 您的
+Tidy | 整理
+Fix | 修正
+Cleaner | 更清楚
+Stop | 停止
+The AI is writing… | AI 正在写…
+The AI is busy. Trying again… | AI 正忙。正在重试…
+The whole text, or what you selected | 整段文字，或您选中的部分
+This does not work in this field | 在这个输入框中不能用
+Nothing written here yet | 这里还没有文字
+Nothing to tidy here | 这里没有要整理的
+In private mode nothing is sent | 隐私模式下不会发送任何内容
+Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing | “修正”和“更清楚”需要一个 AI 及其密钥。请在 root 应用中添加：NextBoard，输入
+It was fine already | 本来就没有问题
+Look again: %s is missing | 请再看一下：缺少 %s
+Your text changed meanwhile. The answer is the last version | 您的文字在此期间变了。回答是最后一个版本
+A page in the keyboard that puts your text right. Tidy only takes out stray spaces and broken lines and needs nothing. Fix and Cleaner ask an AI, with a key of your own. | 键盘里的一个页面，帮您把文字弄好。“整理”只去掉多余的空格和断开的行，不需要任何东西。“修正”和“更清楚”用您自己的密钥询问 AI。
+Other | 其他
+Key | 密钥
+Address | 地址
+Model | 模型
+Your wishes, if you have any | 您的要求（可不填）
+For example: keep my style, not too formal | 例如：保留我的风格，不要太正式
+Free models there may learn from what you send. | 那里的免费模型可能会用您发送的内容学习。
+Get a key | 获取密钥
+Add an AI | 添加 AI
+Groq, Gemini, OpenRouter, OpenAI, Claude, or any other by its address | Groq、Gemini、OpenRouter、OpenAI、Claude，或用地址添加其他 AI
+Edit %s | 编辑 %s
+Name | 名称
+Remove | 移除
+Tap again to remove | 再点一次即可移除
+It needs a key and a model | 需要密钥和模型
+Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | 您的文字只会发送到这个地址，而且只在您点“修正”或“更清楚”时发送。密码框和隐私模式中绝不发送。密钥留在这部手机上，不在任何备份里。
+Saved. Type a new one to change it | 已保存。输入新的即可更换
+The address has to begin with https:// | 地址必须以 https:// 开头
+Saved | 已保存
+Refused. Maybe this AI is not offered in your country | 被拒绝。这个 AI 可能不在您所在的国家提供服务
+Your last clip | 您最近复制的内容
+Your last clip. For what you type here, turn on suggestions in Termux in the settings | 您最近复制的内容。要处理在这里输入的文字，请在设置中打开 Termux 的联想
+One word alone is not sent from a terminal, it could be a password | 终端里单独的一个词不会发送，它可能是密码
+Pasted. Empty the line yourself before you paste another version | 已粘贴。粘贴其他版本前，请自行清空这一行
+Unlock the phone first | 请先解锁手机
+Spacebar cursor control | 空格键光标控制
 Use Gboard's own spacebar cursor | 使用 Gboard 自带的空格键光标
 In terminals and remote apps | 在终端和远程应用中
 Slide left or right on Space to move the cursor endlessly past what you just typed | 在空格键上左右滑动即可突破当前输入缓冲，无限移动光标
@@ -234,7 +298,6 @@ Opens the PC keys page when the keyboard appears there. Tap ABC to switch to let
 Apps for PC keys | 电脑按键应用
 Choose apps from your device or add a package name / prefix* (such as com.limelight*) | 从设备中选择应用，或添加包名 / 前缀*（例如 com.limelight*）
 No extra apps added yet. | 尚未添加额外应用。
-Remove | 移除
 No apps selected yet. | 尚未选择应用。
 No matching apps. | 没有匹配的应用。
 Open this page from your root app to load installed apps. | 请从 Root 应用中打开此页面以加载已安装应用。

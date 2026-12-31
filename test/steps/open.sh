@@ -4,6 +4,7 @@ trap '$K stop; am force-stop $P; rm -f $F /data/local/tmp/nbu.xml; end; if [ -f 
 sh $H/module/settings.sh set term=${NB_TERM:-1} mic=0
 for i in 1 2 3 4 5; do
   T=$(date '+%m-%d %H:%M:%S.000'); am start -f 0x10008000 --display $D -n $P/.Term >/dev/null; sleep 0.8; input -d $D tap 500 300; sleep 1.3; shown || exit 4
-  s=$(logcat -d -v raw -T "$T" | sed -n 's/^WindowInsets changed:.*ime:\[0,0,0,\([0-9]*\)\].*/\1/p' | tr '\n' ' '); [ $(echo $s | wc -w) = 1 ] && echo "good opens at $s" || echo "BAD  opens at $s"
+  # only of the terminal itself: the app on the real screen can say the height of its own keyboard in the same moment
+  s=$(logcat -d -v raw --pid=$(pidof $P) -T "$T" | sed -n 's/^WindowInsets changed:.*ime:\[0,0,0,\([0-9]*\)\].*/\1/p' | uniq | tr '\n' ' '); [ $(echo $s | wc -w) = 1 ] && echo "good opens at $s" || echo "BAD  opens at $s"
   am force-stop $P; sleep 0.5
 done

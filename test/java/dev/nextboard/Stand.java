@@ -67,6 +67,7 @@ public class Stand extends Activity {
             java.lang.reflect.Constructor<Deck> c = Deck.class.getDeclaredConstructor(InputMethodService.class);
             c.setAccessible(true);
             deck = c.newInstance(ime);
+            deck.clips.lock.closed = () -> false; // the phone this runs on may be locked meanwhile
             behind.setBackgroundColor(deck.base);
             f.addView(deck, new FrameLayout.LayoutParams(-1, -1));
             setContentView(f);
@@ -81,7 +82,7 @@ public class Stand extends Activity {
         @Override public void onStart() {
             Bundle out = new Bundle();
             android.content.ClipboardManager board = getTargetContext().getSystemService(android.content.ClipboardManager.class);
-            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("words")) words(); else if (args.containsKey("edit")) { newer(); themes(); } else if (args.containsKey("finds")) { finds(); blind(); alone(); } else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
+            try { if (args.containsKey("demo")) demo(); else if (args.containsKey("scan")) scan(); else if (args.containsKey("words")) words(); else if (args.containsKey("edit")) { newer(); themes(); } else if (args.containsKey("fix")) fixes(); else if (args.containsKey("finds")) { finds(); blind(); alone(); } else all(); } catch (Throwable e) { Log.e("nbstand", "ended", e); say("BAD ended: " + e); bad++; }
             // only now: what the user had copied belongs in no picture of a test
             if (before != null) try { on(() -> { board.setPrimaryClip(before); return 0; }); } catch (Exception e) { say("BAD the clipboard is not as before"); }
             say(good + " good, " + bad + " bad");
@@ -242,10 +243,12 @@ public class Stand extends Activity {
                 SystemClock.sleep(a == MotionEvent.ACTION_DOWN ? 20 + hold : 120);
             }
         }
+        /** Pictures are drawn this many times larger than the screen. */
+        private int zoom = 1;
         void picture(String name) throws Exception {
             on(() -> {
-                Bitmap b = Bitmap.createBitmap(1080, 2000, Bitmap.Config.ARGB_8888);
-                Canvas c = new Canvas(b);
+                Bitmap b = Bitmap.createBitmap(1080 * zoom, 2000 * zoom, Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(b); c.scale(zoom, zoom);
                 java.util.List<View> l = roots();
                 java.util.Collections.reverse(l);
                 for (View v : l) if (v.getWindowVisibility() == View.VISIBLE) { int[] p = new int[2]; v.getLocationOnScreen(p); c.save(); c.translate(p[0], p[1]); v.draw(c); c.restore(); }
@@ -431,6 +434,12 @@ public class Stand extends Activity {
                 on(() -> { deck.scan.may = p -> p.equals(android.Manifest.permission.CAMERA) ? real.test(p) : true; deck.show(Deck.SCAN); return 0; }); find("Picture 1"); SystemClock.sleep(500); picture("scan");
                 tap("Picture 1"); done.test(5000); List<String> p = on(rows); picture("scan-picture");
                 check("a picture: " + p, p.containsAll(List.of("https://example.org/سلام?a=1", "4006381333931", "Table 12 is ready", "Call 0912 345 6789")));
+                // copied for other apps; here it goes no further, the clipboard is the user's
+                String[] copied = { "" }; java.util.function.Consumer<String> theirs = deck.editor.copied; deck.editor.copied = s -> copied[0] = s;
+                tap("Copy https://example.org/سلام?a=1"); SystemClock.sleep(150); check("the code is copied: " + copied[0], copied[0].equals("https://example.org/سلام?a=1") && find(deck, "Copied") != null); picture("scan-copied");
+                on(() -> { app.setText(""); return 0; }); tap("Copy 0912 345 6789"); SystemClock.sleep(150); check("only the number of a text: " + copied[0], copied[0].equals("0912 345 6789") && on(() -> app.getText().length()) == 0);
+                tap("0912 345 6789"); SystemClock.sleep(200); check("and written: " + app.getText(), app.getText().toString().equals("0912 345 6789"));
+                SystemClock.sleep(1500); check("it says again what a tap does", on(() -> find(deck, "Tap to write")) != null); deck.editor.copied = theirs;
                 on(() -> deck.goBack());
             } finally { r.delete(u, null, null); }
 
@@ -453,7 +462,7 @@ public class Stand extends Activity {
                 String s = t.getText().toString();
                 if (l == null || s.isEmpty() || s.contains(mine) || to.indexOf("[" + s + "]") >= 0) return;
                 float w = 0; boolean cut = false;
-                for (int i = 0; i < l.getLineCount(); i++) { w = Math.max(w, l.getLineWidth(i)); cut |= l.getEllipsisCount(i) > 0; }
+                for (int i = 0; i < l.getLineCount(); i++) { w = Math.max(w, l.getLineMax(i)); cut |= l.getEllipsisCount(i) > 0; }
                 int has = t.getWidth() - t.getCompoundPaddingLeft() - t.getCompoundPaddingRight(), high = t.getHeight() - t.getCompoundPaddingTop() - t.getCompoundPaddingBottom();
                 cut |= t.getMaxLines() == 1 && l.getLineCount() > 1 || l.getLineEnd(l.getLineCount() - 1) < s.length();
                 if (cut || w > has + 1 || l.getHeight() > high + 1 && l.getLineCount() > 1) to.append(" [").append(s).append("] ").append((int) w).append(" in ").append(has).append(l.getLineCount() > 1 ? ", " + l.getHeight() + " in " + high + " high" : "");
@@ -467,6 +476,7 @@ public class Stand extends Activity {
             build.setAccessible(true);
             java.util.Locale was = java.util.Locale.getDefault();
             String mine = "XYZ 5512";
+            for (int i = 1; i < 4; i++) write("nextboard.ai." + i, "name=" + mine + " " + i + "\nurl=https://example.com\nmodel=m\n");
             for (String s : new String[] { mine + " https://example.com/a", mine + " to me@example.com", mine }) { deck.clips.update(-1, s); SystemClock.sleep(20); }
             settle();
             try {
@@ -474,10 +484,13 @@ public class Stand extends Activity {
                     java.util.Locale.setDefault(new java.util.Locale(l));
                     StringBuilder bad = new StringBuilder();
                     on(() -> { me.getWindow().getDecorView().setLayoutDirection(android.text.TextUtils.getLayoutDirectionFromLocale(java.util.Locale.getDefault())); return build.invoke(deck); });
-                    for (int page : new int[] { 1, 2, Deck.SYMBOLS, Deck.CALC, Deck.ALL, 0 }) {
+                    for (int page : new int[] { 1, 2, Deck.SYMBOLS, Deck.CALC, Deck.FIX, Deck.ALL, 0 }) {
                         on(() -> { deck.show(-1); deck.show(page); return 0; }); SystemClock.sleep(page == Deck.SYMBOLS ? 500 : 280);
                         on(() -> { tight(deck, mine, bad); return 0; });
-                        if (page == 1 || page == Deck.ALL) picture("words-" + l + "-" + page);
+                        // the longest things it can say
+                        if (page == Deck.FIX) for (String s : new String[] { Deck.say("Your text changed meanwhile. The answer is the last version", "متن شما در این میان عوض شد. جواب آخرین نسخه است"), Deck.say("Not used: the AI wrote something else. Try again", "استفاده نشد: هوش مصنوعی چیز دیگری نوشت. دوباره امتحان کنید"), Deck.say("Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing", "اصلاح و روان‌تر یک هوش مصنوعی و کلیدش را می‌خواهند. در برنامهٔ روت اضافه کنید: نکست‌بورد، تایپ"), Deck.say("Your last clip. For what you type here, turn on suggestions in Termux in the settings", "آخرین کلیپ شما. برای متنی که اینجا تایپ می‌کنید، پیشنهاد کلمه در ترموکس را در تنظیمات روشن کنید"), Deck.say("One word alone is not sent from a terminal, it could be a password", "یک کلمهٔ تنها از ترمینال فرستاده نمی‌شود، شاید رمز باشد"), Deck.say("Pasted. Empty the line yourself before you paste another version", "چسبانده شد. قبل از چسباندن نسخهٔ دیگر، خودتان خط را خالی کنید"), Deck.say("The limit of this model is reached. Try again later, or choose another one in the settings", "سهم این مدل تمام شده. بعداً دوباره امتحان کنید یا در تنظیمات مدل دیگری انتخاب کنید") }) {
+                            on(() -> { deck.fix.where.setText(s); return 0; }); SystemClock.sleep(80); on(() -> { tight(deck, mine, bad); return 0; }); }
+                        if (page == 1 || page == Deck.FIX || page == Deck.ALL) picture("words-" + l + "-" + page);
                     }
                     settle();
                     tap(find(mine), 600); settle();
@@ -503,32 +516,40 @@ public class Stand extends Activity {
         }
         private void sql(String s) throws Exception { me.deck.work.submit(() -> { try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) { db.execSQL(s); } }).get(); }
         private void clips(String... all) throws Exception { for (int i = all.length - 1; i >= 0; i--) { me.deck.clips.update(-1, all[i]); SystemClock.sleep(20); } settle(); }
-        /** Pictures for the readme, with texts made up for them, each in a theme of its own. brand/draw.py has the same colors. */
+        /** Pictures for the readme, with texts made up for them: our pages in the colors of the banner, and the first one in themes of Gboard. brand/draw.py makes the rest of it. */
         private void demo() throws Exception {
-            Deck deck = open();
+            Deck deck = open(); zoom = 2;
             settle(); sql("DELETE FROM clips");
-            clips("Your parcel arrives today. Code 48291, see https://example.com/parcel", "Questions? Write to hello@example.com", "Meet at 18:30 by the blue door, bring the tickets");
+            clips("Your parcel arrives today. Code 48291, see https://example.com/parcel", "git log --oneline --graph --all", "Meet at 18:30 by the blue door, bring the tickets");
             sql("UPDATE clips SET time=time-(3-_id)*1500000-60000");
-            dress(0, HOLIDAY, 0xfff56c4a); picture("parts");
-            sql("DELETE FROM clips");
-            clips("git log --oneline --graph --all", "Meet at 18:30 by the blue door, bring the tickets", "The whole story, chapter one. " + "It was a quiet morning. ".repeat(20000), "https://example.com/a/very/long/link?with=everything", "قرار ساعت ۶ عصر، کنار کتابخانه");
-            sql("UPDATE clips SET pin=1 WHERE _id=5"); sql("UPDATE clips SET time=time-(5-_id)*1500000");
             copyPicture("hills.png", true); SystemClock.sleep(600);
             sql("UPDATE clips SET time=time-600000 WHERE head < char(2)");
-            dress(0, CARE, 0xffea6671); picture("clipboard");
-            dress(Deck.ALL, LILY, 0xff6b9e81); picture("first");
-            dress(1, PINK, 0xffe15383); picture("edit");
-            dress(2, new int[] { 0xff17171f, 0xff17171f }, 0xff2b2b38, 0xff3d3a5c, 0xffc3b8ff); picture("keys");
-            dress(Deck.SYMBOLS, new int[] { 0xff0f1a16, 0xff0f1a16 }, 0xff24332c, 0xff2b4a3d, 0xff4fd8a8); find("=>"); SystemClock.sleep(300); picture("coding");
+            ink(0); SystemClock.sleep(1500); picture("clipboard"); // without the scroll bar
+            ink(Deck.ALL); picture("first");
+            dress(Deck.ALL, LILY, 0xff6b9e81); picture("theme-lily");
+            dress(Deck.ALL, CARE, 0xffea6671); picture("theme-care");
+            dress(Deck.ALL, HOLIDAY, 0xfff56c4a); picture("theme-holiday");
+            dress(Deck.ALL, RAINBOW, 0xff249dd6); picture("theme-rainbow");
+            dress(Deck.ALL, PINK, 0xffe15383); picture("theme-pink");
+            ink(1); picture("edit");
+            ink(2); picture("keys");
+            ink(Deck.SYMBOLS); find("=>"); SystemClock.sleep(300); picture("coding");
             tab("Cute"); picture("cute");
             tab("Egyptian pictures"); picture("egypt");
-            dress(Deck.SCAN, RAINBOW, 0xff249dd6);
-            on(() -> { deck.scan.result(List.of(new Found("https://example.com/menu?table=12", null, true), new Found("Table 12 is ready", new Rect(0, 0, 9, 9), false), new Found("Point your phone at", new Rect(0, 20, 9, 29), false), new Found("the code for the menu", new Rect(0, 40, 9, 49), false))); return 0; });
+            ink(Deck.SCAN);
+            on(() -> { deck.scan.result(List.of(new Found("https://example.com/menu?table=12", null, true), new Found("Table 12 is ready", new Rect(0, 0, 9, 9), false), new Found("Questions? Call 0912 345 6789", new Rect(0, 20, 9, 29), false))); return 0; });
             SystemClock.sleep(400); picture("scan");
-            dress(Deck.CALC, RAINBOW, 0xff249dd6);
+            ink(Deck.CALC);
             for (String s : "1 2 × 8".split(" ")) tap(s);
             find("12×8=96"); SystemClock.sleep(400); picture("calculator");
+            try (Fake_ ai = new Fake_()) {
+                write("nextboard.ai.1", "name=Groq\nurl=http://127.0.0.1:" + ai.at.getLocalPort() + "/v1\nmodel=m\n"); write("nextboard.key.1.new", "none\n");
+                EditText app = on(() -> new EditText(me)); EditorInfo e = new EditorInfo();
+                on(() -> { app.setText("i has two ticket for tonite"); InputConnection c = app.onCreateInputConnection(e); Keys.start(me.ime, c, e, false); return 0; });
+                ink(Deck.FIX); ai.says = "I have two tickets for tonight."; tap("Fix"); wait("2 / 2  ·  Fix"); settle(); SystemClock.sleep(300); picture("fix");
+            }
         }
+        private void ink(int page) throws Exception { dress(page, new int[] { 0xff1c2125, 0xff1c2125 }, 0xff2b3137, 0xff3a4249, 0xff4fd8a8); }
 
         /** Down at the first place of the view, held so long, then over all others and up. */
         private void finger(View v, int hold, float... at) throws Exception {
@@ -840,6 +861,194 @@ public class Stand extends Activity {
             check("with two of them it opens the clip: " + app.getText(), d.isOpen(0) && app.getText().length() == 0 && alone(d).contains("0912 345 6789"));
         }
         /** Links, numbers and the like out of clips, what was deleted by mistake, clips by a word, and locked ones. */
+        /** An AI that answers what it is told to, on this phone. [asked]: what came, head and all. */
+        private static final class Fake_ implements AutoCloseable {
+            final java.net.ServerSocket at = new java.net.ServerSocket(0, 5, java.net.InetAddress.getByName("127.0.0.1"));
+            final List<String> asked = java.util.Collections.synchronizedList(new ArrayList<>());
+            volatile int code = 200, wait;
+            volatile String says = "", fails = "{}";
+            /** Busy for the next so many questions. */
+            volatile int busy;
+            Fake_() throws java.io.IOException {
+                Thread t = new Thread(() -> { while (!at.isClosed()) try { java.net.Socket s = at.accept(); new Thread(() -> { try (s) { one(s); } catch (Exception e) { } }).start(); } catch (java.io.IOException e) { return; } });
+                t.setDaemon(true); t.start();
+            }
+            private void one(java.net.Socket s) throws Exception {
+                java.io.DataInputStream in = new java.io.DataInputStream(s.getInputStream());
+                StringBuilder head = new StringBuilder(); int n = 0;
+                for (String l; !(l = in.readLine()).isEmpty(); ) { head.append(l).append('\n'); if (l.toLowerCase().startsWith("content-length:")) n = Integer.parseInt(l.substring(15).trim()); }
+                byte[] b = new byte[n]; in.readFully(b);
+                asked.add(head + "\n" + new String(b, "UTF-8"));
+                SystemClock.sleep(wait);
+                if (busy > 0) { busy--; s.getOutputStream().write("HTTP/1.1 503 x\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes()); return; }
+                String body = head.toString().contains("/messages") ? new org.json.JSONObject().put("stop_reason", "end_turn").put("content", new org.json.JSONArray().put(new org.json.JSONObject().put("type", "thinking").put("thinking", "hm")).put(new org.json.JSONObject().put("type", "text").put("text", says))).toString()
+                    : new org.json.JSONObject().put("choices", new org.json.JSONArray().put(new org.json.JSONObject().put("finish_reason", "stop").put("message", new org.json.JSONObject().put("content", says)))).toString();
+                byte[] out = (code == 200 ? body : fails).getBytes("UTF-8");
+                s.getOutputStream().write(("HTTP/1.1 " + code + " x\r\nContent-Length: " + out.length + "\r\nConnection: close\r\n\r\n").getBytes()); s.getOutputStream().write(out); s.getOutputStream().flush();
+            }
+            @Override public void close() throws java.io.IOException { at.close(); }
+        }
+        private void write(String file, String s) throws Exception { java.nio.file.Files.write(new File(getTargetContext().getFilesDir(), file).toPath(), s.getBytes("UTF-8")); }
+        private boolean there(String s) throws Exception { return on(() -> { for (View r : roots()) if (find(r, s) != null) return true; return false; }); }
+        private void wait(String s) throws Exception { for (int i = 0; i < 40 && !there(s); i++) SystemClock.sleep(50); }
+        private void fixes() throws Exception {
+            Deck d = open();
+            File dir = getTargetContext().getFilesDir();
+            for (File f : dir.listFiles()) if (f.getName().matches("nextboard\\.(ai|key|versions).*")) f.delete();
+            sql("DELETE FROM clips");
+            EditText app = on(() -> new EditText(me));
+            EditorInfo e = new EditorInfo();
+            on(() -> { app.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE); InputConnection c = app.onCreateInputConnection(e); Keys.start(me.ime, c, e, false); d.show(Deck.FIX); return 0; });
+            settle(); picture("fix-empty");
+            tap("Tidy"); settle(); check("an empty field", there("Nothing written here yet"));
+            String torn = "  su -c 'cat /data/adb/modules/one/module.prop | grep version;\n  ls /data/adb/modules | head -n 20'\n", whole = "su -c 'cat /data/adb/modules/one/module.prop | grep version; ls /data/adb/modules | head -n 20'";
+            on(() -> { app.setText(torn); app.setSelection(5); return 0; });
+            tap("Tidy"); settle();
+            check("Tidy: " + app.getText(), app.getText().toString().equals(whole)); picture("fix-tidy");
+            check("the second of two", there("2 / 2  ·  Tidy"));
+            tap("One version back"); settle(); check("the way back is the same letter for letter", app.getText().toString().equals(torn) && there("1 / 2  ·  Original"));
+            tap("One version on"); settle(); check("and on again", app.getText().toString().equals(whole));
+            tap("Tidy"); settle(); check("nothing more to do", there("Nothing to tidy here") && app.getText().toString().equals(whole));
+            tap("Fix"); settle(); check("without any AI it says so", there("Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing")); picture("fix-key");
+            on(() -> { app.setText("Buy bread   \n\n\n\nand milk, please. Rest"); app.setSelection(0, 24); return 0; });
+            tap("Tidy"); settle(); check("only what is selected: " + app.getText().toString().replace("\n", "|"), app.getText().toString().equals("Buy bread\n\nand milk, please. Rest"));
+
+            try (Fake_ ai = new Fake_()) {
+                write("nextboard.ai.1", "name=First\nurl=http://127.0.0.1:" + ai.at.getLocalPort() + "/v1\nmodel=openai/gpt-oss-120b\nsay=no \\\\ or \\n formal words\n"); write("nextboard.key.1.new", "sk-test-123\n");
+                String was = "i has two file in /sdcard/Download", right = "I have two files in /sdcard/Download.";
+                on(() -> { app.setText(was); app.setSelection(3); d.show(-1); d.show(Deck.FIX); return 0; }); settle();
+                ai.says = "<text>\n" + right + "\n</text>"; ai.wait = 700;
+                tap("Fix"); wait("Stop"); check("it says that it works", there("Stop") && there("The AI is writing…")); picture("fix-works");
+                wait("2 / 2  ·  Fix"); settle();
+                check("Fix: " + app.getText(), app.getText().toString().equals(right)); picture("fix-done");
+                String q = ai.asked.get(0);
+                check("asked with the key, the model and the wishes", q.startsWith("POST /v1/chat/completions") && q.contains("Authorization: Bearer sk-test-123") && q.contains("openai\\/gpt-oss-120b") && q.contains(was.replace("/", "\\/")) && q.contains("no \\\\ or \\n formal words"));
+                check("the key is sealed now", !new File(dir, "nextboard.key.1.new").exists() && !new String(java.nio.file.Files.readAllBytes(new File(dir, "nextboard.key.1").toPath())).contains("sk-test"));
+                int before = ai.asked.size();
+                tap("One version back"); settle(); boolean first = app.getText().toString().equals(was);
+                tap("One version on"); settle(); check("back and on without asking again", first && app.getText().toString().equals(right) && ai.asked.size() == before);
+                ai.wait = 0; ai.says = "There are two files in /sdcard/Download.";
+                tap("Cleaner"); wait("3 / 3  ·  Cleaner"); settle(); check("Cleaner: " + app.getText(), app.getText().toString().equals(ai.says) && ai.asked.get(before).contains("cleaner"));
+                tap("Original"); settle(); check("the original with one tap", app.getText().toString().equals(was) && there("1 / 3  ·  Original"));
+                ai.says = "I have two files in Download."; tap("Fix"); wait("Look again: \u2068/sdcard/Download\u2069 is missing");
+                settle(); check("a path that is gone is said", there("Look again: \u2068/sdcard/Download\u2069 is missing")); picture("fix-gone");
+                check("a new one goes to the end, none is lost", new String(java.nio.file.Files.readAllBytes(new File(dir, "nextboard.versions").toPath())).split("\"how\"").length >= 5);
+                // what goes wrong leaves the text alone
+                String now = app.getText().toString();
+                ai.says = "Sure! Here is your corrected text, I hope that it helps you. ".repeat(5); tap("Fix"); wait("Not used: the AI wrote something else. Try again");
+                check("a talk is not used", there("Not used: the AI wrote something else. Try again") && app.getText().toString().equals(now));
+                for (Object[] w : new Object[][] { { 401, "The key is not accepted" }, { 403, "Refused. Maybe this AI is not offered in your country" }, { 404, "Not found. Check the address and the model in the settings" }, { 429, "The limit of this model is reached. Try again later, or choose another one in the settings" } }) {
+                    ai.code = (int) w[0]; tap("Fix"); wait((String) w[1]); check(w[0] + ": " + w[1], there((String) w[1]) && app.getText().toString().equals(now)); }
+                before = ai.asked.size(); ai.code = 400; tap("Fix"); wait("The AI does not answer. Try again later"); check("asked once more, plainly", ai.asked.size() == before + 2 && !ai.asked.get(before + 1).contains("temperature"));
+                // Gemini has a way of its own to refuse, and what we do not know is said in the provider's words
+                ai.fails = "[{\"error\":{\"code\":400,\"message\":\"Please pass a valid API key\",\"status\":\"INVALID_ARGUMENT\"}}]"; tap("Fix"); wait("The key is not accepted"); check("Gemini's wrong key", there("The key is not accepted"));
+                ai.fails = "[{\"error\":{\"code\":400,\"message\":\"User location is not supported for the API use.\"}}]"; tap("Fix"); wait("Refused. Maybe this AI is not offered in your country"); check("Gemini's countries", there("Refused. Maybe this AI is not offered in your country"));
+                ai.code = 402; ai.fails = "{\"error\":{\"message\":\"Insufficient\\ncredits\"}}"; tap("Fix"); wait("The AI says: \u2068Insufficient credits\u2069"); check("in its own words", there("The AI says: \u2068Insufficient credits\u2069"));
+                ai.code = 200; ai.fails = "{}"; ai.busy = 1; ai.says = now; before = ai.asked.size(); tap("Fix"); wait("The AI is busy. Trying again…"); boolean told = there("The AI is busy. Trying again…"); wait("It was fine already"); check("busy for a moment: says so and asks again by itself", told && there("It was fine already") && ai.asked.size() == before + 2);
+                // Claude's way, by its address
+                write("nextboard.ai.1", "name=First\nurl=http://127.0.0.1:" + ai.at.getLocalPort() + "/v1/messages\nmodel=claude-haiku-5-5\nsay=\n"); before = ai.asked.size(); tap("Fix"); wait("Stop"); wait("It was fine already"); String to = ai.asked.get(before);
+                check("Claude: " + to.substring(0, to.indexOf('\n')), there("It was fine already") && to.startsWith("POST /v1/messages ") && to.contains("x-api-key: sk-test-123") && !to.contains("Bearer") && to.contains("\"system\"") && to.contains("max_tokens") && !to.contains("temperature"));
+                write("nextboard.ai.1", "name=First\nurl=http://127.0.0.1:" + ai.at.getLocalPort() + "/v1/chat/completions/\nmodel=gemini-flash-latest\nsay=\n"); before = ai.asked.size(); tap("Fix"); wait("Stop"); wait("It was fine already"); to = ai.asked.get(before);
+                check("Gemini: " + to.substring(0, to.indexOf('\n')), there("It was fine already") && to.startsWith("POST /v1/chat/completions ") && to.contains("Bearer sk-test-123") && to.contains("reasoning_effort") && !to.contains("temperature"));
+                ai.code = 200; ai.wait = 900; ai.says = "Something."; before = ai.asked.size();
+                tap("Fix"); wait("Stop"); tap("Stop"); SystemClock.sleep(1100); check("stopped: nothing changes", app.getText().toString().equals(now) && there("Fix") && !there("Stop"));
+                // the user goes on writing meanwhile
+                ai.says = "I have two files in the Download folder."; tap("Fix"); wait("Stop"); on(() -> { app.append(" Bye"); return 0; });
+                wait("Your text changed meanwhile. The answer is the last version"); check("what the user wrote meanwhile stays: " + app.getText(), app.getText().toString().equals(now + " Bye"));
+                for (int i = 0; i < 2 && !app.getText().toString().equals(ai.says); i++) { tap("One version on"); settle(); }
+                check("and the answer waits: " + app.getText(), app.getText().toString().equals(ai.says));
+                // a touch in the app, and the keyboard is gone while the AI writes
+                on(() -> { e.packageName = "some.app"; app.setText(was); return 0; }); ai.says = right; ai.wait = 800;
+                tap("Fix"); wait("Stop"); on(() -> { d.onWindowVisibilityChanged(View.INVISIBLE); d.onWindowVisibilityChanged(View.GONE); return 0; }); SystemClock.sleep(1300);
+                check("gone: nothing is written yet", app.getText().toString().equals(was) && !d.isOpen(Deck.FIX));
+                on(() -> { d.onWindowVisibilityChanged(View.VISIBLE); return 0; }); SystemClock.sleep(900); settle();
+                check("back: the page is open and the answer in the field: " + app.getText(), d.isOpen(Deck.FIX) && app.getText().toString().equals(right));
+                on(() -> { app.setText(was); return 0; }); ai.wait = 4500; tap("Cleaner"); wait("Stop"); on(() -> { d.onWindowVisibilityChanged(View.GONE); return 0; }); SystemClock.sleep(300); on(() -> { d.onWindowVisibilityChanged(View.VISIBLE); return 0; }); SystemClock.sleep(3000);
+                check("back before the answer: it still writes, and counts: " + on(() -> d.fix.where.getText()), d.isOpen(Deck.FIX) && there("Stop") && on(() -> d.fix.where.getText().toString()).matches("The AI is writing… \\d")); picture("fix-waits");
+                wait("Cleaner"); settle(); check("then it comes: " + app.getText(), app.getText().toString().equals(right));
+                on(() -> { app.setText(was); return 0; }); ai.wait = 500; tap("Fix"); wait("Stop"); on(() -> { d.onWindowVisibilityChanged(View.GONE); e.packageName = "another.app"; return 0; }); SystemClock.sleep(900); on(() -> { d.onWindowVisibilityChanged(View.VISIBLE); return 0; }); SystemClock.sleep(900);
+                check("another app: just the letters", !d.isOpen(Deck.FIX) && app.getText().toString().equals(was)); on(() -> { d.show(Deck.FIX); return 0; }); settle(); ai.wait = 0;
+                check("opened by hand the answer is there: " + app.getText(), app.getText().toString().equals(right));
+                // Claude's address may change its path too
+                String kept = new String(java.nio.file.Files.readAllBytes(new File(dir, "nextboard.ai.1").toPath()), "UTF-8"); StringBuilder paths = new StringBuilder();
+                for (String u : new String[] { "https://api.anthropic.com", "https://api.anthropic.com/v1/", "https://api.anthropic.com/v2", "https://api.anthropic.com/v2/messages" }) { write("nextboard.ai.1", "url=" + u + "\nmodel=m\n"); paths.append(((String) Reflect.get(Ai.class, "url", Ai.of(getTargetContext()))).substring(25)).append(' '); }
+                write("nextboard.ai.1", kept); check("where Claude is asked: " + paths, paths.toString().equals("/v1/messages /v1/messages /v2/messages /v2/messages "));
+                // two are saved: a tap asks the other, each with its own key
+                check("one alone: nothing to choose", !there("First"));
+                write("nextboard.ai.2", "name=Second\nurl=http://127.0.0.1:" + ai.at.getLocalPort() + "/v1\nmodel=another/model\nsay=\n"); write("nextboard.key.2.new", "sk-second-456\n");
+                on(() -> { app.setText(was); d.show(-1); d.show(Deck.FIX); return 0; }); settle(); before = ai.asked.size(); picture("fix-two");
+                tap("Second"); tap("Fix"); wait("Fix  "); settle(); to = ai.asked.size() > before ? ai.asked.get(before) : "";
+                check("the second is asked, with its key", to.contains("Bearer sk-second-456") && to.contains("another\\/model"));
+                on(() -> { app.setText(was); d.show(-1); d.show(Deck.FIX); return 0; }); settle(); check("it stays chosen", on(() -> find(d, "Second").isSelected() && !find(d, "First").isSelected()));
+                before = ai.asked.size(); ai.wait = 1500; tap("Fix"); wait("Stop"); SystemClock.sleep(300); ai.wait = 0; tap("First"); for (int i = 0; i < 60 && !app.getText().toString().equals(right); i++) SystemClock.sleep(50);
+                check("a tap in the middle asks the first instead, whose key is still there: " + app.getText(), ai.asked.size() == before + 2 && ai.asked.get(before).contains("Bearer sk-second-456") && ai.asked.get(before + 1).contains("Bearer sk-test-123") && app.getText().toString().equals(right));
+                tap("Second"); settle(); for (String s : new String[] { "nextboard.ai.2", "nextboard.key.2" }) new File(dir, s).delete();
+                on(() -> { app.setText(was); d.show(-1); d.show(Deck.FIX); return 0; }); settle(); before = ai.asked.size(); tap("Fix"); for (int i = 0; i < 60 && ai.asked.size() == before; i++) SystemClock.sleep(50); settle();
+                check("the chosen one was removed: the first is asked", ai.asked.size() == before + 1 && ai.asked.get(before).contains("Bearer sk-test-123"));
+                // where nothing may go out
+                before = ai.asked.size();
+                on(() -> { e.inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD; d.show(-1); d.show(Deck.FIX); return 0; }); settle(); tap("Fix"); settle(); tap("Tidy"); settle();
+                check("not from a password field", there("This does not work in this field") && ai.asked.size() == before);
+                on(() -> { e.inputType = InputType.TYPE_CLASS_TEXT; e.imeOptions |= EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING; d.show(-1); d.show(Deck.FIX); return 0; }); settle(); tap("Fix"); settle();
+                check("not in private mode", there("In private mode nothing is sent") && ai.asked.size() == before);
+                on(() -> { app.setText("a quiet word   "); app.setSelection(0); return 0; }); tap("Tidy"); SystemClock.sleep(500); settle();
+                check("Tidy works there, and is not kept", app.getText().toString().equals("a quiet word") && !new String(java.nio.file.Files.readAllBytes(new File(dir, "nextboard.versions").toPath())).contains("quiet"));
+                on(() -> { e.imeOptions &= ~EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING; app.setText("word ".repeat(3000)); return 0; }); tap("Fix"); wait("Too long for the AI. Select a part of it");
+                check("too long", there("Too long for the AI. Select a part of it") && ai.asked.size() == before);
+                shells(d, ai);
+                on(() -> { InputConnection c = app.onCreateInputConnection(e); Keys.start(me.ime, c, e, false); d.show(-1); d.show(Deck.FIX); return 0; });
+            }
+            on(() -> { app.setText("no net"); return 0; }); tap("Fix"); wait("No internet"); check("no net", there("No internet"));
+
+            // out of the clips, without the mess, and the clip stays as it is
+            d.clips.update(-1, torn); settle(); on(() -> { app.setText(""); d.show(0); return 0; }); settle();
+            picture("fix-clip"); String card = shown(); say("the clip: " + card.replace("\n", "|"));
+            press(card, "Paste tidy"); settle();
+            check("a clip is pasted tidy: " + app.getText(), app.getText().toString().equals(whole) && torn.equals(one("SELECT text FROM clips WHERE text LIKE '%module.prop%'")));
+            on(() -> { d.show(Deck.ALL); return 0; }); settle(); picture("fix-first");
+            // what happened today is there after a new start too
+            check("kept: " + new File(dir, "nextboard.versions").length(), new Versions(new File(dir, "nextboard.versions")).find("i has two file in /sdcard/Download") != null);
+        }
+        /** In a terminal, and in a field that does not tell what stands in it. */
+        private void shells(Deck d, Fake_ ai) throws Exception {
+            dev.nextboard.test.Term.Shell shell = on(() -> new dev.nextboard.test.Term.Shell(d));
+            Callable<String> has = () -> { on(() -> 0); return on(shell::toString); };
+            Terminal.Line l = on(() -> new Terminal.Line(d, far(shell), () -> { }));
+            on(() -> { EditorInfo e = new EditorInfo(); e.inputType = InputType.TYPE_CLASS_TEXT; e.imeOptions = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING; Keys.start(me.ime, l, e, false); d.show(-1); return 0; });
+            String typed = "gti status && gti log";
+            l.commitText("\n", 1); l.commitText(typed, 1); on(() -> { d.show(Deck.FIX); return 0; }); settle();
+            ai.code = 200; ai.wait = 0; ai.says = "git status && git log";
+            tap("Fix"); wait("2 / 2  ·  Fix"); settle(); check("the line typed in a terminal: " + has.call(), has.call().equals("git status && git log|"));
+            tap("One version back"); settle(); String back = has.call(); tap("One version on"); settle(); check("back and on there: " + back, back.equals(typed + "|") && has.call().equals("git status && git log|"));
+            ai.says = "1. git status\n2. git log"; tap("Cleaner"); wait("3 / 3  ·  Cleaner"); settle(); SystemClock.sleep(400);
+            check("several lines go in as one paste: " + has.call().replace("\n", "/"), has.call().equals(ai.says + "|") && !there("Paste"));
+            l.commitText(" ok", 1); tap("One version back"); settle(); tap("One version back"); settle(); check("and can be taken back: " + has.call().replace("\n", "/"), has.call().equals(ai.says + "|") || has.call().equals("git status && git log|"));
+            // something stands before ours, nobody knows what
+            l.commitText("\n", 1); l.commitText("sudo ", 1); l.forget(); l.commitText("gti lgo now", 1); has.call();
+            ai.says = "git log now"; tap("Fix"); wait("2 / 2  ·  Fix"); settle(); check("only what we know is changed: " + has.call(), has.call().equals("sudo git log now|"));
+            ai.says = "git log\nnow"; tap("Fix"); String hint = "Pasted. Empty the line yourself before you paste another version"; wait(hint); settle(); SystemClock.sleep(400);
+            check("lines after something else: " + has.call().replace("\n", "/"), has.call().equals("sudo git log\nnow|") && there(hint) && there("Paste")); picture("fix-shell");
+            tap("One version back"); settle(); check("then it only shows the versions", there("git log now") && has.call().equals("sudo git log\nnow|"));
+            // a password
+            l.commitText("\n", 1); l.commitText("hunter22", 1); has.call(); int before = ai.asked.size();
+            tap("Fix"); wait("One word alone is not sent from a terminal, it could be a password"); check("one word is not sent", there("One word alone is not sent from a terminal, it could be a password") && ai.asked.size() == before);
+            tap("Tidy"); settle(); tap("One version back"); settle(); SystemClock.sleep(400);
+            check("and not kept", !new String(java.nio.file.Files.readAllBytes(new File(getTargetContext().getFilesDir(), "nextboard.versions").toPath())).contains("hunter22"));
+            // nothing typed: the clip copied last, not a locked one
+            String torn = "  cat /data/adb/modules/one/module.prop | grep version;\n  ls /data/adb/modules\n", whole = "cat /data/adb/modules/one/module.prop | grep version; ls /data/adb/modules";
+            d.clips.update(-1, torn); SystemClock.sleep(30); d.clips.update(-1, "my locked one"); settle(); sql("UPDATE clips SET lock=1 WHERE text='my locked one'");
+            l.commitText("\n", 1); on(() -> { d.show(-1); d.show(Deck.FIX); return 0; }); settle();
+            check("the last clip", there("Your last clip") && there("Paste") && there(torn)); picture("fix-clips");
+            tap("Tidy"); settle(); check("put right here, the terminal does not see it yet", there(whole) && has.call().equals("|"));
+            tap("Paste"); SystemClock.sleep(500); check("Paste: " + has.call(), has.call().equals(whole + "|"));
+            settle(); check("from now on it is the line itself", !there("Paste") && there("2 / 2  ·  Tidy"));
+            // a terminal without suggestions, and a game
+            InputConnection quiet = new InputConnectionWrapper(shell, false) { @Override public CharSequence getTextBeforeCursor(int n, int f) { return "not for us"; } };
+            on(() -> { shell.clear(); Keys.start(me.ime, quiet, new EditorInfo(), false); d.show(-1); d.show(Deck.FIX); return 0; }); settle();
+            picture("fix-quiet"); check("a field that says nothing: " + on(() -> d.fix.where.getText()), there("1 / 2  ·  Original") && there(torn) && there("Paste"));
+            tap("Tidy"); settle(); tap("Paste"); SystemClock.sleep(400); check("takes it too: " + has.call(), has.call().equals(whole + "|"));
+            sql("DELETE FROM clips");
+        }
         private void finds() throws Exception {
             Deck d = open();
             EditText app = on(() -> new EditText(me));
@@ -898,6 +1107,54 @@ public class Stand extends Activity {
             check("a limit does not take a clip with a word", "1".equals(one("SELECT count(*) FROM clips WHERE name='addr'")));
             new File(getTargetContext().getFilesDir(), "nextboard.conf").delete();
 
+            // deleted in the list it stays with the short words, and there it goes for good
+            String off = "SELECT off || pin FROM clips WHERE name='addr'";
+            d.work.submit(() -> { try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) { db.execSQL("DELETE FROM clips WHERE name IS NULL"); } }).get();
+            d.clips.update(-1, "milk"); d.clips.update(-1, "bread"); settle(); on(() -> { d.show(0); return 0; }); settle();
+            press("milk", "Pin");
+            press("bread", "Select"); View bar = (View) on(() -> find(d, "End selecting")).getParent(); on(() -> find(bar, "All").performClick()); settle(); check("all of them, without the pinned one: " + d.clips.count(), d.clips.count() == 2);
+            tap("Delete"); tap("Delete?"); settle();
+            check("the list is empty but for the pin: " + shown() + " " + kinds(), shown().equals("milk") && kinds().endsWith("Short words") && on(() -> find(d, "Deleted. Short words are kept")) != null);
+            picture("finds-kept");
+            tap("Short words"); check("it is still there: " + shown(), shown().equals(home)); tap("All");
+            tap("Undo"); settle(); check("Undo brings it back into the list: " + shown(), shown().contains(home) && shown().contains("bread") && "00".equals(one(off)));
+            press(home, "Pin"); press(home, "Delete"); settle(); check("pinned and with a word: off the list", !shown().contains(home) && "10".equals(one(off)));
+            on(() -> { d.clips.find("Blue"); return 0; }); settle(); check("nor does a search in the list find it", !shown().contains(home)); on(() -> { d.clips.find(""); return 0; }); settle();
+            tap("Undo"); settle(); check("back with its pin", shown().contains(home) && "01".equals(one(off)));
+            press(home, "Unpin"); press(home, "Delete"); settle(); d.clips.update(-1, home); settle(); check("copied again it is in the list again: " + one(off), shown().contains(home) && "00".equals(one(off)));
+            press(home, "Delete"); settle(); tap("Short words"); press(home, "Delete"); settle(); check("deleted there it is gone", one(off) == null && !kinds().contains("Short words"));
+            // meanwhile the database gives its number to another one
+            d.clips.update(-1, "copied meanwhile"); settle(); tap("Undo"); settle(); check("Undo after something new was copied: " + shown(), shown().contains("copied meanwhile") && "1".equals(one("SELECT count(*) FROM clips WHERE name='addr'")));
+            press("milk", "Unpin"); press("milk", "Delete"); press("copied meanwhile", "Delete"); press("bread", "Delete"); settle();
+
+            // doubles
+            java.io.File conf = new File(getTargetContext().getFilesDir(), "nextboard.conf");
+            String count = "SELECT count(*) FROM clips WHERE text LIKE '%one%two%'";
+            copyPicture("hills.png", true); SystemClock.sleep(500);
+            d.clips.update(-1, "one two"); SystemClock.sleep(20); d.clips.update(-1, " one  two\n"); SystemClock.sleep(20); d.clips.update(-1, "x one two"); settle(); check("off: doubles stay", "3".equals(one(count)));
+            java.nio.file.Files.write(conf.toPath(), "twins=1\n".getBytes());
+            on(() -> { d.show(-1); d.show(0); return 0; }); settle(); settle();
+            check("on: the older one goes the next time the page opens: " + shown(), "2".equals(one(count)) && "0".equals(one("SELECT count(*) FROM clips WHERE text='one two'")));
+            d.clips.update(-1, "one two\r\n"); settle(); check("and at once with a new one", "2".equals(one(count)) && "1".equals(one("SELECT count(*) FROM clips WHERE text LIKE 'one two%'")));
+            press("one two", "Pin"); d.clips.update(-1, "one two "); d.clips.update(-1, "\u200b"); settle(); check("a pinned one is left alone, and so are pictures", "3".equals(one(count)) && "1".equals(one("SELECT count(*) FROM clips WHERE size=0")));
+            conf.delete(); d.work.submit(() -> { try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("nextboard.db", 0, null)) { db.execSQL("DELETE FROM clips WHERE name IS NULL"); } }).get();
+
+            // a date and a time in the other language
+            Result.languages = List.of(Moment.language("en-US"), Moment.language("fa-IR"));
+            on(() -> { d.show(-1); app.setText("On 30 Dec 2026"); app.setSelection(14); r.typed(); return 0; }); SystemClock.sleep(600);
+            check("a date is offered, also in numbers", r.has() && "۹ دی ۱۴۰۵".contentEquals(((TextView) r.getChildAt(0)).getText()) && "۱۴۰۵/۱۰/۹".contentEquals(((TextView) r.getChildAt(1)).getText()));
+            picture("finds-date");
+            on(() -> ((TextView) r.getChildAt(0)).performClick()); settle(); check("and written: " + app.getText(), app.getText().toString().equals("On \u200f۹ دی ۱۴۰۵"));
+            on(() -> { app.setText("at 5:30 PM "); app.setSelection(11); r.typed(); return 0; }); SystemClock.sleep(400); picture("finds-time");
+            on(() -> ((TextView) r.getChildAt(1)).performClick()); settle(); check("a time, the second way: " + app.getText(), app.getText().toString().equals("at ۱۷:۳۰ "));
+            on(() -> { app.setText("30 Dec"); app.setSelection(6); r.typed(); return 0; }); SystemClock.sleep(400); check("one way, one button", r.has() && r.getChildAt(1).getVisibility() != View.VISIBLE);
+            on(() -> { app.setText("2*3"); app.setSelection(3); r.typed(); return 0; }); SystemClock.sleep(400); check("a sum has both again", "6".contentEquals(((TextView) r.getChildAt(0)).getText()) && r.getChildAt(1).getVisibility() == View.VISIBLE);
+            java.nio.file.Files.write(conf.toPath(), "dates=0\n".getBytes());
+            on(() -> { app.setText("30 Dec 2026"); app.setSelection(11); r.typed(); return 0; }); SystemClock.sleep(400); check("off: nothing", !r.has());
+            java.nio.file.Files.write(conf.toPath(), "dates=5\n".getBytes());
+            on(() -> { r.typed(); return 0; }); SystemClock.sleep(400); check("always German", r.has() && "30. Dezember 2026".contentEquals(((TextView) r.getChildAt(0)).getText()));
+            conf.delete();
+
             // locked
             boolean[] user = { false }; int[] asked = { 0 };
             d.clips.lock.proved = () -> user[0]; d.clips.lock.ask = () -> asked[0]++; d.clips.lock.possible = () -> false;
@@ -917,12 +1174,24 @@ public class Stand extends Activity {
             d.clips.update(-1, "my secret 7788"); settle(); check("copied again it stays locked", !shown().contains("secret") && "1".equals(one("SELECT count(*) FROM clips WHERE text='my secret 7788' AND lock=1")));
             user[0] = true; tab("Locked"); settle(); press("my secret 7788", "Unlock"); check("unlocked it is with the others: " + kinds(), shown().contains("secret") && !kinds().contains("Locked"));
 
+            // the phone is locked: whoever holds it sees the keys, but nothing of the user's own
+            String name = one("SELECT ifnull(max(name), 'none') FROM clips WHERE lock=0");
+            d.clips.lock.closed = () -> true;
+            for (int n : new int[] { 0, Deck.SCAN, Deck.FIX }) { on(() -> { d.show(-1); d.show(n); return 0; }); settle(); check("page " + n + " is closed on a locked phone", there("Unlock the phone first") && !there("open 5566") && !there("my secret 7788")); }
+            picture("finds-closed");
+            d.clips.update(-1, "copied while locked"); settle(); check("also what comes in now", !there("copied while locked"));
+            on(() -> { d.show(Deck.ALL); return 0; }); settle(); check("no clips on the first page then", there("Calculator") && !there("open 5566") && !there("copied while locked"));
+            on(() -> { d.show(2); return 0; }); settle(); check("the keys are there", there("Ctrl") && !there("Unlock the phone first"));
+            check("a short word gives nothing", !"none".equals(name) && d.work.submit(() -> d.clips.named(name)).get() == null);
+            d.clips.lock.closed = () -> false;
+            on(() -> { d.show(0); return 0; }); settle(); check("unlocked all is back: " + shown(), shown().contains("copied while locked") && shown().contains("open 5566") && d.work.submit(() -> d.clips.named(name)).get() != null);
+
             // what an older version saved
-            check("the lists need no table", !one("SELECT group_concat(detail) FROM (SELECT 1)", "EXPLAIN QUERY PLAN SELECT _id, head, size, time, pin, name FROM clips WHERE lock=0 ORDER BY pin DESC, time DESC").contains("TEMP B-TREE"));
+            check("the lists need no table", !one("SELECT group_concat(detail) FROM (SELECT 1)", "EXPLAIN QUERY PLAN SELECT _id, head, size, time, pin, name FROM clips WHERE lock=0 AND off=0 ORDER BY pin DESC, time DESC").contains("TEMP B-TREE"));
             // the real one, without the finger: it may only say no or, right after the phone was unlocked, yes
             Lock real = new Lock(me.ime);
             long t = SystemClock.uptimeMillis(); boolean yes = d.work.submit(() -> real.proved.getAsBoolean()).get();
-            check("the phone's own answer: " + real.possible.getAsBoolean() + " " + yes + ", " + (SystemClock.uptimeMillis() - t) + " ms", true);
+            check("the phone's own answer: " + real.possible.getAsBoolean() + " " + real.closed.getAsBoolean() + " " + yes + ", " + (SystemClock.uptimeMillis() - t) + " ms", true);
         }
         private static EditorInfo field() { EditorInfo e = new EditorInfo(); e.inputType = android.text.InputType.TYPE_CLASS_TEXT; e.packageName = "dev.nextboard.test"; return e; }
         String one(String none, String q) throws Exception {
@@ -941,22 +1210,33 @@ public class Stand extends Activity {
             for (int i = 0; i < 100 && (me == null || !on(() -> me.deck.isShown() && me.deck.place() != null)); i++) SystemClock.sleep(50);
             android.content.ClipboardManager board = me.getSystemService(android.content.ClipboardManager.class);
             before = on(board::getPrimaryClip);
+            // what the user copies while this runs does not come into the test, and is what goes back in the end
+            java.lang.reflect.Field own = Clips.class.getDeclaredField("copied"); own.setAccessible(true);
+            android.content.ClipboardManager theirs = (android.content.ClipboardManager) Reflect.get(Clips.class, "board", me.deck.clips);
+            on(() -> {
+                theirs.removePrimaryClipChangedListener((android.content.ClipboardManager.OnPrimaryClipChangedListener) own.get(me.deck.clips));
+                board.addPrimaryClipChangedListener(() -> { android.content.ClipData x = board.getPrimaryClip(); if (x != null && !"NextBoard".contentEquals(String.valueOf(x.getDescription().getLabel()))) before = x; });
+                return 0;
+            });
             Keys.label = "NextBoard"; // the real keyboard would keep it among the user's clips
             // stand.sh ends a run after 80 seconds, then nobody would put it back
             main.postDelayed(() -> { if (before != null) board.setPrimaryClip(before); }, 72_000);
             return me.deck;
         }
 
-        /** Whatever a keyboard does, the terminal has to show what the keyboard believes, by letters, backspaces and arrows only. */
-        private void terminal(Deck deck) throws Exception {
-            dev.nextboard.test.Term.Shell shell = on(() -> new dev.nextboard.test.Term.Shell(deck));
-            // as from one app to another: what is said waits in the other one's queue, only a question waits for its answer
-            InputConnection far = new InputConnectionWrapper(shell, false) {
+        /** As from one app to another: what is said waits in the other one's queue, only a question waits for its answer. */
+        private InputConnection far(dev.nextboard.test.Term.Shell shell) {
+            return new InputConnectionWrapper(shell, false) {
                 @Override public boolean commitText(CharSequence s, int n) { return main.post(() -> shell.commitText(s, n)); }
                 @Override public boolean deleteSurroundingText(int a, int b) { return main.post(() -> shell.deleteSurroundingText(a, b)); }
                 @Override public boolean sendKeyEvent(android.view.KeyEvent e) { return main.post(() -> shell.sendKeyEvent(e)); }
                 @Override public int getCursorCapsMode(int m) { try { return android.os.Looper.getMainLooper().isCurrentThread() ? 0 : on(() -> shell.getCursorCapsMode(m)); } catch (Exception e) { throw new RuntimeException(e); } }
             };
+        }
+        /** Whatever a keyboard does, the terminal has to show what the keyboard believes, by letters, backspaces and arrows only. */
+        private void terminal(Deck deck) throws Exception {
+            dev.nextboard.test.Term.Shell shell = on(() -> new dev.nextboard.test.Term.Shell(deck));
+            InputConnection far = far(shell);
             Callable<String> has = () -> { on(() -> 0); return on(shell::toString); }; // the keys too
             Terminal.Line l = on(() -> new Terminal.Line(deck, far, () -> { }));
             java.util.function.Supplier<String> says = () -> { int[] p = l.places(); String s = l.getEditable().toString(); return s.substring(0, p[1]) + "|" + s.substring(p[1]); };

@@ -5,13 +5,13 @@
 #[allow(dead_code)]
 mod zygisk_api;
 
-use std::ffi::{c_char, c_int, c_void, CStr};
+use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::io::Read;
 use std::os::fd::{AsRawFd, FromRawFd};
 use std::os::unix::net::UnixStream;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use zygisk_api::{text, Api, AppArgs, Env, Module, Obj, Opt, Table};
 
 const APP: &str = "com.google.android.inputmethod.latin";
@@ -24,10 +24,21 @@ static DEX: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 
 #[link(name = "log")]
 extern "C" { fn __android_log_write(priority: c_int, tag: *const c_char, text: *const c_char) -> c_int; }
-fn log(s: &CStr) { unsafe { __android_log_write(6, c"nextboard".as_ptr(), s.as_ptr()) }; }
-fn log_info(s: &CStr) { unsafe { __android_log_write(4, c"nextboard".as_ptr(), s.as_ptr()) }; }
+/// [priority]: 4 is information, 6 an error.
+fn log(priority: c_int, s: String) { if let Ok(s) = CString::new(s) { unsafe { __android_log_write(priority, c"nextboard".as_ptr(), s.as_ptr()) }; } }
 
 fn unload() { if let Some(a) = API.get() { a.set_option(Opt::DlcloseModule); } }
+
+/// The panel, as the root half sends it: its size, then so many bytes. Never read to the end: ReZygisk's root process keeps a copy of the first connection
+/// after each start of the phone, so that one has no end, and Gboard was without the panel until it started again.
+fn receive(mut s: UnixStream) -> Option<Vec<u8>> {
+    let mut size = [0; 4];
+    s.read_exact(&mut size).ok()?;
+    let size = u32::from_le_bytes(size);
+    let mut dex = Vec::new();
+    s.take(size.into()).read_to_end(&mut dex).ok()?;
+    (dex.len() == size as usize).then_some(dex)
+}
 
 extern "C" fn pre_app(_: *mut c_void, args: *mut c_void) {
     let Some(api) = API.get() else { return };
@@ -37,31 +48,33 @@ extern "C" fn pre_app(_: *mut c_void, args: *mut c_void) {
             .is_some_and(|n| n == APP)
     };
     if !matched { unload(); return; }
+    let since = Instant::now();
+    let mut why = "is not there";
     let mut loaded = None;
     for attempt in 0..3 {
         let dex = (|| {
-            let mut s = api.companion()?;
+            why = "is not there";
+            let s = api.companion()?;
+            why = "did not send it all";
             s.set_read_timeout(Some(Duration::from_secs(10))).ok()?;
-            let mut all = Vec::new();
-            s.read_to_end(&mut all).ok()?;
-            // the size comes first: half a file is none
-            let (size, dex) = all.split_first_chunk::<4>()?;
-            (dex.starts_with(b"dex\n") && dex.len() == u32::from_le_bytes(*size) as usize).then(|| dex.to_vec())
+            let dex = receive(s)?;
+            why = "sent none";
+            dex.starts_with(b"dex\n").then_some(dex)
         })();
         if let Some(d) = dex { loaded = Some(d); break; }
         if attempt < 2 { std::thread::sleep(Duration::from_millis(150)); }
     }
     match loaded {
-        Some(d) => if let Ok(mut s) = DEX.lock() { *s = d },
-        None => { log(c"pre_app: companion failed to deliver deck.dex"); unload(); }
+        Some(d) => { log(4, format!("got the panel in {} ms", since.elapsed().as_millis())); if let Ok(mut s) = DEX.lock() { *s = d } }
+        None => { log(6, format!("no panel, the root half {why}, after {} ms", since.elapsed().as_millis())); unload() }
     }
 }
 
 extern "C" fn post_app(_: *mut c_void, _: *const c_void) {
     let dex = DEX.lock().map(|mut d| std::mem::take(&mut *d)).unwrap_or_default();
     if dex.is_empty() { return; }
-    if unsafe { start(ENV.load(Ordering::Relaxed) as Env, &dex) }.is_none() { log(c"the panel did not start"); }
-    else { log_info(c"zygisk: started"); }
+    if unsafe { start(ENV.load(Ordering::Relaxed) as Env, &dex) }.is_none() { log(6, "the panel did not start".into()); }
+    else { log(4, "zygisk: started".into()); }
     unload();
 }
 
@@ -121,16 +134,18 @@ unsafe extern "C" fn zygisk_module_entry(table: *mut Table, env: Env) {
 #[no_mangle]
 unsafe extern "C" fn zygisk_companion_entry(fd: c_int) {
     let s = UnixStream::from_raw_fd(fd);
-    if std::path::Path::new(DIR).join("disable").exists() { return; }
-    let Ok(dex) = std::fs::read(format!("{DIR}/deck.dex")) else { return };
+    let since = Instant::now();
+    // a size of 0 is an answer too, Gboard waits for one
+    let dex = if std::path::Path::new(DIR).join("disable").exists() { Vec::new() } else { std::fs::read(format!("{DIR}/deck.dex")).unwrap_or_default() };
     let all = [&(dex.len() as u32).to_le_bytes()[..], &dex].concat();
     let mut left = &all[..];
     // a plain write to a side that hung up would end this process
     while !left.is_empty() {
         let n = libc::send(s.as_raw_fd(), left.as_ptr().cast(), left.len(), libc::MSG_NOSIGNAL);
-        if n <= 0 { return; }
+        if n <= 0 { return log(6, format!("root half: nobody waits after {} ms", since.elapsed().as_millis())); }
         left = &left[n as usize..];
     }
+    log(4, format!("root half: sent in {} ms", since.elapsed().as_millis()));
 }
 
 /// For test/probe.sh: runs the start code in a process of its own, with the panel the variable NEXTBOARD_DEX names.
@@ -142,4 +157,32 @@ unsafe extern "C" fn JNI_OnLoad(vm: *mut *const [*const c_void; 8], _: *mut c_vo
     let dex = std::env::var("NEXTBOARD_DEX").ok().and_then(|p| std::fs::read(p).ok()).unwrap_or_default();
     println!("start code: {:?}, with half a panel: {:?}", start(env, &dex), start(env, &dex[..dex.len() / 2]));
     0x10006
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    #[test]
+    fn the_panel_comes_also_when_the_connection_never_ends() {
+        let dex: Vec<u8> = (0..600_000).map(|i| i as u8).collect();
+        let all = |size: usize| [&(size as u32).to_le_bytes()[..], &dex].concat();
+        let get = |sent: Vec<u8>, stays_open: bool| {
+            let (ours, theirs) = UnixStream::pair().unwrap();
+            ours.set_read_timeout(Some(Duration::from_millis(500))).unwrap();
+            let copy = stays_open.then(|| theirs.try_clone().unwrap());
+            let t = std::thread::spawn(move || (&theirs).write_all(&sent));
+            let (since, got) = (Instant::now(), receive(ours));
+            let _ = t.join();
+            drop(copy);
+            (got, since.elapsed() < Duration::from_millis(400))
+        };
+        assert_eq!(get(all(dex.len()), true), (Some(dex.clone()), true), "a copy stays open, like with ReZygisk");
+        assert_eq!(get(all(dex.len()), false), (Some(dex.clone()), true));
+        assert_eq!(get(vec![0; 4], true), (Some(Vec::new()), true), "switched off");
+        assert_eq!(get(all(dex.len() + 1), false).0, None, "half a file is none");
+        assert_eq!(get(all(dex.len() + 1), true).0, None);
+        assert_eq!(get(vec![1, 2], false).0, None);
+    }
 }

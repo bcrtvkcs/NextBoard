@@ -3,6 +3,9 @@
 #   get                  what is set, and which version this is
 #   open <address>       in the app for it
 #   set greek=0 clips=100 ...   all of it anew; shots=1 lets Gboard see pictures too
+#   ai <number> <address> <model> <wishes> <name> [key]   one of those Fix it can ask; "new" is one more, and it is asked from then on. Without a key the one from before stays. The keyboard seals it
+#   use <number>         Fix it asks this one
+#   drop <number>        this one goes, with its key
 #   files                the font files on the storage, "font" or "emoji" before each
 #   apps                 installed user app package names, one per line
 #   font | emoji [file]  use this one in the keyboard, or without a file the phone's; Gboard starts again
@@ -26,6 +29,11 @@ backup() {
 }
 case $1 in
 get) cat $F 2>/dev/null; for k in font emoji; do [ -f $D/nextboard.$k ] && echo "$k=$(cat $D/nextboard.$k.name)"; done
+  for f in $D/nextboard.ai.[0-9]*; do
+    [ -f $f ] || continue
+    n=${f##*.}; sed "s/^/ai.$n./" $f; { [ -f $D/nextboard.key.$n ] || [ -f $D/nextboard.key.$n.new ]; } && echo ai.$n.key=1
+  done
+  [ -f $D/nextboard.ai ] && echo "ai=$(cat $D/nextboard.ai)"
   # may it see pictures: without that there are no screenshots
   [ -n "$NEXTBOARD_DIR" ] || { dumpsys package $G 2>/dev/null | grep -qE "$P: granted=true" && echo photos=1; sed -n "/^version=/p" "${0%/*}/module.prop"; }; exit 0;;
 open) case $2 in https://*) ;; *) exit 2;; esac
@@ -38,6 +46,21 @@ apps)
   [ -n "$NEXTBOARD_DIR" ] && exit 0
   pm list packages -3 2>/dev/null | sed 's/^package://' | sort
   exit 0;;
+ai) case $3 in https://?*) ;; *) exit 2;; esac; [ -n "$4" ] || exit 2
+  N=$2; [ "$N" != new ] || { N=1; while [ -f $D/nextboard.ai.$N ]; do N=$((N+1)); done; }
+  case $N in ''|*[!0-9]*) exit 2;; esac
+  A=$D/nextboard.ai; K=$D/nextboard.key.$N
+  # a key never goes to the address of another, not for a moment
+  [ "$2" != new ] && [ -z "$7" ] || rm -f $K $K.new
+  # not echo: it would make something else of a backslash
+  printf 'name=%s\nurl=%s\nmodel=%s\nsay=%s\n' "$6" "$3" "$4" "$5" > $A.new && own $A.new && mv $A.new $A.$N || exit 1
+  [ -z "$7" ] || { printf %s "$7" > $K.open && own $K.open && mv $K.open $K.new; } || exit 1
+  [ "$2" != new ] || { echo $N > $A.new && own $A.new && mv $A.new $A; } || exit 1
+  echo $N;;
+use) A=$D/nextboard.ai; case $2 in ''|*[!0-9]*) exit 2;; esac; [ -f $A.$2 ] || exit 2
+  echo $2 > $A.new && own $A.new && mv $A.new $A || exit 1;;
+drop) case $2 in ''|*[!0-9]*) exit 2;; esac
+  rm -f $D/nextboard.ai.$2 $D/nextboard.key.$2 $D/nextboard.key.$2.new;;
 files)
   find $S -maxdepth 6 -path $S/Android -prune -o -type f \( -iname '*.ttf' -o -iname '*.otf' \) -print 2>/dev/null | head -n 200 | while read -r f; do
     # by the names of the tables in it: emoji are pictures or have colors
@@ -51,6 +74,9 @@ report) N="NextBoard report $(date '+%Y-%m-%d %H.%M').txt"; mkdir -p $S/Download
   prop() { sed -n "s/^$2=//p" $1/module.prop 2>/dev/null | head -1; }
   # its start is what goes wrong on some phones, and the log forgets it soon
   T=$(date '+%m-%d %H:%M:%S.000')
+  # started again on purpose does not count as a start that went wrong: a few reports in a row would switch us off. When we are off already, that stays to be seen
+  I="$(cat $D/nextboard.in 2>/dev/null), Gboard was $(pidof $G)"
+  W=$(cat $D/nextboard.tries 2>/dev/null); case $W in *" 3") ;; *) rm -f $D/nextboard.tries;; esac
   if [ -z "$NEXTBOARD_DIR" ]; then
     kill $(pidof $G) 2>/dev/null; i=0
     until logcat -d -T "$T" -s nextboard 2>/dev/null | grep -q 'in, build' || [ $i -ge 16 ]; do i=$((i+1)); sleep 0.5; done
@@ -62,8 +88,9 @@ report) N="NextBoard report $(date '+%Y-%m-%d %H.%M').txt"; mkdir -p $S/Download
     echo "keyboard: $(settings get secure default_input_method 2>/dev/null)"
     echo "root:$(for r in ksu ap magisk; do [ -e /data/adb/$r ] && echo " $r"; done | tr -d '\n')"
     echo "Zygisk modules:"; for m in /data/adb/modules/*; do { [ -d $m/zygisk ] || case $m in *zygisk*|*rezygisk*|*neozygisk*) true;; *) false;; esac; } && echo "  $(prop $m name) $(prop $m version)$([ -e $m/disable ] && echo ', off')"; done
-    echo; echo "in Gboard's folder:"; (cd $D && ls -l 2>/dev/null | awk '/ nextboard/{print "  " $1, $5, $NF}'); [ -f $D/nextboard.tries ] && echo "  tries: $(cat $D/nextboard.tries)"
+    echo; echo "in Gboard's folder:"; (cd $D && ls -l 2>/dev/null | awk '/ nextboard/{print "  " $1, $5, $NF}'); [ -z "$W" ] || echo "  tries: $W"
     ls -l ${D%/files}/databases/nextboard.db 2>/dev/null | awk '{print "  " $1, $5, "nextboard.db"}'
+    echo; echo "start:"; sed 's/^/  /' $X/start.txt; echo "  in: $I"
     echo; echo "settings:"; tr '\n' ' ' < $F 2>/dev/null; echo
     echo; echo "log:"; logcat -d -v time -s nextboard zygiskd 2>/dev/null | grep -v '^-----' | tail -n 150
     # what a crash says may have a piece of a text in it, so only its kind and where it was

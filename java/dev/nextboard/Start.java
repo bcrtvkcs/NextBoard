@@ -89,7 +89,22 @@ public final class Start {
             app = (Application) at.getDeclaredMethod("currentApplication").invoke(null);
         }
         final Application host = app;
-        waitForUnlock(host);
+        // Android may start the keyboard before the first unlock after a restart of the phone. Its folder is closed until then, with the fonts, clips and settings,
+        // and that same process lives on after it: it has to start once more, now with all of it
+        UserManager user = host.getSystemService(UserManager.class);
+        if (user != null && !user.isUserUnlocked()) {
+            Log.i(TAG, "the phone is locked, waits");
+            waitForUnlock(host);
+            Log.i(TAG, "unlocked, once more");
+            Process.killProcess(Process.myPid());
+            return;
+        }
+        try {
+            File dir = host.getFilesDir();
+            dir.mkdirs();
+            // for module/service.sh: a keyboard that is not named here started without us
+            Files.write(new File(dir, "nextboard.in").toPath(), (Process.myPid() + " " + android.provider.Settings.Global.getString(host.getContentResolver(), android.provider.Settings.Global.BOOT_COUNT)).getBytes());
+        } catch (Throwable e) { Log.w(TAG, "in", e); }
         Handler main = new Handler(Looper.getMainLooper());
         waitForMainIdle(main);
         // Let other Zygisk/Xposed modules (KeyFlux, GlassLayer, NexFusion, etc.) finish setup first.
@@ -99,7 +114,7 @@ public final class Start {
         File tries = null;
         int n = 0;
         try {
-            File dir = app.getFilesDir();
+            File dir = host.getFilesDir();
             dir.mkdirs();
             tries = new File(dir, "nextboard.tries");
             String[] was = tries.exists() ? new String(Files.readAllBytes(tries.toPath())).split(" ") : new String[0];

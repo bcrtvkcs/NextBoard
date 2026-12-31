@@ -89,6 +89,7 @@ That did not work | Ça n'a pas marché
 There is no picture of the app before. It was closed, or it allows none | Aucune image de l'appli d'avant. Elle a été fermée ou ne le permet pas
 No code and no text found. In pictures only Latin letters can be read | Ni code ni texte trouvé. Dans les images, seules les lettres latines sont lues
 Tap to write | Touchez pour écrire
+Copied | Copié
 Code | Code
 Recent | Récents
 Type a name, like heart or arrow | Tapez un nom anglais, comme heart ou arrow
@@ -140,7 +141,6 @@ Always | Toujours
 7 days | 7 jours
 30 days | 30 jours
 Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | Les plus anciens auront disparu à la prochaine ouverture. Les épinglés, les verrouillés et ceux qui ont un mot court restent toujours.
-Screenshots | Captures d'écran
 Keep screenshots too | Garder aussi les captures d'écran
 Each new one, right away. Gboard needs to see your pictures for it | Chaque nouvelle, tout de suite. Pour cela, Gboard doit voir vos images
 When you tap a clip | Quand vous touchez un texte
@@ -209,9 +209,73 @@ What is new | Nouveautés
 Source | Code source
 Free and open source | Gratuit et open source
 Report a problem | Signaler un problème
-Write a report under Backup first, and add it | Écrivez d'abord un rapport dans Sauvegarde et joignez-le
+On GitHub. Add the file to it | Sur GitHub. Joignez-y le fichier
+Deleted. Short words are kept | Supprimé. Les mots courts restent
+Remove doubles | Retirer les doublons
+When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay | Quand deux clips ne diffèrent que par des espaces ou des lignes vides, le plus ancien part. Les clips épinglés, verrouillés ou avec un mot court restent
+Dates and times in another language | Dates et heures dans une autre langue
+Off | Non
+Auto | Auto
+Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one. | Tapez 30 Dec 2026 ou 5:30 PM : cela apparaît au-dessus des lettres dans l’autre langue de votre clavier, la date aussi dans son calendrier. Touchez pour l’écrire. Si une langue est choisie ici, ce sera toujours celle-là.
+No internet | Pas d'internet
+Too long for the AI. Select a part of it | Trop long pour l'IA. Sélectionnez une partie
+The AI does not answer. Try again later | L'IA ne répond pas. Réessayez plus tard
+The key is not accepted | La clé n'est pas acceptée
+Not found. Check the address and the model in the settings | Introuvable. Vérifiez l'adresse et le modèle dans les réglages
+The AI says: %s | L'IA dit : %s
+The limit of this model is reached. Try again later, or choose another one in the settings | La limite de ce modèle est atteinte. Réessayez plus tard ou choisissez-en un autre dans les réglages
+Not used: the AI wrote something else. Try again | Non utilisé : l'IA a écrit autre chose. Réessayez
+Paste tidy | Coller au propre
+Fix it | Corriger le texte
+Original | Original
+One version back | Une version en arrière
+One version on | Une version en avant
+Spaces and lines | Espaces et lignes
+Mistakes only | Seulement les fautes
+Clearer, ready to send | Plus clair, prêt à envoyer
+Yours | Le vôtre
+Tidy | Ranger
+Fix | Corriger
+Cleaner | Plus clair
+Stop | Arrêter
+The AI is writing… | L'IA écrit…
+The AI is busy. Trying again… | L'IA est occupée. Nouvel essai…
+The whole text, or what you selected | Tout le texte, ou votre sélection
+This does not work in this field | Cela ne marche pas dans ce champ
+Nothing written here yet | Rien n'est encore écrit ici
+Nothing to tidy here | Rien à ranger ici
+In private mode nothing is sent | En mode privé, rien n'est envoyé
+Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing | Corriger et Plus clair ont besoin d'une IA et de sa clé. Ajoutez-la dans votre appli root : NextBoard, Frappe
+It was fine already | C'était déjà bon
+Look again: %s is missing | Vérifiez : il manque %s
+Your text changed meanwhile. The answer is the last version | Votre texte a changé entre-temps. La réponse est la dernière version
+A page in the keyboard that puts your text right. Tidy only takes out stray spaces and broken lines and needs nothing. Fix and Cleaner ask an AI, with a key of your own. | Une page du clavier qui remet votre texte en ordre. Ranger enlève seulement les espaces en trop et les lignes coupées, sans rien demander. Corriger et Plus clair interrogent une IA, avec votre propre clé.
+Other | Autre
+Key | Clé
+Address | Adresse
+Model | Modèle
+Your wishes, if you have any | Vos souhaits, si vous en avez
+For example: keep my style, not too formal | Par exemple : gardez mon style, pas trop formel
+Free models there may learn from what you send. | Les modèles gratuits y apprennent peut-être de ce que vous envoyez.
+Get a key | Obtenir une clé
+Add an AI | Ajouter une IA
+Groq, Gemini, OpenRouter, OpenAI, Claude, or any other by its address | Groq, Gemini, OpenRouter, OpenAI, Claude ou toute autre par son adresse
+Edit %s | Modifier %s
+Name | Nom
+Remove | Retirer
+Tap again to remove | Touchez encore pour retirer
+It needs a key and a model | Il faut une clé et un modèle
+Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Votre texte va à cette adresse et nulle part ailleurs, seulement quand vous touchez Corriger ou Plus clair. Jamais depuis un champ de mot de passe ni en mode privé. La clé reste sur ce téléphone et n'est dans aucune sauvegarde.
+Saved. Type a new one to change it | Enregistrée. Saisissez-en une nouvelle pour la changer
+The address has to begin with https:// | L'adresse doit commencer par https://
+Saved | Enregistré
+Refused. Maybe this AI is not offered in your country | Refusé. Cette IA n'est peut-être pas proposée dans votre pays
+Your last clip | Votre dernière copie
+Your last clip. For what you type here, turn on suggestions in Termux in the settings | Votre dernière copie. Pour ce que vous tapez ici, activez les suggestions dans Termux dans les réglages
+One word alone is not sent from a terminal, it could be a password | Un mot seul n'est pas envoyé depuis un terminal, ce pourrait être un mot de passe
+Pasted. Empty the line yourself before you paste another version | Collé. Videz la ligne vous-même avant de coller une autre version
+Unlock the phone first | Déverrouillez d'abord le téléphone
 Spacebar cursor control | Curseur via la barre espace
-Off | Désactivé
 Use Gboard's own spacebar cursor | Utiliser le curseur de barre espace de Gboard
 In terminals and remote apps | Dans les terminaux et apps distantes
 Slide left or right on Space to move the cursor endlessly past what you just typed | Glissez à gauche ou à droite sur Espace pour déplacer le curseur sans limite au-delà du texte saisi
@@ -234,7 +298,6 @@ Opens the PC keys page when the keyboard appears there. Tap ABC to switch to let
 Apps for PC keys | Apps pour les touches PC
 Choose apps from your device or add a package name / prefix* (such as com.limelight*) | Choisissez des apps sur votre appareil ou ajoutez un nom de paquet / préfixe* (comme com.limelight*)
 No extra apps added yet. | Aucune app supplémentaire ajoutée.
-Remove | Retirer
 No apps selected yet. | Aucune app sélectionnée.
 No matching apps. | Aucune app correspondante.
 Open this page from your root app to load installed apps. | Ouvrez cette page depuis votre app root pour charger les apps installées.

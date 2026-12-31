@@ -89,6 +89,7 @@ That did not work | Não deu certo
 There is no picture of the app before. It was closed, or it allows none | Não há imagem do app anterior. Ele foi fechado ou não permite
 No code and no text found. In pictures only Latin letters can be read | Nenhum código e nenhum texto. Nas imagens só se leem letras latinas
 Tap to write | Toque para escrever
+Copied | Copiado
 Code | Código
 Recent | Recentes
 Type a name, like heart or arrow | Digite um nome em inglês, como heart ou arrow
@@ -140,7 +141,6 @@ Always | Sempre
 7 days | 7 dias
 30 days | 30 dias
 Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | Os mais antigos somem na próxima vez que você abrir os copiados. Os fixados, os trancados e os que têm palavra curta ficam sempre.
-Screenshots | Capturas de tela
 Keep screenshots too | Guardar também as capturas
 Each new one, right away. Gboard needs to see your pictures for it | Cada uma nova, na hora. Para isso o Gboard precisa ver suas imagens
 When you tap a clip | Quando você toca em um texto
@@ -209,9 +209,73 @@ What is new | Novidades
 Source | Código-fonte
 Free and open source | Gratuito e de código aberto
 Report a problem | Relatar um problema
-Write a report under Backup first, and add it | Primeiro escreva um relatório em Backup e anexe
+On GitHub. Add the file to it | No GitHub. Anexe o arquivo
+Deleted. Short words are kept | Apagado. As palavras curtas ficam
+Remove doubles | Remover repetidos
+When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay | Quando dois clipes só diferem em espaços ou linhas vazias, o mais antigo sai. Os fixados, os bloqueados e os que têm palavra curta ficam
+Dates and times in another language | Datas e horas em outro idioma
+Off | Não
+Auto | Auto
+Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one. | Digite 30 Dec 2026 ou 5:30 PM e aparece acima das letras no outro idioma do seu teclado, a data também no calendário dele. Toque para escrever. Com um idioma escolhido aqui, é sempre esse.
+No internet | Sem internet
+Too long for the AI. Select a part of it | Longo demais para a IA. Selecione uma parte
+The AI does not answer. Try again later | A IA não responde. Tente mais tarde
+The key is not accepted | A chave não foi aceita
+Not found. Check the address and the model in the settings | Não encontrado. Confira o endereço e o modelo nas configurações
+The AI says: %s | A IA diz: %s
+The limit of this model is reached. Try again later, or choose another one in the settings | O limite deste modelo acabou. Tente mais tarde ou escolha outro nas configurações
+Not used: the AI wrote something else. Try again | Não usado: a IA escreveu outra coisa. Tente de novo
+Paste tidy | Colar arrumado
+Fix it | Corrigir texto
+Original | Original
+One version back | Uma versão atrás
+One version on | Uma versão à frente
+Spaces and lines | Espaços e linhas
+Mistakes only | Só os erros
+Clearer, ready to send | Mais claro, pronto para enviar
+Yours | Seu
+Tidy | Arrumar
+Fix | Corrigir
+Cleaner | Mais claro
+Stop | Parar
+The AI is writing… | A IA está escrevendo…
+The AI is busy. Trying again… | A IA está ocupada. Tentando de novo…
+The whole text, or what you selected | O texto todo, ou o que você selecionou
+This does not work in this field | Isso não funciona neste campo
+Nothing written here yet | Ainda não há nada escrito aqui
+Nothing to tidy here | Nada para arrumar aqui
+In private mode nothing is sent | No modo privado nada é enviado
+Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing | Corrigir e Mais claro precisam de uma IA e da chave dela. Adicione no seu app de root: NextBoard, Digitação
+It was fine already | Já estava certo
+Look again: %s is missing | Veja de novo: falta %s
+Your text changed meanwhile. The answer is the last version | Seu texto mudou enquanto isso. A resposta é a última versão
+A page in the keyboard that puts your text right. Tidy only takes out stray spaces and broken lines and needs nothing. Fix and Cleaner ask an AI, with a key of your own. | Uma página do teclado que acerta o seu texto. Arrumar só tira espaços sobrando e linhas quebradas e não precisa de nada. Corrigir e Mais claro perguntam a uma IA, com uma chave sua.
+Other | Outro
+Key | Chave
+Address | Endereço
+Model | Modelo
+Your wishes, if you have any | Seus desejos, se tiver algum
+For example: keep my style, not too formal | Por exemplo: mantenha meu estilo, nada muito formal
+Free models there may learn from what you send. | Os modelos grátis de lá podem aprender com o que você envia.
+Get a key | Pegar uma chave
+Add an AI | Adicionar uma IA
+Groq, Gemini, OpenRouter, OpenAI, Claude, or any other by its address | Groq, Gemini, OpenRouter, OpenAI, Claude ou qualquer outra pelo endereço
+Edit %s | Editar %s
+Name | Nome
+Remove | Remover
+Tap again to remove | Toque de novo para remover
+It needs a key and a model | Precisa de uma chave e de um modelo
+Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Seu texto vai para este endereço e para nenhum outro lugar, só quando você toca em Corrigir ou Mais claro. Nunca de campos de senha nem no modo privado. A chave fica neste telefone e não entra em nenhum backup.
+Saved. Type a new one to change it | Salva. Digite uma nova para trocar
+The address has to begin with https:// | O endereço precisa começar com https://
+Saved | Salvo
+Refused. Maybe this AI is not offered in your country | Recusado. Talvez esta IA não seja oferecida no seu país
+Your last clip | Seu último copiado
+Your last clip. For what you type here, turn on suggestions in Termux in the settings | Seu último copiado. Para o que você digita aqui, ligue as sugestões no Termux nas configurações
+One word alone is not sent from a terminal, it could be a password | Uma palavra sozinha não é enviada de um terminal, pode ser uma senha
+Pasted. Empty the line yourself before you paste another version | Colado. Esvazie a linha antes de colar outra versão
+Unlock the phone first | Desbloqueie primeiro o telefone
 Spacebar cursor control | Controle do cursor pela barra de espaço
-Off | Desativado
 Use Gboard's own spacebar cursor | Usar o cursor da barra de espaço do próprio Gboard
 In terminals and remote apps | Em terminais e apps remotos
 Slide left or right on Space to move the cursor endlessly past what you just typed | Deslize para a esquerda ou direita no Espaço para mover o cursor sem limite além do que acabou de digitar
@@ -234,7 +298,6 @@ Opens the PC keys page when the keyboard appears there. Tap ABC to switch to let
 Apps for PC keys | Apps para teclas de PC
 Choose apps from your device or add a package name / prefix* (such as com.limelight*) | Escolha apps do dispositivo ou adicione um nome de pacote / prefixo* (como com.limelight*)
 No extra apps added yet. | Nenhum app extra adicionado.
-Remove | Remover
 No apps selected yet. | Nenhum app selecionado.
 No matching apps. | Nenhum app correspondente.
 Open this page from your root app to load installed apps. | Abra esta página pelo seu app root para carregar os apps instalados.

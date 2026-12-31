@@ -89,6 +89,7 @@ That did not work | Не получилось
 There is no picture of the app before. It was closed, or it allows none | Нет снимка прошлого приложения. Оно закрыто или запрещает снимки
 No code and no text found. In pictures only Latin letters can be read | Ни кода, ни текста. На картинках читаются только латинские буквы
 Tap to write | Нажмите, чтобы написать
+Copied | Скопировано
 Code | Код
 Recent | Недавние
 Type a name, like heart or arrow | Введите название по-английски, например heart или arrow
@@ -140,7 +141,6 @@ Always | Всегда
 7 days | 7 дней
 30 days | 30 дней
 Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | Более старые исчезнут, когда вы снова откроете буфер. Закреплённые, запертые и записи с коротким словом остаются всегда.
-Screenshots | Снимки экрана
 Keep screenshots too | Хранить и снимки экрана
 Each new one, right away. Gboard needs to see your pictures for it | Каждый новый, сразу. Для этого Gboard должен видеть ваши картинки
 When you tap a clip | Когда вы нажимаете на запись
@@ -209,9 +209,73 @@ What is new | Что нового
 Source | Исходный код
 Free and open source | Бесплатно и с открытым кодом
 Report a problem | Сообщить о проблеме
-Write a report under Backup first, and add it | Сначала запишите отчёт в разделе «Копия» и приложите его
+On GitHub. Add the file to it | На GitHub. Приложите файл
+Deleted. Short words are kept | Удалено. Короткие слова остаются
+Remove doubles | Убирать повторы
+When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay | Если два клипа отличаются только пробелами или пустыми строками, старый удаляется. Закреплённые, закрытые и с коротким словом остаются
+Dates and times in another language | Дата и время на другом языке
+Off | Выкл.
+Auto | Авто
+Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one. | Наберите 30 Dec 2026 или 5:30 PM, и над буквами появится то же на другом языке вашей клавиатуры, дата и по его календарю. Нажмите, чтобы вставить. Если язык выбран здесь, это всегда он.
+No internet | Нет интернета
+Too long for the AI. Select a part of it | Слишком длинно для ИИ. Выделите часть
+The AI does not answer. Try again later | ИИ не отвечает. Попробуйте позже
+The key is not accepted | Ключ не принят
+Not found. Check the address and the model in the settings | Не найдено. Проверьте адрес и модель в настройках
+The AI says: %s | ИИ отвечает: %s
+The limit of this model is reached. Try again later, or choose another one in the settings | Лимит этой модели исчерпан. Попробуйте позже или выберите другую в настройках
+Not used: the AI wrote something else. Try again | Не использовано: ИИ написал что-то другое. Попробуйте ещё раз
+Paste tidy | Вставить чисто
+Fix it | Исправление
+Original | Оригинал
+One version back | На версию назад
+One version on | На версию вперёд
+Spaces and lines | Пробелы и строки
+Mistakes only | Только ошибки
+Clearer, ready to send | Яснее, готово к отправке
+Yours | Ваш
+Tidy | Причесать
+Fix | Исправить
+Cleaner | Яснее
+Stop | Стоп
+The AI is writing… | ИИ пишет…
+The AI is busy. Trying again… | ИИ занят. Пробуем снова…
+The whole text, or what you selected | Весь текст или то, что выделено
+This does not work in this field | В этом поле не работает
+Nothing written here yet | Здесь ещё ничего не написано
+Nothing to tidy here | Здесь нечего причёсывать
+In private mode nothing is sent | В приватном режиме ничего не отправляется
+Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing | Для «Исправить» и «Яснее» нужен ИИ и его ключ. Добавьте его в root-приложении: NextBoard, «Набор»
+It was fine already | Всё и так было верно
+Look again: %s is missing | Проверьте: не хватает %s
+Your text changed meanwhile. The answer is the last version | Текст за это время изменился. Ответ стал последней версией
+A page in the keyboard that puts your text right. Tidy only takes out stray spaces and broken lines and needs nothing. Fix and Cleaner ask an AI, with a key of your own. | Страница клавиатуры, которая приводит текст в порядок. «Причесать» только убирает лишние пробелы и разорванные строки, и для этого ничего не нужно. «Исправить» и «Яснее» спрашивают ИИ с вашим ключом.
+Other | Другой
+Key | Ключ
+Address | Адрес
+Model | Модель
+Your wishes, if you have any | Ваши пожелания, если есть
+For example: keep my style, not too formal | Например: сохраняй мой стиль, не слишком официально
+Free models there may learn from what you send. | Бесплатные модели там могут учиться на том, что вы отправляете.
+Get a key | Получить ключ
+Add an AI | Добавить ИИ
+Groq, Gemini, OpenRouter, OpenAI, Claude, or any other by its address | Groq, Gemini, OpenRouter, OpenAI, Claude или любой другой по адресу
+Edit %s | Изменить %s
+Name | Имя
+Remove | Удалить
+Tap again to remove | Нажмите ещё раз, чтобы удалить
+It needs a key and a model | Нужны ключ и модель
+Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Текст уходит только по этому адресу и только когда вы нажимаете «Исправить» или «Яснее». Никогда из полей пароля и в приватном режиме. Ключ остаётся на этом телефоне и не попадает в резервные копии.
+Saved. Type a new one to change it | Сохранён. Введите новый, чтобы заменить
+The address has to begin with https:// | Адрес должен начинаться с https://
+Saved | Сохранено
+Refused. Maybe this AI is not offered in your country | Отказано. Возможно, этот ИИ недоступен в вашей стране
+Your last clip | Последнее скопированное
+Your last clip. For what you type here, turn on suggestions in Termux in the settings | Последнее скопированное. Чтобы исправлять то, что вы здесь набираете, включите подсказки в Termux в настройках
+One word alone is not sent from a terminal, it could be a password | Одно слово из терминала не отправляется, это может быть пароль
+Pasted. Empty the line yourself before you paste another version | Вставлено. Очистите строку сами, прежде чем вставлять другую версию
+Unlock the phone first | Сначала разблокируйте телефон
 Spacebar cursor control | Управление курсором по пробелу
-Off | Выкл
 Use Gboard's own spacebar cursor | Использовать встроенный курсор по пробелу Gboard
 In terminals and remote apps | В терминалах и приложениях удалённого доступа
 Slide left or right on Space to move the cursor endlessly past what you just typed | Проведите влево или вправо по пробелу, чтобы без ограничений перемещать курсор за пределы набранного
@@ -234,7 +298,6 @@ Opens the PC keys page when the keyboard appears there. Tap ABC to switch to let
 Apps for PC keys | Приложения для клавиш ПК
 Choose apps from your device or add a package name / prefix* (such as com.limelight*) | Выберите приложения на устройстве или добавьте имя пакета / префикс* (например, com.limelight*)
 No extra apps added yet. | Дополнительные приложения ещё не добавлены.
-Remove | Удалить
 No apps selected yet. | Приложения ещё не выбраны.
 No matching apps. | Подходящих приложений нет.
 Open this page from your root app to load installed apps. | Откройте эту страницу из root-приложения, чтобы загрузить установленные приложения.

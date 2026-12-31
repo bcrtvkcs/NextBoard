@@ -89,6 +89,7 @@ That did not work | Das hat nicht geklappt
 There is no picture of the app before. It was closed, or it allows none | Kein Bild der letzten App. Sie wurde geschlossen oder erlaubt keins
 No code and no text found. In pictures only Latin letters can be read | Kein Code und kein Text gefunden. In Bildern lassen sich nur lateinische Buchstaben lesen
 Tap to write | Zum Schreiben antippen
+Copied | Kopiert
 Code | Code
 Recent | Zuletzt
 Type a name, like heart or arrow | Tippe einen englischen Namen, etwa heart oder arrow
@@ -140,7 +141,6 @@ Always | Immer
 7 days | 7 Tage
 30 days | 30 Tage
 Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | Ältere sind weg, wenn du die Clips das nächste Mal öffnest. Angeheftete, gesperrte und solche mit Kurzwort bleiben immer.
-Screenshots | Screenshots
 Keep screenshots too | Auch Screenshots behalten
 Each new one, right away. Gboard needs to see your pictures for it | Jeden neuen, sofort. Dafür muss Gboard deine Bilder sehen dürfen
 When you tap a clip | Wenn du auf einen Clip tippst
@@ -209,9 +209,73 @@ What is new | Was neu ist
 Source | Quellcode
 Free and open source | Kostenlos und quelloffen
 Report a problem | Problem melden
-Write a report under Backup first, and add it | Zuerst unter Sicherung einen Bericht schreiben und anhängen
-Spacebar cursor control | Cursorsteuerung per Leertaste
+On GitHub. Add the file to it | Auf GitHub. Häng die Datei an
+Deleted. Short words are kept | Gelöscht. Kurzwörter bleiben
+Remove doubles | Doppelte entfernen
+When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay | Unterscheiden sich zwei Clips nur in Leerzeichen oder leeren Zeilen, geht der ältere. Angeheftete, gesperrte und solche mit Kurzwort bleiben
+Dates and times in another language | Datum und Uhrzeit in anderer Sprache
 Off | Aus
+Auto | Auto
+Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one. | Tippe 30 Dec 2026 oder 5:30 PM, und es steht über den Buchstaben in der anderen Sprache deiner Tastatur, ein Datum auch in deren Kalender. Tippe darauf, um es zu schreiben. Ist hier eine Sprache gewählt, ist es immer diese.
+No internet | Kein Internet
+Too long for the AI. Select a part of it | Zu lang für die KI. Wähle einen Teil aus
+The AI does not answer. Try again later | Die KI antwortet nicht. Versuche es später noch einmal
+The key is not accepted | Der Schlüssel wird nicht angenommen
+Not found. Check the address and the model in the settings | Nicht gefunden. Prüfe Adresse und Modell in den Einstellungen
+The AI says: %s | Die KI sagt: %s
+The limit of this model is reached. Try again later, or choose another one in the settings | Das Limit dieses Modells ist erreicht. Versuche es später noch einmal oder wähle in den Einstellungen ein anderes
+Not used: the AI wrote something else. Try again | Nicht verwendet: Die KI hat etwas anderes geschrieben. Versuche es noch einmal
+Paste tidy | Aufgeräumt einfügen
+Fix it | Korrigieren
+Original | Original
+One version back | Eine Version zurück
+One version on | Eine Version vor
+Spaces and lines | Leerzeichen und Zeilen
+Mistakes only | Nur Fehler
+Clearer, ready to send | Klarer, fertig zum Senden
+Yours | Deine
+Tidy | Aufräumen
+Fix | Korrektur
+Cleaner | Klarer
+Stop | Stopp
+The AI is writing… | Die KI schreibt…
+The AI is busy. Trying again… | Die KI ist ausgelastet. Neuer Versuch…
+The whole text, or what you selected | Der ganze Text oder deine Auswahl
+This does not work in this field | Das geht in diesem Feld nicht
+Nothing written here yet | Hier steht noch nichts
+Nothing to tidy here | Hier gibt es nichts aufzuräumen
+In private mode nothing is sent | Im privaten Modus wird nichts gesendet
+Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing | Korrektur und Klarer brauchen eine KI und ihren Schlüssel. Füge sie in deiner Root-App hinzu: NextBoard, Tippen
+It was fine already | Es war schon in Ordnung
+Look again: %s is missing | Sieh noch einmal nach: %s fehlt
+Your text changed meanwhile. The answer is the last version | Dein Text hat sich inzwischen geändert. Die Antwort ist die letzte Version
+A page in the keyboard that puts your text right. Tidy only takes out stray spaces and broken lines and needs nothing. Fix and Cleaner ask an AI, with a key of your own. | Eine Seite in der Tastatur, die deinen Text in Ordnung bringt. Aufräumen entfernt nur überflüssige Leerzeichen und kaputte Zeilen und braucht nichts. Korrektur und Klarer fragen eine KI, mit deinem eigenen Schlüssel.
+Other | Andere
+Key | Schlüssel
+Address | Adresse
+Model | Modell
+Your wishes, if you have any | Deine Wünsche, wenn du welche hast
+For example: keep my style, not too formal | Zum Beispiel: Behalte meinen Stil, nicht zu förmlich
+Free models there may learn from what you send. | Kostenlose Modelle dort lernen vielleicht aus dem, was du sendest.
+Get a key | Schlüssel holen
+Add an AI | KI hinzufügen
+Groq, Gemini, OpenRouter, OpenAI, Claude, or any other by its address | Groq, Gemini, OpenRouter, OpenAI, Claude oder jede andere über ihre Adresse
+Edit %s | %s bearbeiten
+Name | Name
+Remove | Entfernen
+Tap again to remove | Zum Entfernen nochmal tippen
+It needs a key and a model | Schlüssel und Modell fehlen noch
+Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | Dein Text geht an diese Adresse und sonst nirgendwohin, nur wenn du auf Korrektur oder Klarer tippst. Nie aus Passwortfeldern oder im privaten Modus. Der Schlüssel bleibt auf diesem Handy und ist in keiner Sicherung.
+Saved. Type a new one to change it | Gespeichert. Tippe einen neuen ein, um ihn zu ändern
+The address has to begin with https:// | Die Adresse muss mit https:// beginnen
+Saved | Gespeichert
+Refused. Maybe this AI is not offered in your country | Abgelehnt. Vielleicht gibt es diese KI in deinem Land nicht
+Your last clip | Dein letzter Clip
+Your last clip. For what you type here, turn on suggestions in Termux in the settings | Dein letzter Clip. Für das, was du hier tippst, schalte in den Einstellungen die Vorschläge in Termux ein
+One word alone is not sent from a terminal, it could be a password | Ein einzelnes Wort wird aus einem Terminal nicht gesendet, es könnte ein Passwort sein
+Pasted. Empty the line yourself before you paste another version | Eingefügt. Leere die Zeile selbst, bevor du eine andere Version einfügst
+Unlock the phone first | Entsperre zuerst das Handy
+Spacebar cursor control | Cursorsteuerung per Leertaste
 Use Gboard's own spacebar cursor | Gboards eigene Leertasten-Cursorsteuerung verwenden
 In terminals and remote apps | In Terminals und Remote-Apps
 Slide left or right on Space to move the cursor endlessly past what you just typed | Auf der Leertaste nach links oder rechts wischen, um den Cursor endlos über das eben Getippte hinaus zu bewegen
@@ -234,7 +298,6 @@ Opens the PC keys page when the keyboard appears there. Tap ABC to switch to let
 Apps for PC keys | Apps für PC-Tasten
 Choose apps from your device or add a package name / prefix* (such as com.limelight*) | Apps vom Gerät wählen oder Paketname / Präfix* (wie com.limelight*) hinzufügen
 No extra apps added yet. | Noch keine weiteren Apps hinzugefügt.
-Remove | Entfernen
 No apps selected yet. | Noch keine Apps ausgewählt.
 No matching apps. | Keine passenden Apps.
 Open this page from your root app to load installed apps. | Öffne diese Seite aus deiner Root-App, um installierte Apps zu laden.

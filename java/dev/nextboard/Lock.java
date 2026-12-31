@@ -29,6 +29,8 @@ final class Lock {
     private KeyguardManager guard() { return ime.getSystemService(KeyguardManager.class); }
     /** Without a PIN, pattern or password on the phone there is nothing to ask for. */
     BooleanSupplier possible = () -> guard().isDeviceSecure();
+    /** The phone is locked now: whoever holds it sees no clips, like Android's own clipboard then. Not true on a phone without a PIN. */
+    BooleanSupplier closed = () -> guard().isDeviceLocked();
     /** Was it the user, just now? Not on the main thread. The test has answers of its own. */
     BooleanSupplier proved = this::isProved;
     private boolean isProved() {

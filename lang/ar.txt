@@ -89,6 +89,7 @@ That did not work | لم ينجح ذلك
 There is no picture of the app before. It was closed, or it allows none | لا صورة للتطبيق السابق. إما أنه أُغلق أو أنه لا يسمح بذلك
 No code and no text found. In pictures only Latin letters can be read | لم يُعثر على رمز ولا نص. في الصور تُقرأ الحروف اللاتينية فقط
 Tap to write | اضغط للكتابة
+Copied | تم النسخ
 Code | رمز
 Recent | الأخيرة
 Type a name, like heart or arrow | اكتب اسمًا بالإنجليزية، مثل heart أو arrow
@@ -140,7 +141,6 @@ Always | دائمًا
 7 days | 7 أيام
 30 days | 30 يومًا
 Older ones are gone the next time you open the clipboard. Pinned and locked clips and those with a short word always stay. | الأقدم من ذلك تُحذف عند فتح الحافظة في المرة التالية. المقاطع المثبّتة والمقفلة والتي لها كلمة مختصرة تبقى دائمًا.
-Screenshots | لقطات الشاشة
 Keep screenshots too | احفظ لقطات الشاشة أيضًا
 Each new one, right away. Gboard needs to see your pictures for it | كل لقطة جديدة فورًا. يحتاج Gboard إلى رؤية صورك لذلك
 When you tap a clip | عند الضغط على مقطع
@@ -209,9 +209,73 @@ What is new | الجديد
 Source | الكود المصدري
 Free and open source | مجاني ومفتوح المصدر
 Report a problem | الإبلاغ عن مشكلة
-Write a report under Backup first, and add it | اكتب أولًا تقريرًا في صفحة «احتياطي» وأرفقه
+On GitHub. Add the file to it | على GitHub. أرفق الملف
+Deleted. Short words are kept | تم الحذف. الكلمات المختصرة باقية
+Remove doubles | حذف المكرر
+When two clips differ only in spaces or empty lines, the older one goes. Pinned, locked and short word clips stay | عندما لا يختلف نصان إلا بالمسافات أو الأسطر الفارغة يُحذف الأقدم. تبقى المثبتة والمقفلة وذات الكلمة المختصرة
+Dates and times in another language | التاريخ والوقت بلغة أخرى
+Off | إيقاف
+Auto | تلقائي
+Type 30 Dec 2026 or 5:30 PM, and it stands above the letters in the other language of your keyboard, a date in its calendar too. Tap to write it. With a language chosen here it is always that one. | اكتب 30 Dec 2026 أو 5:30 PM ليظهر فوق الحروف باللغة الأخرى في لوحة مفاتيحك، والتاريخ بتقويمها أيضًا. اضغط لكتابته. إذا اخترت لغة هنا فستكون هي دائمًا.
+No internet | لا يوجد إنترنت
+Too long for the AI. Select a part of it | طويل جدًا على الذكاء الاصطناعي. حدّد جزءًا منه
+The AI does not answer. Try again later | الذكاء الاصطناعي لا يجيب. حاول لاحقًا
+The key is not accepted | المفتاح غير مقبول
+Not found. Check the address and the model in the settings | غير موجود. تحقّق من العنوان والنموذج في الإعدادات
+The AI says: %s | يقول الذكاء الاصطناعي: %s
+The limit of this model is reached. Try again later, or choose another one in the settings | انتهى حد هذا النموذج. حاول لاحقًا، أو اختر نموذجًا آخر في الإعدادات
+Not used: the AI wrote something else. Try again | لم يُستخدم: كتب الذكاء الاصطناعي شيئًا آخر. حاول مرة أخرى
+Paste tidy | لصق مرتّب
+Fix it | تصحيح النص
+Original | الأصل
+One version back | نسخة إلى الوراء
+One version on | نسخة إلى الأمام
+Spaces and lines | المسافات والأسطر
+Mistakes only | الأخطاء فقط
+Clearer, ready to send | أوضح وجاهز للإرسال
+Yours | نصك
+Tidy | ترتيب
+Fix | تصحيح
+Cleaner | أوضح
+Stop | إيقاف
+The AI is writing… | الذكاء الاصطناعي يكتب…
+The AI is busy. Trying again… | الذكاء الاصطناعي مشغول. جارٍ إعادة المحاولة…
+The whole text, or what you selected | النص كله، أو ما حدّدته
+This does not work in this field | هذا لا يعمل في هذا الحقل
+Nothing written here yet | لم يُكتب شيء هنا بعد
+Nothing to tidy here | لا شيء هنا يحتاج إلى ترتيب
+In private mode nothing is sent | في الوضع الخاص لا يُرسل شيء
+Fix and Cleaner need an AI and its key. Add it in your root app: NextBoard, Typing | «تصحيح» و«أوضح» يحتاجان إلى ذكاء اصطناعي ومفتاحه. أضفه في تطبيق الروت: NextBoard، الكتابة
+It was fine already | كان صحيحًا من البداية
+Look again: %s is missing | انظر مرة أخرى: %s غير موجود
+Your text changed meanwhile. The answer is the last version | تغيّر نصك في هذه الأثناء. الجواب هو آخر نسخة
+A page in the keyboard that puts your text right. Tidy only takes out stray spaces and broken lines and needs nothing. Fix and Cleaner ask an AI, with a key of your own. | صفحة في لوحة المفاتيح تصلح نصك. «ترتيب» يزيل فقط المسافات الزائدة والأسطر المقطوعة ولا يحتاج إلى شيء. «تصحيح» و«أوضح» يسألان ذكاءً اصطناعيًا بمفتاحك أنت.
+Other | آخر
+Key | المفتاح
+Address | العنوان
+Model | النموذج
+Your wishes, if you have any | رغباتك، إن وُجدت
+For example: keep my style, not too formal | مثلًا: حافظ على أسلوبي، دون رسمية زائدة
+Free models there may learn from what you send. | قد تتعلم النماذج المجانية هناك مما ترسله.
+Get a key | احصل على مفتاح
+Add an AI | إضافة ذكاء اصطناعي
+Groq, Gemini, OpenRouter, OpenAI, Claude, or any other by its address | Groq وGemini وOpenRouter وOpenAI وClaude، أو أي ذكاء اصطناعي آخر بعنوانه
+Edit %s | تعديل %s
+Name | الاسم
+Remove | إزالة
+Tap again to remove | اضغط مرة أخرى للإزالة
+It needs a key and a model | يحتاج إلى مفتاح ونموذج
+Your text goes to this address and nowhere else, only when you tap Fix or Cleaner. Never from password fields or in private mode. The key stays on this phone and is in no backup. | يذهب نصك إلى هذا العنوان فقط، وفقط عندما تضغط «تصحيح» أو «أوضح». لا يحدث ذلك أبدًا من حقول كلمات المرور أو في الوضع الخاص. يبقى المفتاح على هذا الهاتف ولا يوجد في أي نسخة احتياطية.
+Saved. Type a new one to change it | محفوظ. اكتب مفتاحًا جديدًا لتغييره
+The address has to begin with https:// | يجب أن يبدأ العنوان بـ https://
+Saved | تم الحفظ
+Refused. Maybe this AI is not offered in your country | رُفض الطلب. ربما لا يتوفر هذا الذكاء الاصطناعي في بلدك
+Your last clip | آخر ما نسخته
+Your last clip. For what you type here, turn on suggestions in Termux in the settings | آخر ما نسخته. لما تكتبه هنا، شغّل الاقتراحات في Termux من الإعدادات
+One word alone is not sent from a terminal, it could be a password | لا تُرسل كلمة وحيدة من الطرفية، فقد تكون كلمة مرور
+Pasted. Empty the line yourself before you paste another version | تم اللصق. أفرغ السطر بنفسك قبل لصق نسخة أخرى
+Unlock the phone first | افتح قفل الهاتف أولًا
 Spacebar cursor control | تحريك المؤشر بمفتاح المسافة
-Off | متوقف
 Use Gboard's own spacebar cursor | استخدام مؤشر مفتاح المسافة الخاص بـ Gboard
 In terminals and remote apps | في الطرفيات وتطبيقات التحكم عن بُعد
 Slide left or right on Space to move the cursor endlessly past what you just typed | اسحب يسارًا أو يمينًا على مفتاح المسافة لتحريك المؤشر بلا حدود خارج ما كتبته للتو
@@ -234,7 +298,6 @@ Opens the PC keys page when the keyboard appears there. Tap ABC to switch to let
 Apps for PC keys | تطبيقات مفاتيح الحاسوب
 Choose apps from your device or add a package name / prefix* (such as com.limelight*) | اختر تطبيقات من جهازك أو أضف اسم حزمة / بادئة* (مثل com.limelight*)
 No extra apps added yet. | لم تتم إضافة تطبيقات إضافية بعد.
-Remove | إزالة
 No apps selected yet. | لم يتم تحديد أي تطبيقات بعد.
 No matching apps. | لا توجد تطبيقات مطابقة.
 Open this page from your root app to load installed apps. | افتح هذه الصفحة من تطبيق الروت لتحميل التطبيقات المثبتة.

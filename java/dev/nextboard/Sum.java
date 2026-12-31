@@ -55,7 +55,7 @@ final class Sum {
     }
 
     /** Every sign as a computer writes it, one for one, so that places stay the same. */
-    private static String plain(String s) {
+    static String plain(String s) {
         StringBuilder b = new StringBuilder(s);
         for (int i = 0; i < b.length(); i++) {
             char c = b.charAt(i);
